@@ -263,6 +263,21 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             sarif,
         } => sbf_run(&spec, &format, sarif.as_deref(), out),
         Command::SbfSession => sbf_session(out),
+        Command::Scan {
+            input,
+            cluster,
+            format,
+            profile_only,
+            idl,
+        } => scan(
+            &input,
+            cluster.as_deref(),
+            &format,
+            profile_only,
+            idl.as_deref(),
+            out,
+        ),
+        Command::Serve { bind } => crate::serve::run(&bind, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut crate::Cli::command(), "tokenscope", out);
@@ -882,4 +897,69 @@ fn sbf_session(out: &mut dyn Write) -> Result<i32> {
         }
     }
     Ok(EXIT_OK)
+}
+
+fn scan(
+    input: &str,
+    cluster: Option<&str>,
+    format: &str,
+    profile_only: bool,
+    idl: Option<&Path>,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    use tokenscope_scan::{ScanOptions, ScanStatus, id::Cluster, rpc::HttpRpc};
+    let idl_override = match idl {
+        None => None,
+        Some(p) => Some(
+            serde_json::from_str(&read_file(p)?)
+                .map_err(|e| usage(format!("{}: invalid IDL JSON: {e}", p.display())))?,
+        ),
+    };
+    if !matches!(format, "json" | "text") {
+        return Err(usage(format!(
+            "unknown format `{format}`; expected text or json"
+        )));
+    }
+    let cluster = match cluster {
+        None => None,
+        Some(c) => Some(Cluster::from_hint(c).ok_or_else(|| {
+            usage(format!(
+                "unknown cluster `{c}`; expected mainnet, devnet or testnet"
+            ))
+        })?),
+    };
+    let report = tokenscope_scan::scan(
+        input,
+        &HttpRpc::from_env(),
+        &ScanOptions {
+            cluster,
+            profile_only,
+            idl_override,
+        },
+    );
+    if format == "json" {
+        writeln!(
+            out,
+            "{}",
+            serde_json::to_string_pretty(&report).map_err(|e| CliError::Setup(e.to_string()))?
+        )?;
+    } else {
+        write!(out, "{}", tokenscope_scan::render_text(&report))?;
+    }
+    out.flush()?;
+    Ok(match report.status {
+        ScanStatus::Program => {
+            if report
+                .autoscan
+                .as_ref()
+                .is_some_and(|a| !a.findings.is_empty())
+            {
+                EXIT_VIOLATIONS
+            } else {
+                EXIT_OK
+            }
+        }
+        ScanStatus::RpcError => EXIT_SETUP,
+        _ => EXIT_USAGE,
+    })
 }

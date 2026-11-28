@@ -6,6 +6,7 @@
 //! not reproduce as expected.
 
 mod commands;
+mod serve;
 
 use std::{ffi::OsString, io::Write, path::PathBuf};
 
@@ -182,6 +183,30 @@ pub enum Command {
     },
     /// Run a persistent newline-delimited JSON-RPC `GenericSbfSession` worker over stdio.
     SbfSession,
+    /// Scan a deployed program by its ID or explorer link: find it on mainnet, devnet or testnet,
+    /// fetch the bytecode, profile it, read its Anchor IDL and run it in the SVM.
+    Scan {
+        /// Program ID, or a Solana Explorer / Solscan / SolanaFM link to it.
+        input: String,
+        /// Search only this cluster: `mainnet`, `devnet` or `testnet` (default: hint from the link, then all).
+        #[arg(long)]
+        cluster: Option<String>,
+        /// Output format: `text` or `json`.
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// Only profile the program (no SVM load, no automatic checks).
+        #[arg(long)]
+        profile_only: bool,
+        /// Anchor IDL JSON to use when the program publishes none on-chain.
+        #[arg(long)]
+        idl: Option<PathBuf>,
+    },
+    /// Run the HTTP API and live web scanner UI for Program ID checks.
+    Serve {
+        /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
+        #[arg(long, default_value = "127.0.0.1:8080")]
+        bind: String,
+    },
     /// Generate shell autocompletion script.
     Completion {
         /// Shell to generate completions for (`bash`, `zsh`, `fish`, `powershell`, `elvish`).
