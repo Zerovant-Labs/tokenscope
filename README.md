@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="http://79.137.204.191:8890/"><img src="https://img.shields.io/badge/live%20app-TokenScope%20Scanner-ff8f5a.svg" alt="Live Web App" /></a>
+  <a href="https://tokenscope.79-137-204-191.nip.io/"><img src="https://img.shields.io/badge/live%20app-TokenScope%20Scanner-ff8f5a.svg" alt="Live Web App" /></a>
   <a href="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml/badge.svg" alt="Security Audit" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0" /></a>
@@ -34,7 +34,7 @@ Program ID / IDL / BatchSpec -> Fetch live SBF ELF -> Mollusk SVM (un-mocked Tok
 
 ## Live Web Scanner & API (Zero Setup)
 
-**[Launch Live Web Scanner](http://79.137.204.191:8890/)** (`http://79.137.204.191:8890/`)
+**[Launch Live Web Scanner](https://tokenscope.79-137-204-191.nip.io/)** (`https://tokenscope.79-137-204-191.nip.io/`)
 
 Paste any Solana Program ID or Explorer / Solscan / SolanaFM link (`mainnet`, `devnet`, `testnet`), attach an optional Anchor 0.30+ IDL, or switch to **`Batch Spec (JSON)`** (`POST /api/sbf-run`) to execute multi-step SBF instruction chains in Mollusk SVM directly from your browser:
 
@@ -146,7 +146,7 @@ generating scenarios for arbitrary programs from their specs is the next milesto
 https://github.com/user-attachments/assets/9d5a5c23-4715-4365-a486-77e84d1d793d
 
 > **Video Walkthrough:** [assets/tokenscope-showcase.mp4](assets/tokenscope-showcase.mp4) (02:50 runtime, strictly under the 3-minute hackathon limit).
-> Demonstrates the underlying Rust/Mollusk SVM execution engine, un-mocked Token-2022 invariant detection on Pinocchio escrow, deterministic failure minimization, and the Ratatui TUI dashboard (paired with the [Live Web Scanner](http://79.137.204.191:8890/) above).
+> Demonstrates the underlying Rust/Mollusk SVM execution engine, un-mocked Token-2022 invariant detection on Pinocchio escrow, deterministic failure minimization, and the Ratatui TUI dashboard (paired with the [Live Web Scanner](https://tokenscope.79-137-204-191.nip.io/) above).
 
 ### Interface & Execution Screenshots
 
