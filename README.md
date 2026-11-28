@@ -53,7 +53,11 @@ Paste any Solana Program ID or Explorer / Solscan / SolanaFM link (`mainnet`, `d
 
 <p align="center">
   <img src="assets/screenshot-web-scanner.png" alt="Mainnet Meteora Locker Audit (75 Safety Score)" width="49%" />
-  <img src="assets/screenshot-web-batch.png" alt="Batch Spec JSON Value Flows & SARIF 2.1.0" width="49%" />
+  <img src="assets/screenshot-web-clean-100.png" alt="Orca Whirlpool Mainnet Audit (100 Safety Score)" width="49%" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshot-web-batch.png" alt="Batch Spec JSON Value Flows & SARIF 2.1.0 (75 Safety Score)" width="100%" />
 </p>
 
 ## The demonstration

@@ -28,7 +28,7 @@ pub const EXIT_NOT_REPRODUCED: i32 = 4;
 #[command(
     name = "tokenscope",
     version,
-    about = "Adversarial testing for Solana Token-2022 integrations"
+    about = "Adversarial Token-2022 security scanner for Solana"
 )]
 pub struct Cli {
     /// Subcommand to run.
