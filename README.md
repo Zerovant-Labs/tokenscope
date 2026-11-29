@@ -3,29 +3,26 @@
 </p>
 
 <p align="center">
+  <a href="https://tokenscope.79-137-204-191.nip.io/"><img src="https://img.shields.io/badge/live%20app-TokenScope%20Scanner-ff8f5a.svg" alt="Live Web App" /></a>
   <a href="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml/badge.svg" alt="Security Audit" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0" /></a>
   <a href="docs/toolchain.md"><img src="https://img.shields.io/badge/rust-1.99.0%2B-orange.svg" alt="Rust 1.99.0+" /></a>
   <a href="docs/supported-extensions.md"><img src="https://img.shields.io/badge/solana-Token--2022-14F195.svg?logo=solana&logoColor=white" alt="Solana Token-2022" /></a>
-  <a href="https://github.com/integral-830/tokenscope"><img src="https://img.shields.io/badge/tests-271%20passing-brightgreen.svg" alt="Tests: 271 passing" /></a>
+  <a href="https://github.com/integral-830/tokenscope"><img src="https://img.shields.io/badge/tests-303%20passing-brightgreen.svg" alt="Tests: 303 passing" /></a>
   <a href="docs/architecture.md"><img src="https://img.shields.io/badge/engine-Mollusk%20SVM-9945FF.svg" alt="Mollusk SVM" /></a>
   <a href="FORMAT.md"><img src="https://img.shields.io/badge/security-SARIF%202.1.0-blueviolet.svg" alt="SARIF 2.1.0" /></a>
 </p>
 
 # TokenScope
 
-TokenScope is a Rust framework for **adversarial testing of Solana Token-2022 integrations**. It
-executes real programs in a real Solana Virtual Machine (the Mollusk SVM with the real Token-2022
-program), checks explicit invariants against *decoded on-chain account state*, minimizes failures,
-and writes reproducible findings.
+**Adversarial Token-2022 security scanner for Solana** — paste any Program ID, Explorer link, custom Anchor IDL, or JSON batch spec to run un-mocked SBF bytecode in the **Mollusk SVM** with the real mainnet Token-2022 program, get an instant **0–100 Safety Score**, inspect byte-level value flows & decoded on-chain state invariants, and export **SARIF 2.1.0**.
 
 ```
-Target adapter -> Scenarios -> Real SVM execution -> Invariant checking -> Shrinking -> Findings
+Program ID / IDL / BatchSpec -> Fetch live SBF ELF -> Mollusk SVM (un-mocked Token-2022) -> Value Flows + Invariants -> Safety Score & SARIF 2.1.0
 ```
 
-> **Status:** version 0.1.0. One target (a demo escrow), 13 invariants (6 core, 7 `--extended`), and 271 passing workspace
-> tests. Token-2022 behavior verified by executable tests: transfer fees (including epoch delays,
+> **Status:** version 0.1.0. **Live Web Scanner** (`tokenscope serve`), CLI (`tokenscope scan`, `sbf-run`, `run`), and Ratatui TUI (`tokenscope tui`); **12-crate Rust workspace**, 13 built-in invariants (6 core, 7 `--extended`), declarative `GenericSbfAdapter` checks, and **303 passing workspace tests**. Token-2022 behavior verified by executable tests: transfer fees (including epoch delays,
 > `TransferCheckedWithFee`, harvest and withdraw), freeze/thaw, DefaultAccountState, Pausable,
 > transfer hooks (fixture hook), CPI Guard (direct and CPI forwarder fixture), delegates, permanent
 > delegate, multisig authorities (threshold signing and on-chain quirks), required transfer memos
@@ -34,6 +31,34 @@ Target adapter -> Scenarios -> Real SVM execution -> Invariant checking -> Shrin
 > [docs/supported-extensions.md](docs/supported-extensions.md) before relying on any result.
 > TokenScope does not detect vulnerabilities in general, and an invariant violation is **not**
 > proof of exploitability. It provides deterministic fuzzing and invariant checking over real SBF bytecodes.
+
+## Live Web Scanner & API (Zero Setup)
+
+**[Launch Live Web Scanner](https://tokenscope.79-137-204-191.nip.io/)** (`https://tokenscope.79-137-204-191.nip.io/`)
+
+Paste any Solana Program ID or Explorer / Solscan / SolanaFM link (`mainnet`, `devnet`, `testnet`), attach an optional Anchor 0.30+ IDL, or switch to **`Batch Spec (JSON)`** (`POST /api/sbf-run`) to execute multi-step SBF instruction chains in Mollusk SVM directly from your browser:
+
+- **1-Click Live Audits on Landing:** Devnet Vulnerable Escrow (**75/100**, catches `T22-FEE-ACCOUNTING`), Devnet Corrected Escrow (**100/100**), Mainnet Meteora Locker (**75/100**, catches `T22-FEE-ACCOUNTING` & `T22-FEE-REJECTED` on live mainnet bytecode), Orca Whirlpool (**100/100**), and Batch Spec `INV-ACCT-001` (`1000 -> 980` vault discrepancy + downloadable `SARIF 2.1.0`).
+- **Self-Host / Docker:**
+  ```sh
+  tokenscope scan <PROGRAM_ID_OR_EXPLORER_URL> [--cluster mainnet|devnet|testnet] [--idl path/to/idl.json]
+  tokenscope serve --bind 0.0.0.0:8890
+  # or via Docker:
+  docker build -t tokenscope . && docker run -p 8080:8080 tokenscope
+  ```
+
+<p align="center">
+  <img src="assets/screenshot-web-hero.png" alt="TokenScope Live Web Scanner" width="100%" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshot-web-scanner.png" alt="Mainnet Meteora Locker Audit (75 Safety Score)" width="49%" />
+  <img src="assets/screenshot-web-clean-100.png" alt="Orca Whirlpool Mainnet Audit (100 Safety Score)" width="49%" />
+</p>
+
+<p align="center">
+  <img src="assets/screenshot-web-batch.png" alt="Batch Spec JSON Value Flows & SARIF 2.1.0 (75 Safety Score)" width="100%" />
+</p>
 
 ## The demonstration
 
@@ -59,12 +84,69 @@ executed 14 | pass 12 | execution failures 2 | invariant violations 0 | setup er
 
 Full walkthrough with replay and minimization: [docs/demo.md](docs/demo.md).
 
+## Live demo: a program TokenScope did not write
+
+The [Live demo workflow](https://github.com/integral-830/tokenscope/actions/workflows/live-demo.yml)
+builds the Solana Foundation Anchor escrow example ([`demo/escrow-anchor`](demo/), copied unmodified)
+and checks it with `tokenscope sbf-run` in the real SVM. Each run shows the findings as annotations on
+the escrow source lines, visible without signing in:
+
+| Rule | Setup | Finding | Line |
+|---|---|---|---|
+| `ESCROW-RECV-001` | 2% fee on the wanted token | maker receives 980 of the 1000 recorded in the offer | `take_offer.rs:81` |
+| `ESCROW-TAKE-001` | 2% fee on the offered token | `take_offer` reverts (Token-2022 error 35, vault holds withheld fees) | `take_offer.rs:128` |
+| `ESCROW-REFUND-001` | 2% fee on the offered token | `refund_offer` reverts the same way | `refund_offer.rs:86` |
+
+Control runs use the same program and calls with plain mints (no fee): every check holds there
+(maker receives exactly 1000, take and refund succeed), so the findings come from the fee, not from
+the checks. The job is green when exactly these findings are reported and the control runs are
+clean, and red otherwise.
+Details and a local run: [demo/README.md](demo/README.md).
+
+## Test your own program (no Rust code)
+
+`tokenscope sbf-run` loads **any** compiled SBF `.so` into the same real SVM with the real Token-2022
+program. You describe the program in a JSON spec: mints (transfer fee, Pausable, DefaultAccountState,
+PermanentDelegate, transfer hook), accounts (system, program-owned, PDA by seeds, token), byte offsets
+of the fields you care about, the instructions to call as raw hex, and the `checks` that must hold.
+TokenScope executes the calls, reports what actually moved on-chain, and evaluates the checks.
+
+```sh
+tokenscope sbf-run --spec examples/generic-sbf/escrow-vulnerable.json --format text --sarif out.sarif  # exit 1
+tokenscope sbf-run --spec examples/generic-sbf/escrow-corrected.json --format text                     # exit 0
+```
+
+Same deposit of 1,000 with a 2% fee, observed from decoded account state:
+
+| Spec | `escrow_state` liability | `vault` balance | `vault` withheld fee | `INV-ACCT-001` |
+|---|---|---|---|---|
+| `escrow-vulnerable.json` | 0 -> **1000** | 0 -> **980** | 20 | violated |
+| `escrow-corrected.json` | 0 -> 980 | 0 -> 980 | 20 | holds |
+
+A check either compares two observed quantities of a step (`left` / `right`: an account's `balance`,
+`fee`, `liability`, `reserve`, `shares` or `supply`, as `delta`, `before` or `after`, with `eq`, `le` or
+`ge`) or requires the step not to revert (`must_succeed`). Failed checks are findings: `sbf-run` exits
+with 1 and `--sarif` writes them as SARIF 2.1.0 pointing at the source line the check declares, so they
+show up as GitHub code-scanning alerts on the program's code.
+
+To point it at your program, change `elf_path`, `program_id`, the account list, the instruction bytes and
+the checks; nothing in the spec is specific to the demo escrow. Token accounts can be created at the
+owner's associated token address (`"associated": true`), and the SPL Associated Token Account program
+is loaded, so Anchor programs with `associated_token::` constraints run unmodified. `--format json`
+prints full observations (value flows, watched field deltas, authority changes, compute units, logs).
+`tokenscope sbf-session` exposes the same engine as a line-delimited JSON-RPC worker over stdio with
+snapshot and restore.
+
+**What works today vs. next:** `sbf-run` runs any program with declarative checks, verdicts and SARIF.
+The 13 built-in invariants, scenario generation and shrinking still run on the built-in targets;
+generating scenarios for arbitrary programs from their specs is the next milestone.
+
 ## Showcase Video and Demo
 
 https://github.com/user-attachments/assets/9d5a5c23-4715-4365-a486-77e84d1d793d
 
 > **Video Walkthrough:** [assets/tokenscope-showcase.mp4](assets/tokenscope-showcase.mp4) (02:50 runtime, strictly under the 3-minute hackathon limit).
-> Features real Mollusk SVM execution against un-mocked Token-2022 bytecodes, invariant detection on Pinocchio escrow, deterministic failure minimization, and the live Ratatui TUI dashboard.
+> Demonstrates the underlying Rust/Mollusk SVM execution engine, un-mocked Token-2022 invariant detection on Pinocchio escrow, deterministic failure minimization, and the Ratatui TUI dashboard (paired with the [Live Web Scanner](https://tokenscope.79-137-204-191.nip.io/) above).
 
 ### Interface & Execution Screenshots
 
@@ -195,6 +277,10 @@ cargo test --workspace               # all tests (needs the built programs)
 | `report <campaign-id> [--format json\|text\|markdown\|sarif]` | print or export a campaign report | 0, 2 |
 | `corpus list \| replay <id>\|--all \| add <scenario> --description ...` | regression corpus | 0, 2, 3, 4 mismatch |
 | `tui [--suite S] [--extended] [--snapshot SCREEN]` | interactive UI (or print one screen headlessly) | 0, 2, 3 |
+| `scan <INPUT> [--cluster C] [--format text\|json] [--profile-only] [--idl FILE]` | fetch bytecode & Anchor IDL from Solana RPC and audit in Mollusk SVM | 0, 1, 2, 3 |
+| `serve [--bind ADDR]` | start HTTP API (`/api/scan`, `/api/sbf-run`) & live Web Scanner UI | 0, 2, 3 |
+| `sbf-run --spec FILE [--format json\|text] [--sarif FILE]` | run any SBF program from a JSON spec, evaluate its checks | 0 no findings, 1 findings, 2, 3 |
+| `sbf-session` | JSON-RPC worker over stdio for the generic SBF engine | 0 |
 | `completion <shell>` | generate shell autocompletion (`bash`, `zsh`, `fish`, `powershell`, `elvish`) | 0 |
 
 Targets: `demo-escrow-vulnerable`, `demo-escrow-corrected`, or `demo-escrow` (both).
@@ -212,8 +298,10 @@ guided by program coverage), and `stateful` (model-based state-machine generatio
 
 ## Repository layout
 
-`crates/tokenscope-{model,executor,adapter,invariants,scenarios,shrinker,core,report,cli,tui,fuzz-harness}`,
-`programs/demo-{escrow,hook,forwarder}`, `fixtures/` (scenarios and the regression corpus), `scripts/`, `docs/`.
+`crates/tokenscope-{model,executor,adapter,invariants,scenarios,shrinker,core,report,scan,cli,tui,fuzz-harness}`,
+`programs/demo-{escrow,hook,forwarder}`, `examples/generic-sbf/` (`sbf-run` specs for the demo escrow),
+`demo/` (live demo: third-party escrow, its IDL and specs), `fixtures/` (scenarios and the regression corpus),
+`Dockerfile`, `scripts/`, `docs/`.
 Architecture: [docs/architecture.md](docs/architecture.md).
 
 ## Execution boundaries and security model
@@ -243,7 +331,9 @@ TokenScope models the Solana execution environment with explicit boundaries:
 
 ## Limitations
 
-* One target program (the demo escrow). Token-2022 coverage is listed with its limits in
+* Two built-in targets (the demo escrow flavors) for scenario generation, the 13 invariants and shrinking;
+  other programs run through `sbf-run` specs, whose calls and checks are written by hand (no scenario
+  generation or shrinking for them yet). Token-2022 coverage is listed with its limits in
   [docs/supported-extensions.md](docs/supported-extensions.md); confidential transfers and production
   TokenMetadata account data are **not covered**. Pointer extensions, multisig authorities, required
   transfer memos, and CPI Guard restrictions are verified by dedicated executable test suites. The
@@ -267,7 +357,8 @@ TokenScope models the Solana execution environment with explicit boundaries:
 | Script | Purpose |
 |---|---|
 | `scripts/build-programs.sh` | build escrow (two flavors), demo hook and CPI forwarder from source |
-| `scripts/release-check.sh [bin]` | exercise every command and exit code on a built binary (49 checks) |
+| `scripts/release-check.sh [bin]` | exercise every command and exit code on a built binary (59 checks) |
+| `scripts/run-live-demo.sh [bin]` | build the third-party escrow in `demo/` and check it for the expected findings |
 | `scripts/check-tui-terminal.py` | verify terminal restoration on quit, error, panic, SIGTERM, SIGHUP (pty) |
 | `scripts/fuzz.sh <target> [s]` | libFuzzer run on the stable compiler ([fuzz/README.md](fuzz/README.md)) |
 | `cargo run --release -p tokenscope-core --example bench` | benchmarks ([docs/benchmarks.md](docs/benchmarks.md)) |

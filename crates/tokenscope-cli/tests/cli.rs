@@ -910,3 +910,98 @@ fn extended_invariants_and_profiles_suite_work_end_to_end() {
         tui_findings.stdout
     );
 }
+
+/// Run the binary from the workspace root, where generic SBF example specs resolve `elf_path`.
+fn tokenscope_at_root(args: &[&str]) -> Out {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args(args)
+        .current_dir(root)
+        .env_remove("RUST_LOG")
+        .output()
+        .expect("spawn tokenscope");
+    Out {
+        code: o.status.code().expect("exit code"),
+        stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
+    }
+}
+
+#[test]
+fn sbf_run_evaluates_spec_checks_with_exit_codes_and_sarif() {
+    let dir = tempfile::tempdir().unwrap();
+    let sarif = dir.path().join("out.sarif");
+    let o = tokenscope_at_root(&[
+        "sbf-run",
+        "--spec",
+        "examples/generic-sbf/escrow-vulnerable.json",
+        "--format",
+        "text",
+        "--sarif",
+        s(&sarif),
+    ]);
+    assert_eq!(o.code, 1, "{}{}", o.stdout, o.stderr);
+    assert!(o.stdout.contains("INV-ACCT-001 [error]"), "{}", o.stdout);
+    assert!(o.stdout.contains("observed 1000 vs 980"), "{}", o.stdout);
+    let log: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&sarif).unwrap()).unwrap();
+    assert_eq!(log["runs"][0]["results"][0]["ruleId"], "INV-ACCT-001");
+
+    let o = tokenscope_at_root(&[
+        "sbf-run",
+        "--spec",
+        "examples/generic-sbf/escrow-corrected.json",
+    ]);
+    assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
+    let out: serde_json::Value = serde_json::from_str(&o.stdout).unwrap();
+    assert_eq!(out["findings"].as_array().map(Vec::len), Some(0));
+
+    let o = tokenscope_at_root(&[
+        "sbf-run",
+        "--spec",
+        "examples/generic-sbf/escrow-corrected.json",
+        "--format",
+        "xml",
+    ]);
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
+}
+
+#[test]
+fn scan_and_serve_cli_surface_and_input_validation() {
+    let h = tokenscope(&["--help"]);
+    assert_eq!(h.code, 0);
+    assert!(
+        h.stdout.contains("scan") && h.stdout.contains("serve"),
+        "{}",
+        h.stdout
+    );
+
+    // Offline validation exits 2 before making any RPC calls.
+    let bad_id = tokenscope(&["scan", "not-a-solana-address"]);
+    assert_eq!(bad_id.code, 2, "{}{}", bad_id.stdout, bad_id.stderr);
+    assert!(bad_id.stdout.contains("INVALID INPUT"), "{}", bad_id.stdout);
+
+    let bad_fmt = tokenscope(&[
+        "scan",
+        "11111111111111111111111111111111",
+        "--format",
+        "xml",
+    ]);
+    assert_eq!(bad_fmt.code, 2, "{}{}", bad_fmt.stdout, bad_fmt.stderr);
+
+    let bad_cluster = tokenscope(&[
+        "scan",
+        "11111111111111111111111111111111",
+        "--cluster",
+        "mars",
+    ]);
+    assert_eq!(
+        bad_cluster.code, 2,
+        "{}{}",
+        bad_cluster.stdout, bad_cluster.stderr
+    );
+
+    let sh = tokenscope(&["serve", "--help"]);
+    assert_eq!(sh.code, 0);
+    assert!(sh.stdout.contains("--bind"), "{}", sh.stdout);
+}
