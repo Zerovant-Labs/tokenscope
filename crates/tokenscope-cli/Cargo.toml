@@ -23,6 +23,7 @@ tokenscope-executor = { path = "../tokenscope-executor" }
 tokenscope-invariants = { path = "../tokenscope-invariants" }
 tokenscope-model = { path = "../tokenscope-model" }
 tokenscope-report = { path = "../tokenscope-report" }
+tokenscope-scan = { path = "../tokenscope-scan" }
 tokenscope-scenarios = { path = "../tokenscope-scenarios" }
 tokenscope-shrinker = { path = "../tokenscope-shrinker" }
 tokenscope-tui = { path = "../tokenscope-tui" }

@@ -965,3 +965,43 @@ fn sbf_run_evaluates_spec_checks_with_exit_codes_and_sarif() {
     ]);
     assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
 }
+
+#[test]
+fn scan_and_serve_cli_surface_and_input_validation() {
+    let h = tokenscope(&["--help"]);
+    assert_eq!(h.code, 0);
+    assert!(
+        h.stdout.contains("scan") && h.stdout.contains("serve"),
+        "{}",
+        h.stdout
+    );
+
+    // Offline validation exits 2 before making any RPC calls.
+    let bad_id = tokenscope(&["scan", "not-a-solana-address"]);
+    assert_eq!(bad_id.code, 2, "{}{}", bad_id.stdout, bad_id.stderr);
+    assert!(bad_id.stdout.contains("INVALID INPUT"), "{}", bad_id.stdout);
+
+    let bad_fmt = tokenscope(&[
+        "scan",
+        "11111111111111111111111111111111",
+        "--format",
+        "xml",
+    ]);
+    assert_eq!(bad_fmt.code, 2, "{}{}", bad_fmt.stdout, bad_fmt.stderr);
+
+    let bad_cluster = tokenscope(&[
+        "scan",
+        "11111111111111111111111111111111",
+        "--cluster",
+        "mars",
+    ]);
+    assert_eq!(
+        bad_cluster.code, 2,
+        "{}{}",
+        bad_cluster.stdout, bad_cluster.stderr
+    );
+
+    let sh = tokenscope(&["serve", "--help"]);
+    assert_eq!(sh.code, 0);
+    assert!(sh.stdout.contains("--bind"), "{}", sh.stdout);
+}
