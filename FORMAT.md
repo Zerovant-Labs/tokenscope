@@ -42,7 +42,7 @@ source_cpi_guard (bool), delegate_allowance, hook_invocations (u64|null), issuer
 are optional on read (`serde(default)`) so older traces still load.
 Steps: `{index, action, before, after, status, logs[], compute_units, raw_before?, raw_after?, observation?}` where `status` is
 `{"status":"ok"}` or `{"status":"failed","error":string}`. `accounts[]` is `{label, address}`.
-Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[]}`).
+Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[], instruction_count?, invocations[]?, privilege_violations[]?}`).
 
 ## Campaign (`campaign.json`, `schema_version` 1)
 

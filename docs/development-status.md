@@ -274,6 +274,37 @@ Nothing is reported as verified without evidence recorded here.
   - CLI `tokenscope run`/`corpus` wiring for external `--spec` targets and generalized corpus storage remain tracked under `T07`.
   - A standalone compiled share-based vault vulnerable/corrected pair for Level 2 onboarding remains optional follow-up `T05b` (non-escrow `demo_hook.so` + generic SBF vulnerable/corrected targets are already exercised end-to-end through `Engine`).
 
+## Checkpoint 10 — T06 (Transaction Semantics and Reference Model)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8cd061626836581a2c6ac532b8a725d5f21d1e92` |
+| Branch | `main` |
+| Working tree at start | only `AGENTS.md` untracked; no tracked changes |
+| Active task | `T06` only (Transaction Semantics and Reference Model — transaction-level & CPI observations, atomic multi-instruction execution/rollback, CPI privilege checks, and independent reference-model alignment & differential coverage) |
+| Acceptance criterion | Extend `StepObservation` / `SbfCallObservation` with `instruction_count`, CPI `invocations`, `privilege_violations`, and Token-2022 mint/account state & authority observations; switch `EscrowAdapter::run` multi-instruction actions to atomic `execute_transaction_logged`; add `INV-PRIV-001`; reconcile all `TokenReferenceModel` divergences and add independent fee-epoch, withheld-fee, authority, freeze, and pause coverage verified differentially against real Mollusk SVM execution; pass targeted checks and commit verified changes. |
+| Slices & ownership | Slice 1 (Lead): `tokenscope-model/src/{trace,lib}.rs`; Slice 2 Subagent A: `tokenscope-model/src/reference.rs`, `tokenscope-adapter/tests/reference_differential.rs`; Slice 2 Subagent B: `tokenscope-adapter/src/{escrow,generic_sbf}.rs`, `tokenscope-adapter/tests/generic_sbf.rs`; Slice 3 (Lead): `tokenscope-invariants/src/{lib,tests}.rs`, `FORMAT.md`, `docs/development-status.md` |
+| Resource limits | Shared 100K token target, `<= 2` concurrent first-level subagents (no recursive delegation), `<= 2` retries per failure, 0 full workspace builds |
+| Final status | `VERIFIED` |
+
+### T06 slice summary & verification evidence
+
+- **Slice 1 (Lead — `crates/tokenscope-model/src/{trace,lib}.rs`):**
+  - Added `ObservedProgramInvocation` (`program_id`, `program_label`, `depth`, `succeeded`) and extended `StepObservation` with optional `instruction_count` (defaults to `1`, omitted when `1`), `invocations`, and `privilege_violations` (preserving `schema_version` 1 and single-instruction trace serialization).
+- **Slice 2 Subagent A (`crates/tokenscope-model/src/reference.rs`, `crates/tokenscope-adapter/tests/reference_differential.rs`):**
+  - Reconciled all `TokenReferenceModel` divergences against real `EscrowAdapter` + Token-2022 SVM execution (`depositor_frozen: false` on `from_scenario`, `source_cpi_guard` blocking `Deposit` via `CpiGuardBlocked`, `TransferHook` rejection on escrow/plain transfers, `Pause`/`Resume` & `DisableCpiGuard` missing-extension errors, `DelegateTransfer` debiting into `delegate_destination` without mutating `vault_amount`/`vault_withheld` or checking `vault_frozen`, `PermanentDelegateDrain` checking extension/pause/freeze/`InsufficientFunds` without clamping or mutating `vault_withheld`).
+  - Added independent Token-2022 reference operations (`warp_to_epoch`, `set_transfer_fee` with 2-epoch lag and `>10_000` bp rejection, permissionless `harvest_withheld_to_mint`, authorized `withdraw_withheld_from_mint`, `set_authority` across `ReferenceAuthorityKind` including `CpiGuardBlocked` on `SourceOwner`, `freeze_account_by`, `pause_by`, and `total_accounted_supply` conservation) plus 4 unit tests and 4 real-SVM differential test suites (`7/7` passing in `reference_differential.rs`).
+- **Slice 2 Subagent B (`crates/tokenscope-adapter/src/{escrow,generic_sbf}.rs`, `tests/generic_sbf.rs`):**
+  - Replaced `EscrowAdapter::run`'s per-instruction loop with atomic `execute_logged` (`len == 1`) / `execute_transaction_logged` (`len > 1`).
+  - Added `parse_program_invocations` (depth-stack log parser resolving top-level and CPI program labels), readonly-account mutation and failed-tx atomicity `privilege_violations` checks, Token-2022 account (`frozen`, `cpi_guard`, `close_authority_change`) and mint (`mint_paused`, `withheld` flow, 8 mint/extension `mint_authority_change` slots) observations, and `GenericSbfAdapter::with_transaction_steps` for multi-instruction atomic transactions (`14/14` passing in `generic_sbf.rs`).
+- **Slice 3 (Lead — `crates/tokenscope-invariants/src/{lib,tests}.rs`, `FORMAT.md`):**
+  - Tightened generic `ATOM_001` to flag non-empty `privilege_violations`, exported reusable `PRIV_001` (`INV-PRIV-001`, `privilege_invariant()`, `InvariantLevel::GlobalSvm`) preserving core 6 / extended 13 catalog counts, and documented the optional `StepObservation` fields in `FORMAT.md`.
+- **Verification command (sandboxed, offline, affected crates only):**
+  - `cargo fmt --all && cargo fmt --all --check && cargo clippy -p tokenscope-model -p tokenscope-invariants -p tokenscope-adapter -p tokenscope-scenarios -p tokenscope-core --tests --offline -- -D warnings && cargo test -p tokenscope-model --offline && cargo test -p tokenscope-invariants --offline && cargo test -p tokenscope-adapter --offline --lib --test generic_sbf --test escrow --test extensions --test reference_differential && cargo test -p tokenscope-scenarios --offline && cargo test -p tokenscope-core --offline --test acceptance --test regression_corpus`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; **`155 passed; 0 failed`** (`tokenscope-model`: 39/39, `tokenscope-invariants`: 38/38, `tokenscope-adapter`: 47/47 incl. 14/14 `generic_sbf` and 7/7 `reference_differential`, `tokenscope-scenarios`: 17/17, `tokenscope-core`: 14/14).
+- **Remaining limitations (honest scope):**
+  - `ObservedProgramInvocation` parses standard Agave/Mollusk invoke/success/failed runtime logs; CPI privilege verification relies on Mollusk's instruction-level signer/writable enforcement rather than Ed25519 signature verification.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -286,7 +317,7 @@ Nothing is reported as verified without evidence recorded here.
 | T03 | VERIFIED | R3-D real `demo-forwarder` CPI Guard restrictions, exceptions, privilege pass-through & atomic rollback (13/13 `ext_cpi_forwarder`, 4/4 `ext_cpi_guard`) and synced `docs/supported-extensions.md` verified |
 | T04 | VERIFIED | R3-E pointers (13/13 `ext_pointers.rs`) & R3-F Round 3 composition (`ext_compat.rs` 10/10, unified 74/74), synced docs (`supported-extensions.md`, `README.md`), `b3bfdfe` patch-export disposition (`SUPERSEDED`), and delivery checks (`59/59` `release-check.sh`, 4 `.so` hashes, `doctor` OK) verified |
 | T05 | VERIFIED | Generic execution architecture complete (`Action::Generic`, `ObservationModel::Generic`/`StepObservation`, `Invariant::is_applicable`, decoupled `GenericSbfAdapter::run`, `Engine` target registration/resolution; 134/134 targeted tests pass; optional standalone share-vault fixture tracked as `T05b`) |
-| T06 | PARTIAL | Confirmed `EscrowAdapter::run` non-atomic multi-ix `execute_logged` loop; split into `T06a` (also verify `reference.rs`) |
+| T06 | VERIFIED | Atomic multi-ix execution in `EscrowAdapter`, transaction/CPI/authority/freeze/pause observations in `GenericSbfSession`, `INV-PRIV-001`, and aligned `TokenReferenceModel` with 7/7 real-SVM differential tests verified (155/155 targeted tests pass) |
 | T07 | PARTIAL | Confirmed CLI `corpus` hardcodes `Engine::new()` and escrow-only lifecycle; split into `T07a` (depends on `T05a`) |
 | T08 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); fuzz cache/generic generation deferred to `T08a` |
 | T09 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); pinned Mollusk tracing feasibility experiment queued as `T09a` |
