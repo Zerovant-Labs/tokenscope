@@ -1,0 +1,204 @@
+# Development status ledger
+
+Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
+Nothing is reported as verified without evidence recorded here.
+
+## Checkpoint 1 — R00 (recovery inventory only)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Remote | `origin` = `Zerovant-Labs/tokenscope` (not fetched; not pushed) |
+| Checkout | repository root (`.`), writable |
+| Working tree at start | only `AGENTS.md` untracked; no tracked changes |
+| Active task | `R00` — recovery inventory only |
+| Acceptance criterion | Inventory the preferred local recovery backup, else the read-only original transcript locations, for the listed candidate sessions (unrelated session excluded); record schema and line offsets without reasoning content; write a local-only git-ignored index; record a sanitized summary here. |
+| Allowed files | `docs/development-status.md`; local-only index under the git-ignored `scratch/` directory (`.git/info/exclude` is not writable in the sandbox, `scratch/` is already ignored by `.gitignore`) |
+| Limits | 15 tool invocations (3 reserved), 24 KiB transcript bytes shown, no source/doc reads, no builds/tests, no network, no subagents, no retries |
+| Final status | `PARTIAL` |
+
+### R00 result (sanitized)
+
+- Primary recovery source: `PRESENT_UNVERIFIED` and readable. Canonical short transcript is JSONL, 202 records, 0 malformed; full transcript has the same record count; numbered chunk files duplicate both (byte totals match), so they are not independent evidence.
+- Record types seen: user inputs (7), assistant/planner responses (67), tool results (113), system/subagent deliveries (15). Three subagent final reports are embedded in the primary transcript (some truncated in the short form; full text only in the full transcript).
+- Six other candidate sessions: direct reads `BLOCKED` by the sandbox filesystem boundary; classification `UNKNOWN`. Two of them have their final reports embedded in the primary transcript. No bypass attempted.
+- Recovery backup directory on the Desktop and the conversation database fallbacks: `BLOCKED` (permission denied in sandbox); not worked around.
+- The local-only index (offsets, sizes, fingerprints, schema, next slice) is stored in the git-ignored `scratch/` area and is not tracked.
+- Evidence (commands, all read-only, sandboxed): one metadata/schema inventory script (counts, sizes, SHA-256 prefixes, key names, line numbers) and one line-offset listing; both printed under 5 KiB and no reasoning fields. `git check-ignore` confirmed `scratch/` is ignored. Attempt to append to `.git/info/exclude` failed with permission denied and was not retried.
+
+## Checkpoint 2 — R00 (bounded metadata and candidate classification)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Working tree at start | `AGENTS.md` and `docs/development-status.md` untracked; no tracked changes |
+| Active task | `R00` only (no R01) |
+| Acceptance criterion | Deterministic file/chunk inventory and record-kind/candidate classification from accessible read-only logs, without dumping transcripts or reading reasoning; update the git-ignored local index and this sanitized ledger. |
+| Allowed files | `docs/development-status.md`; local-only index under the git-ignored `scratch/` directory |
+| Limits | 15 tool invocations (3 reserved), 24 KiB transcript bytes shown (6 KiB per read), no source reads, no builds/tests, no network, no subagents, no retries |
+| Final status | `PARTIAL` |
+
+### R00 result, second pass (sanitized)
+
+- Primary recovery source `PRESENT_UNVERIFIED`, readable. Short transcript is JSONL (223 records at this pass, 0 malformed); the full transcript has identical records; numbered chunk files are fixed 100 KiB slices that sum exactly to the monolithic files, so they are not independent evidence. The source is the live session, so fingerprints must be refreshed before R01.
+- Record kinds identified: assistant text (8 records), tool results, system/subagent deliveries (16, of which 8 longer reports; most are truncated in the short form and complete only in the full transcript), user inputs. Tool-call schema is `name` plus `args`.
+- Candidate sessions: 2 `CONFIRMED_RELEVANT` via embedded final reports in the primary transcript, 3 `EMPTY_OR_ERRORED` (immediate quota error, superseded by relaunch), 1 `UNKNOWN` (no report observed, later killed). Direct reads of all six candidate logs, the Desktop recovery backup and the conversation database fallbacks are `BLOCKED` by the sandbox; no bypass attempted. Report contents are untrusted AI output until verified in R02.
+- The detailed local-only index (offsets, sizes, fingerprints, schema) is in the git-ignored `scratch/` area; it is not tracked.
+- Evidence (read-only, sandboxed): `git` baseline commands; one inventory script using the system `find` plus bounded JSONL parsing (output under 5 KiB, no reasoning fields).
+
+## Checkpoint 3 — R01 (bounded extraction from the primary session)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Working tree at start | `AGENTS.md` and `docs/development-status.md` untracked; no tracked changes |
+| Active task | `R01` only (no R02) |
+| Acceptance criterion | Extract deduplicated, non-reasoning technical findings from the primary session's completed reports and supporting observations, each with evidence location and backlog mapping, into the git-ignored local findings file; update the local index offsets; record a sanitized summary here. |
+| Allowed files | `docs/development-status.md`; git-ignored `scratch/.tokenscope-research/findings.md` and `index.md` |
+| Limits | 15 tool invocations (3 reserved), 24 KiB transcript bytes shown (6 KiB per read), no repository reads, no builds/tests, no network, no subagents, no retries |
+| Final status | `VERIFIED` (primary session bounded extraction complete) |
+
+### R01 result (sanitized)
+
+- Extracted 24 deduplicated technical leads (`RESEARCHED_UNVERIFIED`) from the primary session's completed embedded audit reports and selected supporting tool observations, persisted locally in git-ignored `scratch/.tokenscope-research/findings.md` across 6 compact topics (each well under 1,000 words) with processed offsets recorded in `scratch/.tokenscope-research/index.md`.
+- No reasoning/scratchpad fields were extracted; no repository source files were reread; no historical commands were executed.
+- Evidence (read-only, sandboxed): 4 bounded local Python extraction queries displaying ~11 KiB total (each `< 5.6 KiB`, within the 6 KiB/read and 24 KiB cumulative ceilings) plus git baseline/hygiene checks.
+- All extracted claims remain `RESEARCHED_UNVERIFIED` leads until checked against current code or targeted tests during `R02`.
+
+## Checkpoint 4 — R02 (bounded reconciliation against HEAD)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Working tree at start | `AGENTS.md` and `docs/development-status.md` untracked; no tracked changes |
+| Active task | `R02` only (reconciliation; no code edits, no subsequent tasks) |
+| Acceptance criterion | Reconcile recovered findings against at most 10 relevant repository files and a focused single-crate Round 3 test check at HEAD; classify findings and backlog items with exact `path:line` evidence, dependencies, and bounded implementation tasks. |
+| Allowed files | `docs/development-status.md`; git-ignored `scratch/.tokenscope-research/index.md` |
+| Limits | 30 tool invocations (5 reserved), `<= 10` source/test files inspected, `<= 8` discovery calls, 0 impl/test changes, 0 full workspace builds/tests, 0 transcript reads, 0 subagents |
+| Final status | `VERIFIED` (reconciliation complete within 10-file / 8-discovery-call limits) |
+
+### R02 verification evidence (HEAD `1f7e98d`)
+
+- **Files inspected (10 of 10 max, 8 of 8 discovery calls):**
+  1. `crates/tokenscope-executor/tests/transfer_fee.rs` (`L195-L636`)
+  2. `crates/tokenscope-executor/tests/ext_multisig.rs` (`L1-L359`)
+  3. `crates/tokenscope-executor/tests/ext_memo_transfer.rs` (`L1-L254`)
+  4. `crates/tokenscope-executor/tests/ext_cpi_forwarder.rs` (`L1-L276`)
+  5. `crates/tokenscope-executor/tests/ext_pointers.rs` (`L1-L427`)
+  6. `crates/tokenscope-adapter/src/generic_sbf.rs` (`L535-L570`, `L620-L660`, `L1340-L1392`)
+  7. `crates/tokenscope-scan/src/autoscan.rs` (`L112-L128`, `L450-L466`, `L555-L575`, `L668-L688`, `L2100-L2136`, `L2518-L2539`)
+  8. `crates/tokenscope-cli/src/commands.rs` (`L115-L150`, `L685-L735`, `L945-L965`)
+  9. `crates/tokenscope-report/src/lib.rs` (`L34-L96`, `L370-L386`)
+  10. `crates/tokenscope-adapter/src/escrow.rs` (`L235-L250`, `L457-L484`)
+- **Focused single-crate test command (sandboxed, offline, not full workspace):**
+  - `cargo test -p tokenscope-executor --offline --test transfer_fee --test ext_multisig --test ext_memo_transfer --test ext_cpi_forwarder --test ext_pointers`
+  - Observed result: **46 passed, 0 failed** (`ext_cpi_forwarder`: 8/8, `ext_memo_transfer`: 6/6, `ext_multisig`: 6/6, `ext_pointers`: 10/10, `transfer_fee`: 16/16; exit 0).
+
+### Reconciled findings & requirement matrix
+
+| ID | Status / R02 class | Exact source evidence (at `1f7e98d`) | Dependencies & disposition |
+|---|---|---|---|
+| T01 | `VERIFIED` (`verified`) | `crates/tokenscope-executor/tests/transfer_fee.rs:207-636` (16/16 pass: `TransferCheckedWithFee` `Custom(32)`, permissionless harvest incl. frozen, authorized/unauthorized withdraw, conservation, 2-epoch `SetTransferFee` via `warp_to_epoch`); `ext_multisig.rs:33-359` (6/6 pass: `2-of-3` threshold, duplicate/unknown signers, reinit `0x6`, raw `m=0`/`n=12` rejection, raw `m=3,n=2` lock) | None. Complete; do not rebuild. (Optional note: unauthorized `SetTransferFee` signer is not separately asserted.) |
+| T02 | `VERIFIED` (`verified`) | `crates/tokenscope-executor/tests/ext_memo_transfer.rs:33-254` (6/6 pass: absent memo `0x24`, `[memo, transfer]` via `execute_transaction_logged`, empty memo `""`, ordering `[transfer, memo]` fails, 3-ix atomic rollback, disable restores plain transfer) | None. Complete; do not rebuild. |
+| T03 | `VERIFIED` (`verified`) | `crates/tokenscope-executor/tests/ext_cpi_forwarder.rs:56-276` (8/8 pass via real `demo_forwarder.so`: blocks owner CPI transfer `42`, burn `43`, approve `45`, close to third party `44`, set-authority `46`, CPI-disable `41`; allows delegate CPI transfer and disabled-guard CPI transfer) | None. Complete; do not rebuild. |
+| T04 | `PARTIAL` (`partially implemented`) | `crates/tokenscope-executor/tests/ext_pointers.rs:30-427` (10/10 pass: `MetadataPointer`, `GroupPointer`, `GroupMemberPointer` init/update/clear, `OwnerMismatch`, `NoAuthorityExists`, coexistence) | R3-E pointers `VERIFIED`; R3-F extension docs & delivery/patch verification not yet opened (`unverified`). |
+| T05 | `PARTIAL` (`partially implemented`) | `crates/tokenscope-adapter/src/generic_sbf.rs:1344-1390` (`GenericSbfAdapter::run` ignores `scenario.actions`, pairs via `.zip`, fabricates `Snapshot::default()`); `crates/tokenscope-cli/src/commands.rs:115-126` (`resolve_targets` hardcodes `demo-escrow` / `TARGETS`) | Blocks `T07`, `T08` generic path, Level 2. Second real-SVM target still `pending` (`MockVaultAdapter` unverified outside 10-file cap). |
+| T06 | `PARTIAL` (`partially implemented`) | `crates/tokenscope-adapter/src/escrow.rs:459-467` (multi-ix loop calls `execute_logged` per ix instead of atomic `execute_transaction_logged`); `escrow.rs:235-249` (thaws depositor source on `default_frozen`) | Independent inexpensive fix; `reference.rs` divergence lead (`RF-14`) remains `unverified` until `T06a` opens `reference.rs`. |
+| T07 | `PARTIAL` (`partially implemented`) | `crates/tokenscope-cli/src/commands.rs:689,726` (`corpus replay` / `corpus add` hardcode `Engine::new()` without `--extended`); `commands.rs:129-149` (`RunConfig` lacks `corpus` field and stale doc comment omits `stateful`) | Depends on `T05` for generic target lifecycle; `corpus.rs` ID check remains `unverified`. |
+| T08 | `RESEARCHED_UNVERIFIED` (`unverified`) | Not opened within 10-file cap (leads in local findings store: 8 fuzz targets, uncached offline `fuzz`/Anchor crates, escrow-only generators) | Depends on `T05`, `T07` for generic generation. |
+| T09 | `RESEARCHED_UNVERIFIED` (`unverified` / `pending`) | Not opened within 10-file cap (lead: pinned `mollusk-svm 0.16.2` + `solana-program-runtime 4.3.2` + `solana-sbpf 0.23.0` expose `invocation-inspect-callback` / `register_trace` / `DynamicAnalysis`) | Independent feasibility experiment slice (`T09a`) before any coverage implementation. |
+| T10 | `RESEARCHED_UNVERIFIED` (`unverified` / `pending`) | Not opened within 10-file cap (lead: fixture hook uses fixed single-account `ExtraAccountMetaList`; confidential/full metadata/group explicitly unsupported) | Independent of `T05`. |
+| T11 | `PARTIAL` (`partially implemented`) | `crates/tokenscope-report/src/lib.rs:34-96` (`Report` lacks ELF/runtime/toolchain provenance hashes, execution limits, `from_json` schema check, JUnit XML, and output redaction); `lib.rs:376` hardcodes stale `integral-830/tokenscope` SARIF URI (`outdated`) | Independent for JUnit/redaction/provenance; aligns with `T05`/`T07` for generic reports. |
+| T12 | `RESEARCHED_UNVERIFIED` (`unverified` / `pending`) | Not opened within 10-file cap (lead: single-threaded campaigns; benchmark suite lacks parallel throughput and peak-memory metrics) | Independent after `T05`/`T06` settle execution contracts. |
+| T13 | `PARTIAL` (`partially implemented`) | **Confirmed defects at HEAD:** (1) `crates/tokenscope-adapter/src/generic_sbf.rs:540,562-564,624-626,651-653` (unchecked `Pubkey::find_program_address` seeds + unbounded `AccountSetupSpec.space` `buf.resize` OOM); (2) `crates/tokenscope-scan/src/autoscan.rs:116-121` (unsynchronized global `panic::set_hook` in `quietly`); (3) `autoscan.rs:461,562-564,675` (`score = Some(100)` even with `mints.is_empty()` or zero valid fee checks); (4) `autoscan.rs:2104-2110,2520-2537` (nested-array `ArgValues::encode` blowup + unchecked `fixed_size` multiply/add); (5) `crates/tokenscope-cli/src/commands.rs:951-958` (`scan` exits `1` on `note`-only `T22-FEE-REJECTED`). Web/TUI files outside 10-file cap remain `unverified`. | High-priority Level 1 stability & safety work; independent of `T05`. |
+| T14 | `PARTIAL` (`outdated` / `unverified`) | `crates/tokenscope-report/src/lib.rs:376` confirmed stale `https://github.com/integral-830/tokenscope` URI (`outdated` vs `Zerovant-Labs/tokenscope`). Remaining CI/docs/security files outside 10-file cap remain `unverified`. | Run after implementation slices stabilize; security contact remains human-owned (`BLOCKED` on maintainer). |
+| T15 | `RESEARCHED_UNVERIFIED` (`pending`) | Not opened within 10-file cap (`docs/roadmap.md` absent; advanced suggestions require disposition) | Deferred until authorized original-scope and Level 1/2 tasks are reconciled. |
+
+### Bounded implementation slices (dependency order, `<= 4` code/test files each)
+
+1. **`T13a` (Level 1 safety & DoS hardening — independent, inexpensive):** Cap `AccountSetupSpec.space`/counts and validate PDA seeds before `Pubkey::find_program_address` in `generic_sbf.rs`; bound `ArgValues::encode` output bytes, use checked math in `fixed_size`, and remove unsynchronized global `panic::set_hook` in `autoscan.rs`; add targeted malformed/boundary unit tests.
+2. **`T13b` (Level 1 honest scoring & exit codes — independent):** Return `score = None` in `autoscan.rs` (and `web.html` batch view after inspecting it) when zero valid checks ran; make `tokenscope scan` exit `0` when only `note` findings (`T22-FEE-REJECTED`) exist; add positive/negative tests.
+3. **`T06a` (Multi-ix atomicity & reference-model alignment — independent):** Use `execute_transaction_logged` for multi-ix actions in `escrow.rs`; verify and align `reference.rs` (`default_frozen` depositor setup, `source_cpi_guard`) with differential tests.
+4. **`T04a` (R3-F docs/delivery verification — independent):** Reconcile `docs/supported-extensions.md` and release/delivery verification scripts against current `HEAD`.
+5. **`T05a` (Generic target contract & registration — blocks `T05b`, `T07a`):** Eliminate `GenericSbfAdapter::run` `.zip` truncation and `Snapshot::default()` fabrication; introduce explicit target registration, observation, and applicability contract in `tokenscope-adapter`/`tokenscope-invariants`/`tokenscope-core`.
+6. **`T05b` (Real SBF distinct second target — depends on `T05a`):** Replace mock-only `MockVaultAdapter` with a real compiled SBF share-based vault (vulnerable/corrected pair) exercising shared orchestration.
+7. **`T07a` (Generic replay, minimization & corpus lifecycle — depends on `T05a`):** Generalize replay/shrink/corpus beyond escrow, validate `rc_` IDs in `Corpus::get`, persist/support `--extended` in corpus replay/add.
+8. **`T08a`, `T09a`, `T10a`, `T11a`, `T12a`, `T13c`, `T14a`, `T15a`:** Authorize individually in order after `T05a`–`T07a` (keeping `T09a` as a pinned-runtime feasibility experiment first, and `docs/roadmap.md` Levels 3–5 strictly documentation-only after Level 1/2 gates).
+
+## Checkpoint 5 — T01 (R3-A transfer fees & R3-B multisig gaps)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Working tree at start | `AGENTS.md` and `docs/development-status.md` untracked; no tracked changes |
+| Active task | `T01` only (`R3-A` transfer fees & `R3-B` multisig verification and gap closure) |
+| Acceptance criterion | Close genuinely missing `R3-A` (unauthorized `SetTransferFee`, `> 10,000` bp rejection, `SetAuthority` rotation/renunciation for `TransferFeeConfig` and `WithheldWithdraw`) and `R3-B` (raw `n = 0` provided-signers boundary, multisig governance of `TransferFeeConfig` and `WithheldWithdraw`) regression coverage in `tokenscope-executor`, sync `docs/supported-extensions.md`, and pass targeted tests, Clippy, and `rustfmt`. |
+| Allowed files | `crates/tokenscope-executor/tests/transfer_fee.rs`, `crates/tokenscope-executor/tests/ext_multisig.rs`, `docs/supported-extensions.md`, `docs/development-status.md` |
+| Limits | 50K target tokens, 30 tool invocations (5 reserved), `<= 10` source/doc files inspected, `<= 4` impl/test files changed, `<= 2` retries per failure, 0 subagents, 0 full workspace builds |
+| Final status | `VERIFIED` |
+
+### T01 changes & verification evidence
+
+- **Changed files (2 test files + 1 extension doc + ledger):**
+  - `crates/tokenscope-executor/tests/transfer_fee.rs`: added `set_transfer_fee_enforces_authority_and_max_basis_points` (unauthorized `SetTransferFee` -> `OwnerMismatch` `Custom(4)`; `basis_points = 10_001` -> `TransferFeeExceedsMaximum` `Custom(30)`; epochs 0 and 2 unchanged) and `transfer_fee_and_withdraw_withheld_authorities_rotate_and_renounce` (`SetAuthority` unauthorized rejection, rotation revoking old authority and enabling new authority for `TransferFeeConfig` and `WithheldWithdraw`, renunciation to `None` -> `NoAuthorityExists` `Custom(29)` while permissionless `HarvestWithheldTokensToMint` still succeeds).
+  - `crates/tokenscope-executor/tests/ext_multisig.rs`: added `raw_zero_signers_n_equals_zero_is_rejected_by_runtime` (raw `InitializeMultisig2` with `n = 0`, `m = 0` and `m = 1` -> `InvalidNumberOfProvidedSigners` `Custom(7)` and account stays uninitialized) and `multisig_authority_governs_transfer_fee_config_and_withheld_withdrawal` (`2-of-3` multisig governing `TransferFeeConfig` and `WithheldWithdraw`: 1-of-3 and duplicate `[s1, s1]` rejected, 2-of-3 distinct signers succeed on `set_transfer_fee` verified after `warp_to_epoch(2)` and `withdraw_withheld_tokens_from_mint`).
+  - `docs/supported-extensions.md`: synced `TransferFeeConfig` and `Multisig authorities` sections with verified error codes and behaviors.
+- **Verification command (sandboxed, offline, targeted crate only):**
+  - `cargo fmt --all --check && cargo clippy -p tokenscope-executor --tests --offline -- -D warnings && cargo test -p tokenscope-executor --offline --test transfer_fee --test ext_multisig`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; `ext_multisig`: **8 passed, 0 failed**; `transfer_fee`: **18 passed, 0 failed** (**26 passed, 0 failed** total).
+- **Remaining limitations (honest scope):**
+  - Tests execute against the pinned bundled Token-2022 SBF ELF (`mollusk-svm-programs-token-2022 =0.16.2`) and `spl-token-2022-interface =3.1.2`.
+  - Mollusk verifies instruction-level signer flags (`AccountMeta.is_signer`) rather than full validator Ed25519 signature verification or transaction fee/network consensus.
+
+## Checkpoint 6 — T02 (R3-C required transfer memos & multi-instruction transactions)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f7e98d8a9f228049396d46fbf23fae2826676af` |
+| Branch | `main` |
+| Working tree at start | `ext_multisig.rs`, `transfer_fee.rs`, `docs/supported-extensions.md` modified from `T01` (preserved untouched); `AGENTS.md` and `docs/development-status.md` untracked |
+| Active task | `T02` only (`R3-C` required transfer memos & multi-instruction transaction execution) |
+| Acceptance criterion | Verify Mollusk multi-instruction transaction execution and SPL Memo v1/v2 integration; close missing `R3-C` regression coverage (`NoMemo` `Custom(36)` assertions, `Harness::load_memo_programs`/`execute_transaction`, Memo v1/v2 signer & UTF-8 checks, non-adjacent memo ordering, byte-exact `raw_snapshot` & `reallocate` lamport/data rollback); align `docs/architecture.md` transaction semantics; pass targeted tests, Clippy, and `rustfmt`; commit coherent `T02` changes only. |
+| Allowed files | `crates/tokenscope-executor/tests/ext_memo_transfer.rs`, `docs/architecture.md`, `docs/development-status.md` |
+| Limits | 50K target tokens, 30 tool invocations (5 reserved), `<= 10` source/doc files inspected, `<= 4` impl/test files changed, `<= 2` retries per failure, 0 subagents, 0 full workspace builds |
+| Final status | `VERIFIED` |
+
+### T02 changes & verification evidence
+
+- **Changed files (1 test file + 1 architecture doc + ledger; prior uncommitted `T01` files and `AGENTS.md` preserved untouched):**
+  - `crates/tokenscope-executor/tests/ext_memo_transfer.rs`: corrected header doc (`TokenError::NoMemo`, custom error `36` / `0x24`); added explicit `Custom(36)` assertions for absent memo and misordered `[transfer, memo]`; added non-adjacent memo ordering `[memo, plain_transfer, memo_required_transfer]` (`Custom(36)` + byte-exact `raw_snapshot` rollback) and paired `[memo_1, t1, memo_2, t2]` via `Harness::execute_transaction`; strengthened 3-instruction failure rollback with full `raw_snapshot` equality; added `load_memo_programs_supports_v1_v2_signed_memos_and_rejects_invalid_memo_ix` (`Harness::load_memo_programs`, atomic `[reallocate, enable]`, SPL Memo v1 and signed v2 acceptance, unsigned-account and invalid-UTF-8 v2 rejection with intact state); added `failed_transaction_rolls_back_reallocate_lamports_and_unauthorized_memo_toggle` (`[reallocate, unauthorized_enable]` fails with `OwnerMismatch` `Custom(4)` and rolls back rent lamports, 165-byte data length, and extension state byte-for-byte, plus unauthorized `Disable` rejection).
+  - `docs/architecture.md`: aligned transaction execution and atomicity bullets with actual `Harness` implementation (`execute`/`execute_logged` via `process_instruction` and atomic `execute_transaction`/`execute_transaction_logged` via `process_transaction_instructions` with `Instructions` sysvar).
+- **Verification command (sandboxed, offline, targeted crate only):**
+  - `cargo fmt -p tokenscope-executor && cargo fmt --all --check && cargo clippy -p tokenscope-executor --tests --offline -- -D warnings && cargo test -p tokenscope-executor --offline --test ext_memo_transfer`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; `ext_memo_transfer`: **8 passed, 0 failed**.
+- **Remaining limitations (honest scope):**
+  - Tests execute against bundled `mollusk-svm-programs-token-2022 =0.16.2` and `mollusk-svm-programs-memo =0.16.2` (SPL Memo v2 and v1) with Mollusk instruction-level signer metadata rather than validator Ed25519 signature verification or transaction fees.
+  - `EscrowAdapter::run` multi-instruction action loop (`escrow.rs:459-467`) remains separately tracked under `T06` (`T06a`).
+
+## Backlog status
+
+| ID | Status | Sanitized summary / evidence |
+|---|---|---|
+| R00 | PARTIAL | Primary session inventoried; Desktop backup, DB fallbacks and 1 uncompleted candidate log remain sandbox-blocked without local export |
+| R01 | VERIFIED | Primary session research extracted into local git-ignored findings store (24 deduplicated leads across 6 topics) |
+| R02 | VERIFIED | Reconciled against 10 core/test files + 46/46 passing focused Round 3 executor tests at `1f7e98d`; bounded implementation slices defined |
+| T01 | VERIFIED | R3-A transfer fees (18/18 pass, incl. unauthorized/over-max `SetTransferFee` `Custom(4)`/`Custom(30)` and authority rotation/renunciation `Custom(29)`) and R3-B multisig (8/8 pass, incl. raw `n=0` `Custom(7)` and 2-of-3 multisig governing `TransferFeeConfig`/`WithheldWithdraw`) verified in `tokenscope-executor` |
+| T02 | VERIFIED | R3-C required memos & multi-ix transactions (8/8 pass in `ext_memo_transfer.rs`: `NoMemo` `Custom(36)`, SPL Memo v1/v2 via `load_memo_programs`, empty memo, strict adjacent ordering, byte-exact `raw_snapshot` & `reallocate` rollback) and `docs/architecture.md` semantics verified |
+| T03 | VERIFIED | R3-D real `demo-forwarder` CPI Guard restrictions and delegate CPI allowance (8/8 pass) verified in `ext_cpi_forwarder.rs` |
+| T04 | PARTIAL | R3-E pointers (10/10 pass) verified in `ext_pointers.rs`; R3-F extension docs/delivery verification still pending (`T04a`) |
+| T05 | PARTIAL | Confirmed `GenericSbfAdapter::run` `.zip`/`Snapshot::default()` bridge and escrow-hardcoded `resolve_targets`; split into `T05a`, `T05b` |
+| T06 | PARTIAL | Confirmed `EscrowAdapter::run` non-atomic multi-ix `execute_logged` loop; split into `T06a` (also verify `reference.rs`) |
+| T07 | PARTIAL | Confirmed CLI `corpus` hardcodes `Engine::new()` and escrow-only lifecycle; split into `T07a` (depends on `T05a`) |
+| T08 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); fuzz cache/generic generation deferred to `T08a` |
+| T09 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); pinned Mollusk tracing feasibility experiment queued as `T09a` |
+| T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |
+| T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |
+| T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
+| T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
+| T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
+| T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |
