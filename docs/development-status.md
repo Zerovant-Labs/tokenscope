@@ -180,6 +180,63 @@ Nothing is reported as verified without evidence recorded here.
   - Tests execute against bundled `mollusk-svm-programs-token-2022 =0.16.2` and `mollusk-svm-programs-memo =0.16.2` (SPL Memo v2 and v1) with Mollusk instruction-level signer metadata rather than validator Ed25519 signature verification or transaction fees.
   - `EscrowAdapter::run` multi-instruction action loop (`escrow.rs:459-467`) remains separately tracked under `T06` (`T06a`).
 
+## Checkpoint 7 — T03 (R3-D CPI forwarder & CPI Guard)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `043e69e74d6a6f419ca34db0872b1a6a8beadb1d` |
+| Branch | `main` |
+| Working tree at start | `ext_multisig.rs`, `transfer_fee.rs`, `docs/supported-extensions.md` modified from `T01` (preserved untouched); `AGENTS.md` untracked |
+| Active task | `T03` only (`R3-D` CPI forwarder & CPI Guard verification and gap closure) |
+| Acceptance criterion | Verify `programs/demo-forwarder` fixture, signer/writable privilege pass-through, CPI transfer/burn/delegate/approve/close/authority/settings restrictions, and atomic multi-instruction rollback via real Mollusk SVM CPI execution; close missing regression coverage and sync `docs/supported-extensions.md`. |
+| Ownership | Subagent A (read-only: CPI transfer/burn/delegate & escrow CPI Guard verification); Subagent B (read-only: CPI approve/close/authority/settings & docs verification); Lead (sole writer: `ext_cpi_forwarder.rs`, `ext_cpi_guard.rs`, `docs/supported-extensions.md`, `docs/development-status.md`; forwarder fixture/privileges/rollback verification & test execution) |
+| Aggregate limits | 50K target tokens combined, `<= 2` first-level subagents (no recursive delegation), `<= 30` aggregate tool invocations, `<= 10` relevant source files inspected, `<= 4` impl/test files modified, `<= 2` retries per failure, 0 full workspace builds |
+| Final status | `VERIFIED` |
+
+### T03 multi-agent verification & changes
+
+- **Subagent A (read-only, CPI transfer/burn/delegate):** Verified owner CPI transfer (`42`), owner CPI burn (`43`), delegate CPI transfer, disabled-guard owner CPI transfer in `ext_cpi_forwarder.rs`, and escrow CPI Guard tests in `crates/tokenscope-adapter/tests/extensions.rs:112-152`; flagged missing `mint_supply` check on blocked CPI burn, delegate CPI burn, and delegate CPI over-allowance rejection.
+- **Subagent B (read-only, CPI approve/close/authority/settings):** Verified CPI `Approve` (`45`), third-party `CloseAccount` (`44`), `SetAuthority(AccountOwner)` (`46`), and `disable_cpi_guard` (`41`); flagged missing CPI `ApproveChecked` (`45`), CPI `CloseAccount` returning lamports to owner (allowed), CPI `SetAuthority(CloseAccount, Some(_))` (`46`) vs `None` removal (allowed), top-level `CpiGuardOwnerChangeBlocked` (`47`), CPI `enable_cpi_guard` (`41`), and `docs/supported-extensions.md` updates.
+- **Lead verification & edits (sole writer):** Verified `programs/demo-forwarder/src/lib.rs` (`L1-44`) and `crates/tokenscope-executor/src/forwarder.rs` (`L1-34`) cleanly pass exact `is_writable`/`is_signer` privileges via Pinocchio `invoke_with_slice` without `invoke_signed` (no fixture rewrite needed).
+  - `crates/tokenscope-executor/tests/ext_cpi_forwarder.rs`: added `mint_supply` check on blocked CPI burn plus 5 real-CPI tests covering delegate CPI `burn_checked` & over-allowance `InsufficientFunds` (`1`), CPI `ApproveChecked` (`45`) & CPI `enable_cpi_guard` (`41`) on disabled and freshly reallocated accounts, CPI `SetAuthority(CloseAccount, Some(_))` (`46`) vs `None` removal & CPI `CloseAccount` to third party (`44`) vs owner (allowed, lamports returned), `demo-forwarder` 0-account (`NotEnoughAccountKeys`) / `>32`-account (`InvalidArgument`) bounds & signer/writable privilege demotion failures, and multi-instruction atomic CPI rollback (`[delegate_cpi_transfer, blocked_owner_cpi_transfer]` -> `Custom(42)` with byte-exact `raw_snapshot` preservation).
+  - `crates/tokenscope-executor/tests/ext_cpi_guard.rs`: added `account_owner_change_is_blocked_at_top_level_while_cpi_guard_is_enabled` (`CpiGuardOwnerChangeBlocked`, `47`, restored after disable).
+  - `docs/supported-extensions.md`: synced `## CPI Guard` with verified top-level and CPI behaviors.
+- **Verification command (sandboxed, offline, targeted crate only):**
+  - `cargo fmt -p tokenscope-executor && cargo fmt --all --check && cargo clippy -p tokenscope-executor --tests --offline -- -D warnings && cargo test -p tokenscope-executor --offline --test ext_cpi_forwarder --test ext_cpi_guard`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; `ext_cpi_forwarder`: **13 passed, 0 failed**; `ext_cpi_guard`: **4 passed, 0 failed** (**17 passed, 0 failed** total).
+- **Remaining limitations (honest scope):**
+  - Executed against bundled `mollusk-svm-programs-token-2022 =0.16.2` and compiled `target/sbf-programs/demo_forwarder.so` using Mollusk instruction-level signer/writable privileges rather than full validator signature verification.
+  - Reviewable diff left uncommitted per `AGENTS.md` §8 (no commit authorized in `T03`); prior uncommitted `T01` edits and untracked `AGENTS.md` preserved untouched.
+
+## Checkpoint 8 — T04 (R3-E pointer extensions & R3-F Round 3 integration, docs, and delivery verification)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `043e69e74d6a6f419ca34db0872b1a6a8beadb1d` |
+| Branch | `main` |
+| Working tree at start | Verified uncommitted Round 3 edits from `T01` (`transfer_fee.rs`, `ext_multisig.rs`) and `T03` (`ext_cpi_forwarder.rs`, `ext_cpi_guard.rs`, `docs/supported-extensions.md`, `docs/development-status.md`); `AGENTS.md` untracked (never commit) |
+| Active task | `T04` only (`R3-E` pointer extensions & `R3-F` Round 3 integration, docs, and delivery verification) |
+| Acceptance criterion | Complete remaining pointer extension boundary/authority/multisig tests in `ext_pointers.rs`, add Round 3 cross-extension composition test in `ext_compat.rs`, align `README.md` and `docs/supported-extensions.md`, record legacy patch-export disposition (`b3bfdfe`) and delivery verification (`59/59` `release-check.sh`, 4 `.so` hashes, `doctor`), pass unified Round 3 executor tests + `rustfmt` + `clippy`, and commit verified Round 3 tracked changes. |
+| Ownership | Subagent A (sole writer: `crates/tokenscope-executor/tests/ext_pointers.rs`); Subagent B (sole writer: `crates/tokenscope-executor/tests/ext_compat.rs`, `README.md`); Lead (sole writer: `docs/supported-extensions.md`, `docs/development-status.md`; integration, formatting, Clippy, unified Round 3 test & delivery verification, commit) |
+| Aggregate limits | Shared 75K token target, `<= 2` concurrent first-level subagents (no recursive delegation), `<= 30` aggregate tool invocations, `<= 4` new impl/test files modified, `<= 2` retries per failure, 0 full workspace builds |
+| Final status | `VERIFIED` |
+
+### T04 multi-agent changes, runtime finding & delivery verification
+
+- **Subagent A (`crates/tokenscope-executor/tests/ext_pointers.rs`):** Added 3 pointer boundary & authority tests (`pointer_absent_mint_and_null_init_boundaries`, `pointer_reinitialize_after_mint_init_is_rejected`, `pointer_authorities_rotate_renounce_and_support_multisig`), verifying absent-extension `None` decoding & update rejection, `(None, None)` init rejection vs `(Some(authority), None)` init + subsequent update, post-`InitializeMint2` re-init rejection with unchanged `raw_snapshot`, and `SetAuthority` (`MetadataPointer`, `GroupPointer`, `GroupMemberPointer`) rotation to a `2-of-3` multisig and renunciation to `None` (`NoAuthorityExists`, `29`). Verified `13 passed; 0 failed`.
+- **Subagent B (`crates/tokenscope-executor/tests/ext_compat.rs`, `README.md`):** Added `round3_extensions_compose_pointers_fees_memo_and_cpi_guard` combining all three pointer extensions, `TransferFeeConfig` (200 bp), `Pausable`, `MemoTransfer`, and `CpiGuard` delegate CPI forwarding (`demo-forwarder`), and aligned `README.md` Round 3/delivery notes (`demo-forwarder` build artifact, `CpiGuard` summary, instruction- and transaction-level execution note).
+- **Observed Token-2022 runtime finding (`MemoTransfer` + CPI stack height):** During composition testing, `[top_level_memo_ix, forwarded_cpi_transfer_ix]` returned `TokenError::NoMemo` (`Custom(36)`) because Token-2022 checks sibling instructions at the *same* call-stack height (`sol_get_processed_sibling_instruction`); a top-level memo (height 1) does not satisfy a CPI transfer (height 2). Asserted directly in `ext_compat.rs` alongside passing top-level memo transfer (`980` received, `20` withheld), delegate CPI transfer into a non-memo account (`980` received, `20` withheld), and fee harvest (`40` withheld on mint, supply conserved at `10_000`), and documented in `docs/supported-extensions.md`.
+- **Lead integration & documentation (`docs/supported-extensions.md`):** Updated `## Required transfer memos`, `## Pointer extensions`, and `## Extension compatibility` to match observed runtime behavior.
+- **Patch/reconstruction disposition (`R3-F`):** Historical `scripts/export-patches.sh` and `scripts/verify-reconstruction.sh` were intentionally removed in commit `b3bfdfe` (`docs(readme): remove patch delivery section and script row`) when delivery moved to standard Git/GitHub PR workflows (`CONTRIBUTING.md:40-46`); zero dangling links remain (`SUPERSEDED` / non-applicable).
+- **Delivery & unified Round 3 verification evidence (sandboxed, offline):**
+  - Built SBF `.so` artifacts present in `target/sbf-programs/` (`4/4`): `demo_escrow_corrected.so` (`ab852f66...1df1e71d`), `demo_escrow_vulnerable.so` (`fe49e430...41a2129d`), `demo_forwarder.so` (`a6311399...7ed1e602`), `demo_hook.so` (`63464801...7f4d3143`).
+  - `./scripts/release-check.sh target/debug/tokenscope`: exit `0`, **`59/59 checks passed`**.
+  - `cargo fmt -p tokenscope-executor && cargo fmt --all --check && cargo clippy -p tokenscope-executor --tests --offline -- -D warnings && cargo test -p tokenscope-executor --offline --test transfer_fee --test ext_multisig --test ext_memo_transfer --test ext_cpi_forwarder --test ext_cpi_guard --test ext_pointers --test ext_compat && ./target/debug/tokenscope doctor`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; **`74 passed; 0 failed`** (`transfer_fee`: 18, `ext_multisig`: 8, `ext_memo_transfer`: 8, `ext_cpi_forwarder`: 13, `ext_cpi_guard`: 4, `ext_pointers`: 13, `ext_compat`: 10); `doctor: environment OK` (bundled Token-2022 ELF `b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4`).
+- **Remaining limitations (honest scope):**
+  - Full TokenMetadata and TokenGroup TLV payloads remain explicitly unsupported (pointers only).
+  - `scripts/release-check.sh` was verified against existing `target/debug/tokenscope` (no full workspace release rebuild performed without explicit authorization).
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -189,8 +246,8 @@ Nothing is reported as verified without evidence recorded here.
 | R02 | VERIFIED | Reconciled against 10 core/test files + 46/46 passing focused Round 3 executor tests at `1f7e98d`; bounded implementation slices defined |
 | T01 | VERIFIED | R3-A transfer fees (18/18 pass, incl. unauthorized/over-max `SetTransferFee` `Custom(4)`/`Custom(30)` and authority rotation/renunciation `Custom(29)`) and R3-B multisig (8/8 pass, incl. raw `n=0` `Custom(7)` and 2-of-3 multisig governing `TransferFeeConfig`/`WithheldWithdraw`) verified in `tokenscope-executor` |
 | T02 | VERIFIED | R3-C required memos & multi-ix transactions (8/8 pass in `ext_memo_transfer.rs`: `NoMemo` `Custom(36)`, SPL Memo v1/v2 via `load_memo_programs`, empty memo, strict adjacent ordering, byte-exact `raw_snapshot` & `reallocate` rollback) and `docs/architecture.md` semantics verified |
-| T03 | VERIFIED | R3-D real `demo-forwarder` CPI Guard restrictions and delegate CPI allowance (8/8 pass) verified in `ext_cpi_forwarder.rs` |
-| T04 | PARTIAL | R3-E pointers (10/10 pass) verified in `ext_pointers.rs`; R3-F extension docs/delivery verification still pending (`T04a`) |
+| T03 | VERIFIED | R3-D real `demo-forwarder` CPI Guard restrictions, exceptions, privilege pass-through & atomic rollback (13/13 `ext_cpi_forwarder`, 4/4 `ext_cpi_guard`) and synced `docs/supported-extensions.md` verified |
+| T04 | VERIFIED | R3-E pointers (13/13 `ext_pointers.rs`) & R3-F Round 3 composition (`ext_compat.rs` 10/10, unified 74/74), synced docs (`supported-extensions.md`, `README.md`), `b3bfdfe` patch-export disposition (`SUPERSEDED`), and delivery checks (`59/59` `release-check.sh`, 4 `.so` hashes, `doctor` OK) verified |
 | T05 | PARTIAL | Confirmed `GenericSbfAdapter::run` `.zip`/`Snapshot::default()` bridge and escrow-hardcoded `resolve_targets`; split into `T05a`, `T05b` |
 | T06 | PARTIAL | Confirmed `EscrowAdapter::run` non-atomic multi-ix `execute_logged` loop; split into `T06a` (also verify `reference.rs`) |
 | T07 | PARTIAL | Confirmed CLI `corpus` hardcodes `Engine::new()` and escrow-only lifecycle; split into `T07a` (depends on `T05a`) |

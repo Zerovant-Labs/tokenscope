@@ -199,6 +199,7 @@ TokenScope solves this by providing a native, deterministic SVM testing framewor
   * `demo-escrow-vulnerable`: `target/sbf-programs/demo_escrow_vulnerable.so`
     * Devnet Program ID: [`BYNHabimxQiTqDbRwvjMxvdQsHZfEq2Em8A1BcMah258`](https://explorer.solana.com/address/BYNHabimxQiTqDbRwvjMxvdQsHZfEq2Em8A1BcMah258?cluster=devnet) (*educational exploit sandbox*)
   * `demo-hook`: `target/sbf-programs/demo_hook.so`
+  * `demo-forwarder`: `target/sbf-programs/demo_forwarder.so`
 
 > [!IMPORTANT]
 > **Security & Deployment Notice:** `demo-escrow-corrected` is the production-hardened reference implementation. `demo-escrow-vulnerable` is an intentional defect sandbox for TokenScope invariant verification; per [SECURITY.md](SECURITY.md), it must never be funded with mainnet assets.
@@ -254,7 +255,7 @@ Requirements: Rust 1.99.0 (MSRV 1.97), and for building the on-chain demo progra
 (see [docs/toolchain.md](docs/toolchain.md) for exact, verified installation steps).
 
 ```sh
-./scripts/build-programs.sh          # builds both escrow flavors from source into target/sbf-programs/
+./scripts/build-programs.sh          # builds escrow flavors, demo-hook, and demo-forwarder into target/sbf-programs/
 cargo build --release -p tokenscope-cli
 export PATH="$PWD/target/release:$PATH"
 
@@ -315,7 +316,7 @@ TokenScope models the Solana execution environment with explicit boundaries:
 
 2. **Supported Token-2022 extensions:**
    * `TransferFeeConfig` and `TransferFeeAmount`: Ceiling division math, withheld fee tracking on recipient accounts and mint, 2-epoch delay (`warp_to_epoch`), and permissionless harvest.
-   * `CpiGuard`: Strict caller validation rejecting owner-signed `Transfer`, `Burn`, `CloseAccount`, and `SetAuthority` at `stack_height > 1`, while permitting `DelegateTransfer`.
+   * `CpiGuard`: Rejects owner-signed CPI `Transfer`, `Burn`, `Approve`/`ApproveChecked`, third-party `CloseAccount`, authority additions/replacements, CPI guard toggles, and top-level `AccountOwner` changes while permitting delegate CPI `Transfer`/`Burn`, owner-destination CPI `CloseAccount`, and CPI `CloseAccount`-authority removal.
    * `MemoTransfer`: SPL memo requirement enforcement and full multi-instruction atomic rollback.
    * `Multisig`: On-chain threshold enforcement ($M \le N$) and runtime quirk verification ($M > N$ permanently locking funds).
    * `Pointers`: `MetadataPointer`, `GroupPointer`, and `GroupMemberPointer` authority update lifecycle and immutability lock (`authority = None`).
@@ -348,7 +349,7 @@ TokenScope models the Solana execution environment with explicit boundaries:
   [docs/dependency-review.md](docs/dependency-review.md)). All CI workflows run automatically in GitHub Actions.
 * Token-2022 is the mainnet-snapshot ELF bundled by `mollusk-svm-programs-token-2022` 0.16.2; it
   may differ from other Token-2022 builds.
-* Execution is instruction-level (no signature verification, fees or blockhash); see
+* Execution is in-process instruction- and transaction-level (no cryptographic signature verification, fees or blockhash); see
   [docs/architecture.md](docs/architecture.md).
 * An invariant violation shows a property failing on observed state, not that funds can be stolen.
 
