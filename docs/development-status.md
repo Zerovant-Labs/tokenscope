@@ -237,6 +237,43 @@ Nothing is reported as verified without evidence recorded here.
   - Full TokenMetadata and TokenGroup TLV payloads remain explicitly unsupported (pointers only).
   - `scripts/release-check.sh` was verified against existing `target/debug/tokenscope` (no full workspace release rebuild performed without explicit authorization).
 
+## Checkpoint 9 — T05 (Generic Execution Architecture)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `469f0d16317db41c2b748b95301d3c781437a059` |
+| Branch | `main` |
+| Working tree at start | only `AGENTS.md` untracked; no tracked changes |
+| Active task | `T05` only (Generic Execution Architecture — action/observation contracts, invariant applicability, generic adapter decoupling, campaign engine target registration) |
+| Acceptance criterion | Generalize `Action` and `ExecutionTrace`/`StepRecord` observation contracts preserving `schema_version` 1 and existing escrow hashes; enforce invariant applicability and real generic observations in `tokenscope-invariants`; eliminate `.zip` silent truncation and `Snapshot::default()` fabrication in `GenericSbfAdapter::run`; integrate generic target registration & resolution into `tokenscope_core::Engine`; verify with targeted tests across affected crates and commit verified changes. |
+| Slices & ownership | Slice 1 (Lead): `tokenscope-model/src/{scenario,reference,trace,lib}.rs`; Slice 2 Subagent A: `tokenscope-invariants/src/{lib,tests}.rs`; Slice 2 Subagent B: `tokenscope-adapter/src/{lib,escrow,generic_sbf}.rs`, `tokenscope-adapter/tests/generic_sbf.rs`; Slice 3 (Lead): `tokenscope-core/src/lib.rs`, `tokenscope-core/tests/acceptance.rs`, `FORMAT.md`, `docs/architecture.md`, `docs/development-status.md` |
+| Resource limits | Shared 100K token target, `<= 2` concurrent first-level subagents (no recursive delegation), `<= 2` retries per failure, 0 full workspace builds |
+| Final status | `VERIFIED` (Generic Execution Architecture complete across `tokenscope-model`, `tokenscope-invariants`, `tokenscope-adapter`, and `tokenscope-core`) |
+
+### T05 slice summary & verification evidence
+
+- **Slice 1 (Lead — `tokenscope-model`):**
+  - `crates/tokenscope-model/src/scenario.rs`: added `Copy` variant `Action::Generic { slot, amount, expects_rejection }` and constructors (`generic`, `generic_with_amount`, `generic_rejected`) without altering `struct Scenario` fields or `Action::KIND_NAMES`, preserving `schema_version` 1 and exact `sc_3573a0f4384e7945` / `fd_eb4facd442285199` hashes.
+  - `crates/tokenscope-model/src/reference.rs`: handled `Action::Generic` cleanly with `ReferenceError::PreconditionFailed`.
+  - `crates/tokenscope-model/src/trace.rs` & `lib.rs`: added `ObservationModel::{Escrow, Generic}`, `ObservedValueFlow`, `ObservedStateDelta`, `ObservedPrivilegeChange`, `StepObservation`, `ExecutionTrace::new_generic`, and optional `StepRecord.observation` / `ExecutionTrace.observation_model` (omitted when `Escrow` / `None`).
+- **Slice 2 Subagent A (`crates/tokenscope-invariants/src/{lib,tests}.rs`):**
+  - Made `InvariantRegistry` `Clone` (`Vec<Arc<dyn Invariant>>`), extended `Invariant` with default `is_applicable` and `evaluate_in_trace`, added `applicable_catalog` and `has_applicable_verdicts`.
+  - Enforced strict applicability on `ObservationModel::Generic` (escrow-only invariants return `NotApplicable` instead of reading `Snapshot::default()`; `ATOM_001`, `AUTH_001`, `ACCT_001`, `SOLV_001`, `ZERO_001`, `DILUT_001` evaluate real `RawSnapshot` / `StepObservation` data when applicable and `NotApplicable` otherwise).
+  - Updated `evidence(trace, step)` to emit resolved account addresses and observed values from `StepObservation.value_flows` on generic traces while preserving escrow `Finding.deltas` byte-for-byte.
+- **Slice 2 Subagent B (`crates/tokenscope-adapter/src/{lib,escrow,generic_sbf}.rs`, `tests/generic_sbf.rs`):**
+  - Required `TargetAdapter: Send + Sync`, rejected `Action::Generic` on `EscrowAdapter`, re-exported `Observed*` types from `tokenscope-model`, added `GenericSbfAdapter::with_scenario_mint` and `batch`.
+  - Replaced `.zip` truncation and `Snapshot::default()` fabrication in `GenericSbfAdapter::run` with strict target-ID, action-count, action-kind, and generic-slot validation, 16/18-hex-char `u64` LE amount parameterization, deterministic label-sorted `accounts`, and `ExecutionTrace::new_generic` populated with real `RawSnapshot` and `StepObservation`.
+- **Slice 3 (Lead — `crates/tokenscope-core/src/lib.rs`, `tests/acceptance.rs`, `FORMAT.md`, `docs/architecture.md`):**
+  - Integrated generic target & invariant registration into `Engine` (`register_target`, `with_target`, `register_sbf_target`, `register_invariant`, `known_targets`, `resolve_adapter`), routing `run_scenario`, `run_campaign`, `replay_finding`, and `minimize` through `resolve_adapter`.
+  - Verified end-to-end generic execution on a non-escrow SBF target (`demo_hook.so` with custom `HookFlagInvariant` and strict escrow-invariant exclusion) and generic vulnerable/corrected SBF targets (2% fee vs 0% plain control campaign, deterministic replay, and multi-step `Action::Generic` minimization from 3 steps to 1), plus preserved escrow IDs (`sc_3573a0f4384e7945`, `fd_eb4facd442285199`).
+  - Synced `FORMAT.md` and `docs/architecture.md`.
+- **Verification command (sandboxed, offline, affected crates only):**
+  - `cargo fmt --all && cargo fmt --all --check && cargo clippy -p tokenscope-model -p tokenscope-invariants -p tokenscope-adapter -p tokenscope-core --tests --offline -- -D warnings && cargo test -p tokenscope-model --offline && cargo test -p tokenscope-invariants --offline && cargo test -p tokenscope-adapter --offline --lib --test generic_sbf --test escrow --test extensions --test reference_differential && cargo test -p tokenscope-core --offline --test acceptance --test replay_shrink --test regression_corpus`
+  - Observed result: exit `0`; `rustfmt` clean; `clippy -D warnings` clean; **`134 passed; 0 failed`** (`tokenscope-model`: 35/35, `tokenscope-invariants`: 37/37, `tokenscope-adapter`: 40/40, `tokenscope-core`: 22/22).
+- **Remaining scope notes (honest boundaries):**
+  - CLI `tokenscope run`/`corpus` wiring for external `--spec` targets and generalized corpus storage remain tracked under `T07`.
+  - A standalone compiled share-based vault vulnerable/corrected pair for Level 2 onboarding remains optional follow-up `T05b` (non-escrow `demo_hook.so` + generic SBF vulnerable/corrected targets are already exercised end-to-end through `Engine`).
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -248,7 +285,7 @@ Nothing is reported as verified without evidence recorded here.
 | T02 | VERIFIED | R3-C required memos & multi-ix transactions (8/8 pass in `ext_memo_transfer.rs`: `NoMemo` `Custom(36)`, SPL Memo v1/v2 via `load_memo_programs`, empty memo, strict adjacent ordering, byte-exact `raw_snapshot` & `reallocate` rollback) and `docs/architecture.md` semantics verified |
 | T03 | VERIFIED | R3-D real `demo-forwarder` CPI Guard restrictions, exceptions, privilege pass-through & atomic rollback (13/13 `ext_cpi_forwarder`, 4/4 `ext_cpi_guard`) and synced `docs/supported-extensions.md` verified |
 | T04 | VERIFIED | R3-E pointers (13/13 `ext_pointers.rs`) & R3-F Round 3 composition (`ext_compat.rs` 10/10, unified 74/74), synced docs (`supported-extensions.md`, `README.md`), `b3bfdfe` patch-export disposition (`SUPERSEDED`), and delivery checks (`59/59` `release-check.sh`, 4 `.so` hashes, `doctor` OK) verified |
-| T05 | PARTIAL | Confirmed `GenericSbfAdapter::run` `.zip`/`Snapshot::default()` bridge and escrow-hardcoded `resolve_targets`; split into `T05a`, `T05b` |
+| T05 | VERIFIED | Generic execution architecture complete (`Action::Generic`, `ObservationModel::Generic`/`StepObservation`, `Invariant::is_applicable`, decoupled `GenericSbfAdapter::run`, `Engine` target registration/resolution; 134/134 targeted tests pass; optional standalone share-vault fixture tracked as `T05b`) |
 | T06 | PARTIAL | Confirmed `EscrowAdapter::run` non-atomic multi-ix `execute_logged` loop; split into `T06a` (also verify `reference.rs`) |
 | T07 | PARTIAL | Confirmed CLI `corpus` hardcodes `Engine::new()` and escrow-only lifecycle; split into `T07a` (depends on `T05a`) |
 | T08 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); fuzz cache/generic generation deferred to `T08a` |

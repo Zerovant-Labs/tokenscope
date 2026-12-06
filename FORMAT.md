@@ -15,7 +15,7 @@ Readers must reject unknown versions with a structured error (`ModelError::Unsup
 | `mint.transfer_fee` | null or `{basis_points: u16 (<=10000), maximum_fee: u64}` | |
 | `initial_balance` | u64 | minted to the depositor before the first action |
 | `extensions` | array (0..=8), omitted when empty | `{"kind":"default_account_state","frozen":bool}`, `{"kind":"pausable"}`, `{"kind":"permanent_delegate"}`, `{"kind":"transfer_hook"}` |
-| `actions` | array (1..=64) | one of: `deposit{amount}`, `withdraw`, `freeze_depositor`, `thaw_depositor`, `unauthorized_withdraw`, `pause`, `resume`, `enable_cpi_guard`, `disable_cpi_guard`, `thaw_vault`, `approve_delegate{amount}`, `revoke_delegate`, `delegate_transfer{amount}`, `permanent_delegate_drain{amount}`, `mismatched_deposit{mismatch,amount}`, `mismatched_withdraw{mismatch}`, `reinit_escrow` (each as `{"kind":...}`); `mismatch` is `wrong_mint \| wrong_vault \| wrong_token_program \| wrong_authority`; unknown kinds are rejected |
+| `actions` | array (1..=64) | one of: `deposit{amount}`, `withdraw`, `freeze_depositor`, `thaw_depositor`, `unauthorized_withdraw`, `pause`, `resume`, `enable_cpi_guard`, `disable_cpi_guard`, `thaw_vault`, `approve_delegate{amount}`, `revoke_delegate`, `delegate_transfer{amount}`, `permanent_delegate_drain{amount}`, `mismatched_deposit{mismatch,amount}`, `mismatched_withdraw{mismatch}`, `reinit_escrow`, or target-agnostic `generic{slot, amount?, expects_rejection?}` (each as `{"kind":...}`); `mismatch` is `wrong_mint \| wrong_vault \| wrong_token_program \| wrong_authority`; unknown kinds are rejected |
 
 Scenario ID = `sc_` + first 8 bytes (hex) of SHA-256 over the compact JSON serialization.
 
@@ -40,8 +40,9 @@ Later milestones extend this file with campaign, report and corpus formats.
 depositor_frozen (bool), attacker_balance, vault_frozen (bool), mint_paused (bool|null),
 source_cpi_guard (bool), delegate_allowance, hook_invocations (u64|null), issuer_balance}`. The last six fields
 are optional on read (`serde(default)`) so older traces still load.
-Steps: `{index, action, before, after, status, logs[], compute_units}` where `status` is
+Steps: `{index, action, before, after, status, logs[], compute_units, raw_before?, raw_after?, observation?}` where `status` is
 `{"status":"ok"}` or `{"status":"failed","error":string}`. `accounts[]` is `{label, address}`.
+Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[]}`).
 
 ## Campaign (`campaign.json`, `schema_version` 1)
 
