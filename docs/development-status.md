@@ -591,6 +591,25 @@ Final status: `VERIFIED`.
 - A local CLI smoke check accepted the JSON jobs setting, rejected jobs 0 and 17, and compared serial, parallel, and JSON-config campaign files byte for byte. On macOS arm64, a 50-scenario corrected campaign went from a 3.238 s median with one worker to 0.912 s with four. Peak RSS across samples was 18,366,464 and 36,847,616 bytes respectively. The first timing attempt used `time -l`, whose host sysctl was blocked. The successful run used per-child Python timing and `getrusage`. The procedure and samples are in `docs/benchmarks.md`.
 - Cancellation is exposed to library callers and stops between scenarios. CLI jobs are opt-in. Parallel execution occasionally emitted Mollusk debug lines to stderr, tracked under T13. Artifact output remained deterministic.
 
+## Checkpoint 24 — T13 CLI and diagnostics stability
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `ef8b781` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T13a` |
+| Acceptance criterion | Verify a bounded CLI stability fix for local execution diagnostics and report outcomes. |
+| Allowed files | Affected CLI, scan or executor code, focused regressions and ledger |
+| Limits | Targeted checks, up to four implementation/test files |
+| Status | `VERIFIED` (bounded-input slice) |
+
+- RED: the generic deployment regression observed the old load-program path instead of the expected allocation-limit error. The probe intentionally used an unavailable ELF so the old code would exit without allocating oversized data.
+- Added per-account and aggregate deployment limits, checked PDA derivation, bounded AutoScan argument encoding and account-layout arithmetic, and preserved the process panic hook when reporting a caught scan panic.
+
+- `cargo test -p tokenscope-adapter --offline --locked --test generic_sbf` passed 15 tests. After the final IDL layout changes, `cargo test -p tokenscope-scan --offline --locked` passed 22 tests. Formatting, targeted Clippy with warnings denied, and diff checks passed.
+- The final IDL tests cover checked layout size arithmetic and rejection when encoding exceeds the budget. Successful scan paths were verified against both bundled escrow fixtures. The scan-local size constant avoids a new dependency.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -610,6 +629,6 @@ Final status: `VERIFIED`.
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
 | T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
 | T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
-| T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
+| T13 | PARTIAL | T13a verified account/PDA/IDL bounds and preserves the process panic hook. Honest score and exit behavior, web/TUI verification, and parallel logging diagnostics remain open. |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
 | T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |
