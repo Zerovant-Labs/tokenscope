@@ -552,6 +552,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-adapter --offline --locked --test generic_sbf` passed 14 tests. `cargo test -p tokenscope-report --offline --locked` passed 8, and `cargo test -p tokenscope-cli --offline --locked --test cli` passed 24. An end-to-end corrected generic SBF run verified that the target ELF matched its file digest and that campaign and JSON report provenance were identical.
 - Formatting, targeted Clippy with warnings denied, and diff checks passed. The provenance map describes identified loaded binaries. It does not imply every program in the set executed.
 
+## Checkpoint 22 — T11d replay evidence comparison
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `71cf59c` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T11d` |
+| Acceptance criterion | A caller can compare a replay with a saved campaign and distinguish matching evidence, changed execution identity, and legacy traces without provenance. |
+| Allowed files | CLI replay argument, dispatcher and tests, necessary docs and ledger |
+| Limits | Focused verification, up to four implementation/test files |
+| Status | `VERIFIED` |
+
+- RED: `cargo test -p tokenscope-cli --offline --locked --test cli replay_compares_saved_campaign_evidence` failed because the CLI did not accept `--against`.
+- The replay comparison now checks observed provenance, outcome and invariant IDs and distinguishes missing evidence from environment mismatch. Ordinary scenario replay retains its artifact compatibility and established exit behavior.
+
+- `cargo test -p tokenscope-cli --offline --locked --test cli` passed 25 tests. The new replay test verified a matching saved campaign, modified dependency identity, missing legacy provenance, and unchanged ordinary replay. `cargo fmt --all --check`, CLI Clippy with warnings denied, and `git diff --check` passed.
+- Optional redaction is deferred. The current reports retain their requested finding evidence and local replay inputs for compatibility.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -569,7 +588,7 @@ Final status: `VERIFIED`.
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
-| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. T11b verified escrow trace provenance. T11c verified generic provenance and report projection. Replay environment comparison remains open. |
+| T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |

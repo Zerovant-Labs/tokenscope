@@ -229,6 +229,60 @@ fn missing_programs_are_a_setup_error_not_a_violation() {
 }
 
 #[test]
+fn replay_compares_saved_campaign_evidence() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let scenario = &builtin_suite(FIXED)[0];
+    let scenario_path = dir.path().join("scenario.json");
+    fs::write(&scenario_path, scenario.to_json()).unwrap();
+    let executed = tokenscope(&["run", "--target", FIXED, "--count", "0", "--out", s(&out)]);
+    assert_eq!(executed.code, 0, "{}{}", executed.stdout, executed.stderr);
+    let campaign_path = only_dir(&out).join("campaign.json");
+    let compare = |path: &Path| tokenscope(&["replay", s(&scenario_path), "--against", s(path)]);
+    let matched = compare(&campaign_path);
+    assert_eq!(matched.code, 0, "{}{}", matched.stdout, matched.stderr);
+    assert!(matched.stdout.contains("replay evidence matches"));
+
+    let mut campaign = Campaign::from_json(&fs::read_to_string(&campaign_path).unwrap()).unwrap();
+    let baseline = campaign
+        .runs
+        .iter_mut()
+        .find(|run| &run.scenario == scenario)
+        .unwrap();
+    let trace = baseline.trace.as_mut().unwrap();
+    trace
+        .provenance
+        .as_mut()
+        .unwrap()
+        .runtime_dependency_lock_sha256 = "0".repeat(64);
+    let modified = dir.path().join("modified.json");
+    fs::write(&modified, campaign.to_json()).unwrap();
+    let mismatch = compare(&modified);
+    assert_eq!(mismatch.code, 4, "{}{}", mismatch.stdout, mismatch.stderr);
+    assert!(mismatch.stderr.contains("execution provenance differs"));
+
+    let baseline = campaign
+        .runs
+        .iter_mut()
+        .find(|run| &run.scenario == scenario)
+        .unwrap();
+    baseline.trace.as_mut().unwrap().provenance = None;
+    fs::write(&modified, campaign.to_json()).unwrap();
+    let unavailable = compare(&modified);
+    assert_eq!(
+        unavailable.code, 4,
+        "{}{}",
+        unavailable.stdout, unavailable.stderr
+    );
+    assert!(
+        unavailable
+            .stderr
+            .contains("execution provenance is unavailable")
+    );
+    assert_eq!(tokenscope(&["replay", s(&scenario_path)]).code, 0);
+}
+
+#[test]
 fn replay_and_minimize_round_trip_through_artifacts() {
     let dir = tempfile::tempdir().unwrap();
     tokenscope(&[

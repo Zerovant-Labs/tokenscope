@@ -54,6 +54,14 @@ Token-2022 ELF inputs. Other bundled programs may be absent.
 The lockfile hash does not describe all compile-time features or runtime settings.
 Older traces omit this field. Campaign, scenario, and finding IDs are unchanged.
 
+To compare a scenario replay with an earlier campaign, use
+`tokenscope replay <scenario.json> --against <campaign.json>` and supply the
+same target spec and invariant options where applicable. This compares
+the first matching scenario's recorded provenance, outcome and invariant IDs.
+A mismatch or missing provenance exits 4. Ordinary replay still accepts older
+artifacts. Runtime setup failures retain exit 3.
+
+
 ## Campaign (`campaign.json`, `schema_version` 1)
 
 `{schema_version, id, target, seed, runs[]}`; each run is

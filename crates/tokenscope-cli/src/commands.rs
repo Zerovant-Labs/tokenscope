@@ -260,9 +260,10 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
         }
         Command::Replay {
             scenario_file,
+            against,
             extended,
             specs,
-        } => replay(&scenario_file, extended, &specs, out),
+        } => replay(&scenario_file, against.as_deref(), extended, &specs, out),
         Command::Minimize {
             finding_file,
             out: out_path,
@@ -700,13 +701,70 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
     Ok(code)
 }
 
-fn replay(path: &Path, extended: bool, specs: &[PathBuf], out: &mut dyn Write) -> Result<i32> {
+fn replay(
+    path: &Path,
+    against: Option<&Path>,
+    extended: bool,
+    specs: &[PathBuf],
+    out: &mut dyn Write,
+) -> Result<i32> {
     let scenario = Scenario::from_json(&read_file(path)?).map_err(|e| model_err(path, e))?;
+    let baseline = against
+        .map(|path| {
+            let campaign =
+                Campaign::from_json(&read_file(path)?).map_err(|e| model_err(path, e))?;
+            campaign
+                .runs
+                .into_iter()
+                .find(|run| run.scenario == scenario)
+                .ok_or_else(|| {
+                    usage(format!(
+                        "{} does not contain scenario {}",
+                        path.display(),
+                        scenario.id()
+                    ))
+                })
+        })
+        .transpose()?;
     let engine = engine_with_specs(&read_specs(specs)?, extended);
     let run = engine.run_scenario(&scenario);
     let campaign = Campaign::new(scenario.target.clone(), scenario.seed, vec![run]);
     write!(out, "{}", render_text(&campaign))?;
-    Ok(exit_for(&campaign))
+    let code = exit_for(&campaign);
+    if let Some(expected) = baseline
+        && code != EXIT_SETUP
+    {
+        let actual = &campaign.runs[0];
+        let expected_provenance = expected
+            .trace
+            .as_ref()
+            .and_then(|trace| trace.provenance.as_ref());
+        let actual_provenance = actual
+            .trace
+            .as_ref()
+            .and_then(|trace| trace.provenance.as_ref());
+        let (Some(expected_provenance), Some(actual_provenance)) =
+            (expected_provenance, actual_provenance)
+        else {
+            return Err(CliError::NotReproduced(
+                "execution provenance is unavailable for replay comparison".into(),
+            ));
+        };
+        if expected_provenance != actual_provenance {
+            return Err(CliError::NotReproduced(
+                "execution provenance differs from the saved campaign".into(),
+            ));
+        }
+        let expected_ids: BTreeSet<_> = expected.findings.iter().map(|f| &f.invariant_id).collect();
+        let actual_ids: BTreeSet<_> = actual.findings.iter().map(|f| &f.invariant_id).collect();
+        if expected.outcome != actual.outcome || expected_ids != actual_ids {
+            return Err(CliError::NotReproduced(
+                "replay outcome or invariant IDs differ from the saved campaign".into(),
+            ));
+        }
+        writeln!(out, "replay evidence matches")?;
+    }
+    Ok(code)
 }
 
 fn minimize(

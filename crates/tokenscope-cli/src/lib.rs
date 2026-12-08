@@ -111,6 +111,9 @@ pub enum Command {
     Replay {
         /// Scenario JSON file.
         scenario_file: PathBuf,
+        /// Compare provenance, outcome and invariant IDs with a saved campaign.json.
+        #[arg(long)]
+        against: Option<PathBuf>,
         /// Evaluate the 13-invariant extended set instead of only the core 6.
         #[arg(long)]
         extended: bool,
