@@ -79,6 +79,9 @@ pub enum Command {
         /// Number of generated scenarios.
         #[arg(long, default_value_t = 20, conflicts_with = "config")]
         count: usize,
+        /// Maximum local workers per campaign (1-16).
+        #[arg(long, default_value_t = 1, conflicts_with = "config")]
+        jobs: usize,
         /// How scenarios are generated: `random` (fee scenarios), `extended` (extension and
         /// adversarial templates), `guided` (dimension-guided selection seeded by the built-in
         /// suites and the regression corpus; not code-coverage-guided), or `stateful` (model-based

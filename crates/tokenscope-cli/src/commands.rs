@@ -4,7 +4,9 @@ use std::{
     collections::BTreeSet,
     fs,
     io::{self, BufRead, Write},
+    num::NonZeroUsize,
     path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
 };
 
 use serde::Deserialize;
@@ -14,7 +16,7 @@ use tokenscope_adapter::{
     default_program_dir, findings_to_sarif,
 };
 use tokenscope_core::{
-    Engine, TARGETS,
+    Engine, MAX_CAMPAIGN_JOBS, TARGETS,
     corpus::{Corpus, CorpusError, replay_case},
 };
 use tokenscope_executor::{sha256_hex, token_2022_elf_sha256};
@@ -171,6 +173,8 @@ struct RunConfig {
     generated: usize,
     #[serde(default = "yes")]
     builtin_suite: bool,
+    #[serde(default)]
+    jobs: Option<usize>,
     /// `none | core | extensions | profiles | all | full`; when present it overrides `builtin_suite`.
     #[serde(default)]
     suite: Option<String>,
@@ -198,6 +202,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             target,
             seed,
             count,
+            jobs,
             strategy,
             corpus,
             suite,
@@ -207,7 +212,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             config,
             out: out_path,
         } => {
-            let (target, seed, count, suite, strategy, extended) = match config {
+            let (target, seed, count, jobs, suite, strategy, extended) = match config {
                 Some(path) => {
                     let text = read_file(&path)?;
                     let c: RunConfig = serde_json::from_str(&text)
@@ -229,6 +234,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                         c.target,
                         c.seed,
                         c.generated,
+                        c.jobs.unwrap_or(1),
                         sel,
                         strategy,
                         c.extended || extended,
@@ -240,6 +246,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                         t,
                         seed,
                         count,
+                        jobs,
                         suite_arg(&suite, no_suite)?,
                         parse_strategy(&strategy)?,
                         extended,
@@ -250,6 +257,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 target,
                 seed,
                 count,
+                jobs,
                 suite,
                 strategy,
                 corpus: corpus_dir(corpus),
@@ -542,6 +550,7 @@ struct RunSpec {
     target: String,
     seed: u64,
     count: usize,
+    jobs: usize,
     suite: SuiteSelection,
     strategy: Strategy,
     corpus: PathBuf,
@@ -602,6 +611,10 @@ fn generic_guided_scenarios(
 }
 
 fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Result<i32> {
+    let jobs = NonZeroUsize::new(spec.jobs)
+        .filter(|jobs| jobs.get() <= MAX_CAMPAIGN_JOBS)
+        .ok_or_else(|| usage(format!("jobs must be between 1 and {MAX_CAMPAIGN_JOBS}")))?;
+
     let specs = read_specs(&spec.specs)?;
     let engine = engine_with_specs(&specs, spec.extended);
     let targets = resolve_targets(&spec.target, &engine)?;
@@ -690,7 +703,9 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
             }
             scenarios
         };
-        let campaign = engine.run_campaign(&t, spec.seed, &scenarios);
+        let campaign = engine
+            .run_campaign_parallel(&t, spec.seed, &scenarios, jobs, &AtomicBool::new(false))
+            .ok_or_else(|| CliError::Setup("campaign cancelled".into()))?;
         let artifacts =
             write_artifacts(&campaign, &out_path).map_err(|e| CliError::Setup(e.to_string()))?;
         write!(out, "{}", render_text(&campaign))?;

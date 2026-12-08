@@ -571,6 +571,26 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-cli --offline --locked --test cli` passed 25 tests. The new replay test verified a matching saved campaign, modified dependency identity, missing legacy provenance, and unchanged ordinary replay. `cargo fmt --all --check`, CLI Clippy with warnings denied, and `git diff --check` passed.
 - Optional redaction is deferred. The current reports retain their requested finding evidence and local replay inputs for compatibility.
 
+## Checkpoint 23 — T12 bounded local parallel campaigns
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `01c62a7` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T12` |
+| Acceptance criterion | Run independent scenarios with bounded opt-in parallel workers, preserve complete serial campaign ordering and IDs, and record repeatable benchmark evidence. |
+| Allowed files | Core campaign engine/test, CLI commands/options, relevant docs and ledger |
+| Limits | Targeted checks, up to four implementation/test files, no full workspace build |
+| Status | `VERIFIED` |
+
+- RED: the focused serial-equivalence and cancellation regression failed to compile on the baseline because the core had no parallel campaign entry point.
+- Implemented bounded scoped workers over contiguous input ranges, preserving serial serialization order. Library callers can cancel between scenarios. CLI jobs remain opt-in and default to one.
+
+- `cargo test -p tokenscope-core --offline --locked --test acceptance` passed 13 tests. The added mid-run cancellation case passed separately using `cargo test -p tokenscope-core --offline --locked --test acceptance campaign_cancellation_discards_partial_runs`. CLI integration passed 25 tests. Formatting, targeted Clippy with warnings denied, and diff checks passed.
+- A local CLI smoke check accepted the JSON jobs setting, rejected jobs 0 and 17, and compared serial, parallel, and JSON-config campaign files byte for byte. On macOS arm64, a 50-scenario corrected campaign went from a 3.238 s median with one worker to 0.912 s with four. Peak RSS across samples was 18,366,464 and 36,847,616 bytes respectively. The first timing attempt used `time -l`, whose host sysctl was blocked. The successful run used per-child Python timing and `getrusage`. The procedure and samples are in `docs/benchmarks.md`.
+- Cancellation is exposed to library callers and stops between scenarios. CLI jobs are opt-in. Parallel execution occasionally emitted Mollusk debug lines to stderr, tracked under T13. Artifact output remained deterministic.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -589,7 +609,7 @@ Final status: `VERIFIED`.
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
 | T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
-| T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
+| T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
 | T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |

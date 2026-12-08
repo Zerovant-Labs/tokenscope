@@ -112,7 +112,9 @@ actions. Prefixes retain action order and never add new calls.
 `seed` (default 0), `generated` (default 0, max 10,000), `builtin_suite` (default true, meaning the core suite),
 `suite` (`none | core | extensions | profiles | all | full`, overrides `builtin_suite`), `strategy`
 (`random | extended | guided | stateful`, default `random`), and `extended` (bool, default `false`,
-enabling all 13 invariants) are optional; unknown keys are rejected.
+enabling all 13 invariants), and `jobs` (integer 1–16, default 1) are optional.
+Unknown keys are rejected. The CLI equivalent is `tokenscope run --jobs <n>`.
+Worker count does not change the order or ID of a completed campaign.
 
 ## Limits
 
