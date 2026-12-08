@@ -629,6 +629,22 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-scan --offline --locked` passed 23 tests and `cargo test -p tokenscope-cli --offline --locked --test cli` passed 25. Formatting, targeted Clippy with warnings denied, and diff checks passed.
 - The loopback web UI was exercised in a browser at 1280 px and 390 px. Stubbed batch responses verified loading, an empty-check result without a safety score, and an HTTP 400 banner with submission re-enabled. No JavaScript errors occurred. Console resources reported the deliberately blocked external font and the expected mocked HTTP 400. This was UI verification against fixtures, not live RPC verification.
 
+## Checkpoint 26 — T13c parallel CLI diagnostics
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `4bfc9b9` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T13c` |
+| Acceptance criterion | Default parallel CLI runs keep runtime debug logs off stderr, and explicit runtime logging remains available. |
+| Allowed files | CLI binary, manifest, targeted integration regression, lockfiles and ledger |
+| Limits | Targeted checks, no full workspace builds |
+| Status | `VERIFIED` |
+
+- `cargo test -p tokenscope-cli --offline --locked --test cli` passed 26 tests, including quiet parallel execution with runtime logging enabled only when requested. Formatting, CLI Clippy with warnings denied, and diff checks passed.
+- Built ordinary and `fault-injection` CLI binaries and ran `python3 scripts/check-tui-terminal.py --fault-binary target/debug/tokenscope-t13-fault`. All 15 checks passed for normal exit, Ctrl-C, error, panic, SIGTERM and SIGHUP, including terminal restoration.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -648,6 +664,6 @@ Final status: `VERIFIED`.
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
 | T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
 | T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
-| T13 | PARTIAL | T13a verified account/PDA/IDL bounds and preserves the process panic hook. T13b verified score applicability, note-only policy, and browser empty/loading/error states. Parallel logging diagnostics remain open. |
+| T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
 | T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |

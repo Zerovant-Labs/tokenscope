@@ -49,6 +49,44 @@ fn only_dir(p: &Path) -> std::path::PathBuf {
 }
 
 #[test]
+fn parallel_runs_keep_runtime_logging_opt_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |name: &str, env: &[(&str, &str)]| {
+        tokenscope_env(
+            &[
+                "run",
+                "--target",
+                FIXED,
+                "--no-suite",
+                "--seed",
+                "7",
+                "--count",
+                "24",
+                "--jobs",
+                "4",
+                "--out",
+                s(&dir.path().join(name)),
+            ],
+            env,
+        )
+    };
+
+    let default = run("quiet", &[]);
+    assert_eq!(default.code, 0, "{}{}", default.stdout, default.stderr);
+    assert!(default.stderr.is_empty(), "{}", default.stderr);
+
+    let verbose = run(
+        "verbose",
+        &[(
+            "RUST_LOG",
+            "solana_runtime::message_processor::stable_log=debug",
+        )],
+    );
+    assert_eq!(verbose.code, 0, "{}{}", verbose.stdout, verbose.stderr);
+    assert!(verbose.stderr.contains("stable_log"), "{}", verbose.stderr);
+}
+
+#[test]
 fn doctor_verifies_the_environment_with_real_execution() {
     let o = tokenscope(&["doctor"]);
     assert_eq!(o.code, 0, "{}{}", o.stdout, o.stderr);
