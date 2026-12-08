@@ -1,6 +1,7 @@
 //! Command implementations.
 
 use std::{
+    collections::BTreeSet,
     fs,
     io::{self, BufRead, Write},
     path::{Path, PathBuf},
@@ -19,12 +20,12 @@ use tokenscope_core::{
 use tokenscope_executor::{sha256_hex, token_2022_elf_sha256};
 use tokenscope_invariants::{catalog, extended_catalog};
 use tokenscope_model::{
-    Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
+    Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
 };
 use tokenscope_report::{render_json, render_markdown, render_sarif, render_text, write_artifacts};
 use tokenscope_scenarios::{
-    SuiteSelection, builtin_suite, extension_suite, generate, generate_extended, generate_guided,
-    generate_stateful, mint_profile_suite,
+    SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
+    generate_guided, generate_stateful, mint_profile_suite,
 };
 use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
@@ -545,6 +546,58 @@ struct RunSpec {
     specs: Vec<PathBuf>,
 }
 
+fn generic_guided_scenarios(
+    scenario: Scenario,
+    cases: &[CorpusCase],
+    slots: usize,
+    seed: u64,
+    count: usize,
+) -> Vec<Scenario> {
+    let compatible_corpus = |candidate: &Scenario| {
+        candidate.target == scenario.target
+            && candidate.mint == scenario.mint
+            && candidate.extensions == scenario.extensions
+            && candidate.initial_balance == scenario.initial_balance
+            && candidate
+                .actions
+                .iter()
+                .all(|action| scenario.actions.contains(action))
+    };
+    let mut rng = SplitMix64::new(seed);
+    let mut seen = BTreeSet::from([scenario.id()]);
+    let mut generated = Vec::new();
+    let seeds = cases
+        .iter()
+        .map(|case| &case.scenario)
+        .filter(|case| compatible_corpus(case))
+        .chain(std::iter::once(&scenario));
+    for base in seeds.filter(|base| {
+        base.actions.iter().all(
+            |action| matches!(action, Action::Generic { slot, .. } if usize::from(*slot) < slots),
+        )
+    }) {
+        let lengths = base.actions.len();
+        let start = rng.below(lengths as u64) as usize;
+        for step in 0..lengths {
+            let len = (start + step) % lengths + 1;
+            let mut prefix = base.clone();
+            prefix.actions.truncate(len);
+            if seen.insert(prefix.id()) {
+                generated.push(prefix);
+                if generated.len() == count {
+                    break;
+                }
+            }
+        }
+        if generated.len() == count {
+            break;
+        }
+    }
+    let mut scenarios = vec![scenario];
+    scenarios.extend(generated);
+    scenarios
+}
+
 fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Result<i32> {
     let specs = read_specs(&spec.specs)?;
     let engine = engine_with_specs(&specs, spec.extended);
@@ -552,7 +605,8 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
     let generic = specs
         .iter()
         .find(|(_, batch)| batch.config.target_id == spec.target);
-    if generic.is_none() && spec.count > MAX_GENERATED {
+    let guided = spec.strategy == Strategy::Guided;
+    if (generic.is_none() || guided) && spec.count > MAX_GENERATED {
         return Err(usage(format!(
             "generated scenario count {} exceeds the limit of {MAX_GENERATED}",
             spec.count
@@ -563,13 +617,24 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
             "nothing to run: enable the built-in suite or request generated scenarios",
         ));
     }
-    let corpus_cases = if generic.is_none() && spec.strategy == Strategy::Guided {
+    let corpus_cases = if guided && (generic.is_none() || spec.count > 0) {
         Corpus::open(spec.corpus.clone())
             .list()
             .map_err(corpus_err)?
     } else {
         vec![]
     };
+    let escrow_seeds: Vec<_> = corpus_cases
+        .iter()
+        .map(|case| &case.scenario)
+        .filter(|scenario| {
+            EscrowFlavor::from_target_id(&scenario.target).is_some()
+                && !scenario
+                    .actions
+                    .iter()
+                    .any(|action| matches!(action, Action::Generic { .. }))
+        })
+        .collect();
     let mut code = EXIT_OK;
     for t in targets {
         let scenarios = if let Some((_, batch)) = generic {
@@ -582,7 +647,17 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
                 return Err(usage(format!("spec scenario target must be `{t}`")));
             }
             scenario.validate().map_err(|e| usage(e.to_string()))?;
-            vec![scenario]
+            if guided && spec.count > 0 {
+                generic_guided_scenarios(
+                    scenario,
+                    &corpus_cases,
+                    batch.calls.len(),
+                    spec.seed,
+                    spec.count,
+                )
+            } else {
+                vec![scenario]
+            }
         } else {
             let mut scenarios = spec.suite.scenarios(&t);
             match spec.strategy {
@@ -596,7 +671,7 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
                 Strategy::Guided => {
                     // Seeds: both built-in suites and the corpus, so the batch complements them.
                     let mut seeds = SuiteSelection::All.scenarios(&t);
-                    seeds.extend(corpus_cases.iter().map(|c| c.scenario.clone()));
+                    seeds.extend(escrow_seeds.iter().map(|&scenario| scenario.clone()));
                     let batch = generate_guided(spec.seed, spec.count, &t, &seeds);
                     writeln!(
                         out,

@@ -351,6 +351,89 @@ Final status: `VERIFIED`.
 - Corpus IDs remain scenario-derived. An explicit spec can relocate the local target configuration. Automatic generic scenario generation is outside this slice.
 - Schema serialization was checked against [Serde field attributes](https://serde.rs/field-attrs.html). Path normalization follows [Rust's canonicalize API](https://doc.rust-lang.org/stable/std/fs/fn.canonicalize.html).
 
+## Checkpoint 12 — T08a corpus-seeded generation reconciliation
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8cb457e75635d34aed016023780b91c22e1fc835` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T08a` only |
+| Acceptance criterion | Verify the current corpus-seeded generation tests and identify one concrete missing regression case with evidence from current code. |
+| Allowed files | `docs/development-status.md` for edits; relevant generation and CLI source and tests for read-only inspection |
+| Limits | 50K tokens, 30 tool calls, up to 10 relevant files, no subagents or workspace-wide builds |
+| Status | `VERIFIED` (reconciliation complete) |
+
+- `cargo test -p tokenscope-scenarios --offline --test guided` passed 10 tests. These cover deterministic valid selection, dimension gains beyond in-memory suite seeds, and mutation validity.
+- `cargo test -p tokenscope-cli --offline --test cli strategies_extended_and_guided_run_deterministically_and_are_validated` passed 1 test. It exercises guided generation with the committed escrow corpus and checks the summary and exit status.
+- Mixed-target regression reproduced at the baseline. Using the corrected generic SBF example, `corpus add --spec` saved a case with one generic action (slot 0, decimals 6, initial balance 100000). Running `tokenscope run --target demo-escrow-corrected --no-suite --seed 3 --count 24 --strategy guided --corpus <dir> --out <dir>` with an empty corpus exited 0 (`cp_c0fdf99a454e7283`). With just that generic case it exited 3 (`cp_149767fec3599e3d`), with 1 of 24 runs failing setup at `escrow-action` because the generic action is invalid on `EscrowAdapter`.
+- `run_campaigns` in `crates/tokenscope-cli/src/commands.rs` appends every corpus scenario to the escrow seed list. `generate_guided` in `crates/tokenscope-scenarios/src/guided.rs` reassigns the target on seed mutants without checking action compatibility. The current CLI regression uses escrow-only fixtures.
+- Proposed `T08b`: exclude incompatible generic corpus seeds from the built-in escrow guided path and add one mixed-target CLI regression. For seed 3/count 24, the unrelated case should leave the empty-corpus campaign ID unchanged and the run should exit 0.
+
+## Checkpoint 13 — T08b guided escrow corpus compatibility
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8cb457e75635d34aed016023780b91c22e1fc835` |
+| Branch | `main` |
+| Working tree at start | T08a ledger edits and untracked `AGENTS.md` |
+| Active task | `T08b` only |
+| Acceptance criterion | At seed 3 and count 24, adding an incompatible generic case to the corpus leaves the corrected escrow guided campaign ID unchanged and exits 0. |
+| Allowed files | `crates/tokenscope-cli/src/commands.rs`, `crates/tokenscope-cli/tests/cli.rs`, `docs/development-status.md` |
+| Limits | 50K tokens, 30 tool calls, up to 10 relevant files, no subagents or workspace-wide builds |
+| Status | `VERIFIED` |
+
+- RED: `cargo test -p tokenscope-cli --offline --test cli guided_escrow_campaign_ignores_generic_corpus_cases` failed as expected (exit 101). The campaign produced one setup error and exited 3.
+- Patch: guided escrow generation now seeds from built-in escrow corpus targets with compatible actions. The CLI regression compares exit status and campaign ID before and after adding a generic corpus case.
+
+- GREEN: `cargo test -p tokenscope-cli --offline --test cli` passed all 23 tests. The new regression confirms both campaigns exit 0 and have the same ID.
+- `cargo fmt --all --check`, `cargo clippy -p tokenscope-cli --tests --offline -- -D warnings`, and `git diff --check` passed. Iterator filtering and extension semantics were checked in the documentation bundled with Rust 1.99.0.
+- Proposed `T08c`: reconcile one dependency-aware mutation gap by checking whether deletion or reordering can remove a required predecessor from a stateful escrow seed.
+
+## Checkpoint 14 — T08c guided mutation dependency reconciliation
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8cb457e75635d34aed016023780b91c22e1fc835` |
+| Branch | `main` |
+| Working tree at start | T08a/T08b ledger edits, T08b CLI source/test edits, and untracked `AGENTS.md` |
+| Active task | `T08c` only |
+| Acceptance criterion | Check whether guided deletion or reordering can remove a required predecessor from a stateful escrow seed and record one deterministic result. |
+| Allowed files | `docs/development-status.md` for edits; relevant scenario and reference-model files for inspection; temporary probe outside the checkout |
+| Limits | 50K tokens, 30 tool calls, up to 10 relevant files, no subagents or workspace-wide builds |
+| Status | `VERIFIED` (reconciliation complete) |
+
+- `mutate` in `crates/tokenscope-scenarios/src/guided.rs` removes or swaps actions and accepts the result if `Scenario::validate` passes. Scenario validation checks shape. It does not check whether a prior action supplied the allowance needed by `DelegateTransfer`.
+- A temporary Rust probe used `generate_stateful(1, 128, "demo-escrow-corrected")[8]` (`stateful-8`, scenario seed `5266705631892356520`). The first two actions, `ApproveDelegate { amount: 122170 }` and `DelegateTransfer { amount: 61085 }`, both succeeded in `TokenReferenceModel`. With `mutate` RNG seed 15 the approval was deleted, and with seed 45 it moved after the transfer. Both mutants passed `Scenario::validate` and their first model step returned `InsufficientAllowance { required: 61085, allowance: 0 }`.
+- Probe build: `cargo build -p tokenscope-scenarios --offline --message-format=json` and `rustc --edition=2024` linked the workspace model and generator artifacts. The initial exact-two-action search found no case in its bounded sample. Checking the first two actions of longer seeds reproduced both mutations.
+- `cargo test -p tokenscope-scenarios --offline --test guided mutation_is_deterministic_and_always_valid` and `cargo test -p tokenscope-scenarios --offline --lib stateful_generation_is_valid_and_deterministic` each passed one test. These tests cover shape and determinism. The probe exercised the reference model.
+- Proposed `T08d`: add one regression and preserve an already successful approval-to-transfer dependency in deletion and reorder mutations. Keep intentionally rejected transfer sequences eligible for negative-case generation.
+
+## Checkpoint 15 — T08 completion
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8cb457e75635d34aed016023780b91c22e1fc835` |
+| Branch | `main` |
+| Working tree at start | T08 CLI source/test and ledger edits; untracked `AGENTS.md` |
+| Active task | `T08` only, including remaining bounded slices |
+| Acceptance criterion | Preserve witnessed mutation dependencies, verify existing model/differential and corpus coverage, and resolve or explicitly identify outstanding bounded exploration and fuzz verification gaps. |
+| Allowed files | T08 scenario, CLI, core integration and fuzz harness files as needed, and this ledger |
+| Limits | Two user-authorized read-only reviews. Keep changes limited to T08 and use targeted verification without full workspace builds. |
+| Status | `VERIFIED` |
+
+- RED: `cargo test -p tokenscope-scenarios --offline --test guided structural_mutation_preserves_successful_delegate_transfer_dependencies` reproduced loss of the successful transfer at seed 15 (exit 101). `cargo test -p tokenscope-cli --offline --test cli generic_guided_campaign_explores_declared_prefixes_deterministically` found only the baseline scenario (exit 101).
+- Implemented: structural mutations preserve execution of surviving, previously successful delegate transfers through the reference model. Explicit guided generic runs keep the registered baseline and select bounded prefixes of compatible local seeds using the supplied seed and count.
+
+- `cargo test -p tokenscope-scenarios --offline` passed 18 tests. `cargo test -p tokenscope-cli --offline --test cli` passed 24 tests after review corrections, including deterministic generic prefixes, a compatible corpus case selected at budget one, and rejection of a stale case without changing campaign identity.
+- `cargo test -p tokenscope-adapter --offline --test reference_differential` passed 7 real-SVM differential tests. `cargo test -p tokenscope-fuzz-harness --offline --features engine --test targets` passed 4 tests covering all eight target bodies and fixture inputs.
+- Detached fuzz verification first found a stale lockfile and, after resolution, an incompatible mixed Mollusk/Solana dependency graph. Regenerated `fuzz/Cargo.lock` from the workspace lock and resolved detached dependencies. `cargo metadata --manifest-path fuzz/Cargo.toml --offline --locked --format-version 1 --features engine --filter-platform aarch64-apple-darwin` passed.
+- `cargo build --manifest-path fuzz/Cargo.toml --locked --offline --target aarch64-apple-darwin --features engine --bins` with the repository's SanitizerCoverage flags passed. Each of eight wrappers ran with `-runs=100 -seed=7 -max_len=65536 -print_final_stats=1`, using temporary output corpora. All finished with exit 0, including `reference_model_scenario` and `replay_scenario`. LLVM documents the [libFuzzer run limit](https://llvm.org/docs/LibFuzzer.html#options). No ASan or SBF instruction coverage was measured.
+- `cargo fmt --all --check`, `cargo clippy -p tokenscope-scenarios -p tokenscope-cli --offline --tests -- -D warnings`, `sh -n scripts/fuzz.sh`, and `git diff --check` passed. Two read-only reviews were authorized for this task. The CLI now requires matching provisioning and declared actions for generic corpus cases, and prioritizes those cases at small budgets.
+
+- `CARGO_NET_OFFLINE=true sh scripts/fuzz.sh replay_scenario 1` passed end to end with a scratch target directory. The optimized build completed, and libFuzzer reported 25,624 input executions in 2 seconds and exit 0. Input executions include rejected parser inputs.
+- Completion covers bounded prefix exploration of registered generic scenarios and directed escrow dependency preservation. Wider SBF coverage feasibility remains tracked in T09a.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -365,7 +448,7 @@ Final status: `VERIFIED`.
 | T05 | VERIFIED | Generic execution architecture complete (`Action::Generic`, `ObservationModel::Generic`/`StepObservation`, `Invariant::is_applicable`, decoupled `GenericSbfAdapter::run`, `Engine` target registration/resolution; 134/134 targeted tests pass; optional standalone share-vault fixture tracked as `T05b`) |
 | T06 | VERIFIED | Atomic multi-ix execution in `EscrowAdapter`, transaction/CPI/authority/freeze/pause observations in `GenericSbfSession`, `INV-PRIV-001`, and aligned `TokenReferenceModel` with 7/7 real-SVM differential tests verified (155/155 targeted tests pass) |
 | T07 | VERIFIED | Generic CLI campaign, replay and corpus spec resolution, extended-mode persistence, safe case IDs, deterministic failure-preserving shrinking, and schema v1 regression compatibility. 98 focused tests and a generic CLI lifecycle smoke check passed. |
-| T08 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); fuzz cache/generic generation deferred to `T08a` |
+| T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); pinned Mollusk tracing feasibility experiment queued as `T09a` |
 | T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |
 | T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |

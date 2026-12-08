@@ -2,8 +2,11 @@
 
 use std::{fs, path::Path, process::Command};
 
-use tokenscope_core::Engine;
-use tokenscope_model::{Campaign, CorpusCase, Finding, Scenario};
+use tokenscope_core::{Engine, corpus::Corpus};
+use tokenscope_model::{
+    Action, Campaign, CorpusCase, Expectation, Finding, MintSpec, OutcomeClass, SCHEMA_VERSION,
+    Scenario,
+};
 use tokenscope_report::Report;
 use tokenscope_scenarios::{builtin_suite, generate};
 
@@ -653,6 +656,58 @@ fn strategies_extended_and_guided_run_deterministically_and_are_validated() {
 }
 
 #[test]
+fn guided_escrow_campaign_ignores_generic_corpus_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    let corpus = dir.path().join("corpus");
+    let run_guided = |out: &Path| {
+        let result = tokenscope(&[
+            "run",
+            "--target",
+            FIXED,
+            "--no-suite",
+            "--seed",
+            "3",
+            "--count",
+            "24",
+            "--strategy",
+            "guided",
+            "--corpus",
+            s(&corpus),
+            "--out",
+            s(out),
+        ]);
+        assert_eq!(result.code, 0, "{}{}", result.stdout, result.stderr);
+        only_dir(out).file_name().unwrap().to_owned()
+    };
+
+    let baseline = run_guided(&dir.path().join("empty"));
+    let generic = Scenario {
+        schema_version: SCHEMA_VERSION,
+        name: "generic-corpus-reconciliation".into(),
+        seed: 7,
+        target: "my-escrow-corrected".into(),
+        mint: MintSpec {
+            decimals: 6,
+            transfer_fee: None,
+        },
+        initial_balance: 100_000,
+        extensions: vec![],
+        actions: vec![Action::generic(0)],
+    };
+    let case = CorpusCase::new(
+        "generic target",
+        generic,
+        Expectation {
+            outcome: OutcomeClass::Pass,
+            violated: vec![],
+        },
+    );
+    Corpus::open(&corpus).add(&case).unwrap();
+
+    assert_eq!(baseline, run_guided(&dir.path().join("mixed")));
+}
+
+#[test]
 fn oversized_inputs_and_limits_are_rejected_with_usage_errors() {
     let dir = tempfile::tempdir().unwrap();
     // A sparse file just over the 32 MiB document limit: rejected before parsing.
@@ -929,6 +984,88 @@ fn tokenscope_at_root(args: &[&str]) -> Out {
         stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
         stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
     }
+}
+
+#[test]
+fn generic_guided_campaign_explores_declared_prefixes_deterministically() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut batch: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(root.join("examples/generic-sbf/escrow-corrected.json")).unwrap(),
+    )
+    .unwrap();
+    let target = batch["config"]["target_id"].as_str().unwrap().to_string();
+    let scenario = Scenario {
+        schema_version: SCHEMA_VERSION,
+        name: "generic-guided".into(),
+        seed: 0,
+        target: target.clone(),
+        mint: MintSpec {
+            decimals: 6,
+            transfer_fee: None,
+        },
+        initial_balance: 100_000,
+        extensions: vec![],
+        actions: vec![Action::generic(0); 3],
+    };
+    batch["scenario"] = serde_json::to_value(&scenario).unwrap();
+    let spec = dir.path().join("spec.json");
+    fs::write(&spec, serde_json::to_vec(&batch).unwrap()).unwrap();
+
+    let corpus = dir.path().join("corpus");
+    let run_guided = |name: &str| {
+        let out = dir.path().join(name);
+        let result = tokenscope_at_root(&[
+            "run",
+            "--target",
+            &target,
+            "--spec",
+            s(&spec),
+            "--strategy",
+            "guided",
+            "--seed",
+            "7",
+            "--count",
+            "1",
+            "--corpus",
+            s(&corpus),
+            "--out",
+            s(&out),
+        ]);
+        assert_eq!(result.code, 0, "{}{}", result.stdout, result.stderr);
+        let campaign =
+            Campaign::from_json(&fs::read_to_string(only_dir(&out).join("campaign.json")).unwrap())
+                .unwrap();
+        assert_eq!(campaign.runs.len(), 2);
+        assert_eq!(campaign.runs[0].scenario.actions.len(), 3);
+        assert!(matches!(campaign.runs[1].scenario.actions.len(), 1 | 2));
+        campaign
+    };
+    let baseline = run_guided("first");
+    assert_eq!(baseline.id, run_guided("second").id);
+
+    let mut stale = scenario.clone();
+    stale.actions = vec![Action::generic_with_amount(0, 7)];
+    let mut compatible = scenario;
+    compatible.name = "generic-corpus-seed".into();
+    compatible.actions.truncate(1);
+    let storage = Corpus::open(&corpus);
+    let add_case = |description, seed| {
+        let case = CorpusCase::new(
+            description,
+            seed,
+            Expectation {
+                outcome: OutcomeClass::Pass,
+                violated: vec![],
+            },
+        );
+        storage.add(&case).unwrap();
+    };
+    add_case("stale generic case", stale);
+    assert_eq!(baseline.id, run_guided("stale-corpus").id);
+    add_case("compatible generic case", compatible.clone());
+    let seeded = run_guided("from-corpus");
+    assert_eq!(seeded.runs[1].scenario, compatible);
 }
 
 #[test]

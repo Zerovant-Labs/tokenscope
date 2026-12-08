@@ -343,7 +343,8 @@ TokenScope models the Solana execution environment with explicit boundaries:
   (`INV-AUTH-001`); other authority paths are not exercised.
 * Scenario generation is seeded pseudo-random or *input-space*-guided; it never observes program coverage.
   The libFuzzer targets (`fuzz/`) are coverage-guided but fuzz the tool's parsers, shrinker and invariant
-  engine, not the on-chain programs; the real-SVM `replay_scenario` target has not been fuzzed.
+  engine, and exercise real SVM execution through `replay_scenario`. The reported
+  counters cover host code. SBF instruction coverage is tracked separately.
 * Fuzzing ran for minutes on the stable compiler without AddressSanitizer; benchmarks come from one shared VM.
 * `cargo audit` reports one advisory reachable only via Mollusk's Agave dependency (accepted and justified in
   [docs/dependency-review.md](docs/dependency-review.md)). All CI workflows run automatically in GitHub Actions.

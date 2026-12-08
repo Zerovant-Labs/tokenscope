@@ -75,8 +75,11 @@ specs refer to local files. Both fields are omitted when unset and do not affect
 the case ID.
 
 For a generic campaign, pass `tokenscope run --target <id> --spec <path>`. The
-spec supplies the scenario, whose target must match the spec's target ID.
-Generated scenarios remain available for built-in targets.
+spec supplies the baseline scenario, whose target must match the spec's target ID.
+With `--strategy guided`, `--seed` selects the order of action prefixes and
+`--count` caps the number of additional scenarios. Matching corpus scenarios
+take priority and must use the same provisioning and already declared generic
+actions. Prefixes retain action order and never add new calls.
 
 ## Run configuration (`tokenscope run --config`)
 
