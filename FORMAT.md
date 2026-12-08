@@ -44,10 +44,13 @@ Steps: `{index, action, before, after, status, logs[], compute_units, raw_before
 `{"status":"ok"}` or `{"status":"failed","error":string}`. `accounts[]` is `{label, address}`.
 Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[], instruction_count?, invocations[]?, privilege_violations[]?}`).
 
-Escrow traces may include `provenance` with `program_elf_sha256` (a map keyed
+Escrow and generic adapter traces may include `provenance` with `program_elf_sha256` (a map keyed
 by base58 program ID), `scenario_config_sha256`, and
 `runtime_dependency_lock_sha256`. These identify loaded ELF bytes, serialized
 scenario configuration, and the workspace lockfile embedded in the producer.
+Generic traces may also record `adapter_config_sha256` for effective provisioning
+and resolved calls. Fingerprints cover identified target, companion, and
+Token-2022 ELF inputs. Other bundled programs may be absent.
 The lockfile hash does not describe all compile-time features or runtime settings.
 Older traces omit this field. Campaign, scenario, and finding IDs are unchanged.
 
@@ -63,7 +66,7 @@ for each run. Campaigns contain no timestamps, so identical inputs give identica
 
 `{schema_version, tokenscope_version, campaign_id, target, seed, totals, runs[], findings[]}`;
 `totals` = `{executed, passed, execution_failures, invariant_violations, setup_errors, findings}`;
-`runs[]` = `{scenario_id, name, outcome, setup_error, finding_ids[]}`. Findings are the full
+`runs[]` = `{scenario_id, name, outcome, setup_error, finding_ids[], provenance?}`. Findings are the full
 `Finding` documents above. `report.txt` is the human-readable rendering of the same data;
 `report.md` is the Markdown audit report; `report.sarif` is the SARIF 2.1.0 report for CI and
 code-scanning integrations. `report.junit.xml` provides one JUnit test case per run and is

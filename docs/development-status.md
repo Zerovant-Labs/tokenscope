@@ -533,6 +533,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-model --offline --locked` passed 41 tests. `cargo test -p tokenscope-core --offline --locked --test acceptance --test replay_shrink --test regression_corpus` passed 23 tests. The new test checked exact ELF and configuration hashes, campaign round-trip, and loading a trace without the optional field. Existing escrow scenario and finding IDs were preserved.
 - `cargo fmt --all --check`, `cargo clippy -p tokenscope-model -p tokenscope-adapter -p tokenscope-core --offline --locked --tests -- -D warnings`, and `git diff --check` passed. The workspace lock hash is a build input fingerprint, not a complete description of runtime flags or environment.
 
+## Checkpoint 21 — T11c generic provenance and report projection
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `ad71faa` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T11c` |
+| Acceptance criterion | Record generic program and effective configuration identity from loaded bytes and expose trace provenance in JSON reports without changing schema 1. |
+| Allowed files | Generic and escrow adapters, model trace, report renderer, necessary docs and ledger |
+| Limits | Focused verification, up to four implementation/test files |
+| Status | `VERIFIED` (generic trace and report projection) |
+
+- RED: the local corrected generic campaign completed, but its saved trace had no `provenance` key. The smoke test checks the loaded ELF digest and equality between trace and report projections.
+- Generic provenance now records the exact loaded target and declared companion ELF bytes, the bundled Token-2022 ELF, and a digest of the effective configuration and resolved calls when serializable. The JSON report projects existing trace provenance.
+
+- `cargo test -p tokenscope-adapter --offline --locked --test generic_sbf` passed 14 tests. `cargo test -p tokenscope-report --offline --locked` passed 8, and `cargo test -p tokenscope-cli --offline --locked --test cli` passed 24. An end-to-end corrected generic SBF run verified that the target ELF matched its file digest and that campaign and JSON report provenance were identical.
+- Formatting, targeted Clippy with warnings denied, and diff checks passed. The provenance map describes identified loaded binaries. It does not imply every program in the set executed.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -550,7 +569,7 @@ Final status: `VERIFIED`.
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
-| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. T11b verified escrow trace provenance. Generic provenance, report projection, and replay environment comparison remain open. |
+| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. T11b verified escrow trace provenance. T11c verified generic provenance and report projection. Replay environment comparison remains open. |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
