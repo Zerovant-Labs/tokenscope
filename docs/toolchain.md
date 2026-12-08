@@ -34,3 +34,27 @@ tar xjf /tmp/pt.tar.bz2     # (the digest above equals the one GitHub publishes 
   in `target/`. The bundled `.cargo/config.toml` silences the runtime's debug logging in tests.
 * RTK is optional tooling and is not a TokenScope dependency. Hooks that rewrite shell commands
   were not installed in the sandbox; `rtk cargo ...` was invoked explicitly.
+
+
+## Build archive verification
+
+The CI test workflow keeps the verified package and its SHA-256 sidecar as an
+Actions artifact. Locally, build the SBF fixtures and release binary, then run:
+
+```sh
+python3 scripts/package-release.py --binary target/release/tokenscope \
+  --program-dir target/sbf-programs --out target/release-bundle
+cd target/release-bundle
+sha256sum -c *.tar.gz.sha256
+tar -xzf *.tar.gz
+cd tokenscope
+sha256sum -c SHA256SUMS
+TOKENSCOPE_PROGRAM_DIR="$PWD/programs" ./tokenscope doctor
+```
+
+On macOS, use `shasum -a 256 -c` for each checksum command. The package uses
+Python 3.11 or later and includes the executable, the license, and all four
+SBF fixtures. To use it from another directory, add the extracted executable
+directory to `PATH` and set `TOKENSCOPE_PROGRAM_DIR` to its extracted
+`programs` directory. Use an archive built for your host OS and architecture.
+The vulnerable escrow fixture is for local testing.

@@ -4,12 +4,12 @@
 
 <p align="center">
   <a href="https://tokenscope.79-137-204-191.nip.io/"><img src="https://img.shields.io/badge/live%20app-TokenScope%20Scanner-ff8f5a.svg" alt="Live Web App" /></a>
-  <a href="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml"><img src="https://github.com/integral-830/tokenscope/actions/workflows/tokenscope-audit.yml/badge.svg" alt="Security Audit" /></a>
+  <a href="https://github.com/Zerovant-Labs/tokenscope/actions/workflows/ci.yml"><img src="https://github.com/Zerovant-Labs/tokenscope/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Zerovant-Labs/tokenscope/actions/workflows/tokenscope-audit.yml"><img src="https://github.com/Zerovant-Labs/tokenscope/actions/workflows/tokenscope-audit.yml/badge.svg" alt="Security Audit" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache-2.0" /></a>
   <a href="docs/toolchain.md"><img src="https://img.shields.io/badge/rust-1.99.0%2B-orange.svg" alt="Rust 1.99.0+" /></a>
   <a href="docs/supported-extensions.md"><img src="https://img.shields.io/badge/solana-Token--2022-14F195.svg?logo=solana&logoColor=white" alt="Solana Token-2022" /></a>
-  <a href="https://github.com/integral-830/tokenscope"><img src="https://img.shields.io/badge/tests-303%20passing-brightgreen.svg" alt="Tests: 303 passing" /></a>
+  <a href="https://github.com/Zerovant-Labs/tokenscope"><img src="https://img.shields.io/badge/tests-303%20passing-brightgreen.svg" alt="Tests: 303 passing" /></a>
   <a href="docs/architecture.md"><img src="https://img.shields.io/badge/engine-Mollusk%20SVM-9945FF.svg" alt="Mollusk SVM" /></a>
   <a href="FORMAT.md"><img src="https://img.shields.io/badge/security-SARIF%202.1.0-blueviolet.svg" alt="SARIF 2.1.0" /></a>
 </p>
@@ -86,7 +86,7 @@ Full walkthrough with replay and minimization: [docs/demo.md](docs/demo.md).
 
 ## Live demo: a program TokenScope did not write
 
-The [Live demo workflow](https://github.com/integral-830/tokenscope/actions/workflows/live-demo.yml)
+The [Live demo workflow](https://github.com/Zerovant-Labs/tokenscope/actions/workflows/live-demo.yml)
 builds the Solana Foundation Anchor escrow example ([`demo/escrow-anchor`](demo/), copied unmodified)
 and checks it with `tokenscope sbf-run` in the real SVM. Each run shows the findings as annotations on
 the escrow source lines, visible without signing in:
@@ -211,11 +211,17 @@ TokenScope solves this by providing a native, deterministic SVM testing framewor
 
 ### 1-Line CLI Install
 
-Install the TokenScope CLI binary directly from source:
+Install the TokenScope CLI binary directly from source. Demo fixture commands also need the SBF programs built using [the toolchain setup](docs/toolchain.md).
 
 ```bash
-cargo install --git https://github.com/integral-830/tokenscope tokenscope-cli --locked
+cargo install --git https://github.com/Zerovant-Labs/tokenscope tokenscope-cli --locked
 ```
+
+### Verified build archives
+
+The CI test job packages the CLI and demo fixtures after checking checksums and
+running `doctor` from the unpacked archive. See [build archive verification](docs/toolchain.md#build-archive-verification)
+for checksum and install commands.
 
 ### GitHub Actions Workflow (Zero-Config Security Gate)
 
@@ -234,7 +240,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install TokenScope
-        run: cargo install --git https://github.com/integral-830/tokenscope tokenscope-cli --locked
+        run: cargo install --git https://github.com/Zerovant-Labs/tokenscope tokenscope-cli --locked
       - name: Run Token-2022 Invariant Suite
         run: tokenscope run --target demo-escrow-corrected --count 50 --strategy stateful --out audit-results || true
       - name: Generate SARIF Security Report

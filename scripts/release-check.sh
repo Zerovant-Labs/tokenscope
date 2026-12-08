@@ -49,6 +49,8 @@ expect 1 "run extensions suite (custody finding)" -- run --target demo-escrow-co
 expect_either "0 1" "run guided strategy (a batch need not contain a violation)" -- run --target demo-escrow-vulnerable --no-suite --count 6 --strategy guided --out "$W/o5"
 expect 0 "run extended strategy, corrected, 1 scenario" -- run --target demo-escrow-corrected --no-suite --count 1 --strategy extended --seed 4 --out "$W/o6"
 expect 0 "run stateful strategy, corrected, 1 scenario" -- run --target demo-escrow-corrected --no-suite --count 1 --strategy stateful --seed 5 --out "$W/o6s"
+expect 0 "run with parallel workers" -- run --target demo-escrow-corrected --no-suite --count 4 --jobs 4 --out "$W/oparallel"
+expect 2 "run with invalid worker count" -- run --target demo-escrow-corrected --jobs 0
 expect 2 "run with bad suite" -- run --target demo-escrow-vulnerable --suite nope
 expect 2 "run with nothing to run" -- run --target demo-escrow-vulnerable --no-suite --count 0
 
@@ -66,6 +68,9 @@ expect 0 "report json" -- report "$V" --format json --out "$W/o2";   contains "$
 expect 0 "report text" -- report "$V" --format text --out "$W/o2";   contains "$W/out" "invariant violations" "report text"
 expect 0 "report markdown" -- report "$V" --format markdown --out "$W/o2"; contains "$W/out" "# TokenScope Campaign Report" "report markdown"
 expect 0 "report sarif" -- report "$V" --format sarif --out "$W/o2"; contains "$W/out" '"$schema"' "report sarif"
+expect 0 "report junit" -- report "$V" --format junit --out "$W/o2"; contains "$W/out" '<testsuites>' "report junit"
+expect 1 "replay matches saved evidence" -- replay "$W/o2/$V/scenarios/$S" --against "$W/o2/$V/campaign.json"
+contains "$W/out" 'replay evidence matches' "replay provenance"
 expect 2 "report unknown id" -- report cp_0000000000000000 --out "$W/o2"
 expect 2 "report invalid id" -- report "../etc/passwd" --out "$W/o2"
 

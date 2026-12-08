@@ -645,6 +645,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-cli --offline --locked --test cli` passed 26 tests, including quiet parallel execution with runtime logging enabled only when requested. Formatting, CLI Clippy with warnings denied, and diff checks passed.
 - Built ordinary and `fault-injection` CLI binaries and ran `python3 scripts/check-tui-terminal.py --fault-binary target/debug/tokenscope-t13-fault`. All 15 checks passed for normal exit, Ctrl-C, error, panic, SIGTERM and SIGHUP, including terminal restoration.
 
+## Checkpoint 27 — T14 release and CI gates
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `bc2cbf8` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T14` |
+| Acceptance criterion | Add reproducible local release-artifact checks and CI wiring, verify what can run locally, and identify hosted evidence and disclosure settings separately. |
+| Allowed files | Relevant release scripts, CI workflow, install/contributor docs, and ledger |
+| Limits | Local changes and verification only. No push, publication, or settings changes. |
+| Status | `PARTIAL` (local release gate verified, hosted and owner gates pending) |
+
+- `cargo build -p tokenscope-cli --release --offline --locked` and `sh scripts/release-check.sh target/release/tokenscope` passed all 65 release checks after the lockfile update. The gate now includes parallel workers, JUnit and replay evidence. YAML parsing and shell syntax checks passed.
+- Two archives built from identical inputs matched byte for byte. The archive checksum, all six content checksums, and unpacked `doctor` passed. The package script rejected a missing fixture, and checksum verification rejected an altered archive. A locked offline source install succeeded in a temporary prefix. Cargo initially warned about yanked `pin-project-lite 0.2.17`; updating both lockfiles to `0.2.19` cleared that warning and the release checks passed again.
+- The CI workflow packages in the runner's temporary directory, verifies installed contents before retaining the archive, and uses [the existing major generation of GitHub's artifact action](https://github.com/actions/upload-artifact/tree/v4). Local packaging used macOS arm64. The new Linux hosted step has not run.
+- Public GitHub Actions metadata shows the earlier [passing CI run](https://github.com/Zerovant-Labs/tokenscope/actions/runs/46213156454) at `1f7e98d` and a later [failed audit job](https://github.com/Zerovant-Labs/tokenscope/actions/runs/47688546205/job/146205556881) at `1fbc5da`. Lint and tests succeeded on the latter run. The audit step logs returned HTTP 403, so its failure reason was unverified. The local pin update does not establish that the hosted audit is clean.
+- Hosted CI at the new head, private vulnerability reporting, and a human-owned disclosure contact remain external release gates. No push, release publication, or hosted settings changes were performed.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -665,5 +684,5 @@ Final status: `VERIFIED`.
 | T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
 | T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
-| T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
+| T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |

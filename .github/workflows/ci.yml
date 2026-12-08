@@ -65,6 +65,24 @@ jobs:
         run: |
           cargo build --release -p tokenscope-cli
           ./scripts/release-check.sh target/release/tokenscope
+      - name: Verify packaged CLI and fixture checksums
+        run: |
+          release_bundle="$RUNNER_TEMP/tokenscope-release-bundle"
+          release_install="$RUNNER_TEMP/tokenscope-release-install"
+          python3 scripts/package-release.py --binary target/release/tokenscope --program-dir target/sbf-programs --out "$release_bundle"
+          mkdir "$release_install"
+          cd "$release_bundle"
+          sha256sum -c *.tar.gz.sha256
+          tar -xzf *.tar.gz -C "$release_install"
+          cd "$release_install/tokenscope"
+          sha256sum -c SHA256SUMS
+          TOKENSCOPE_PROGRAM_DIR="$PWD/programs" ./tokenscope doctor
+      - name: Retain verified release archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokenscope-linux-x86_64-${{ github.sha }}
+          path: ${{ runner.temp }}/tokenscope-release-bundle/
+          if-no-files-found: error
       - name: TUI terminal restoration (pty)
         run: |
           cargo build -p tokenscope-cli
