@@ -44,6 +44,13 @@ Steps: `{index, action, before, after, status, logs[], compute_units, raw_before
 `{"status":"ok"}` or `{"status":"failed","error":string}`. `accounts[]` is `{label, address}`.
 Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[], instruction_count?, invocations[]?, privilege_violations[]?}`).
 
+Escrow traces may include `provenance` with `program_elf_sha256` (a map keyed
+by base58 program ID), `scenario_config_sha256`, and
+`runtime_dependency_lock_sha256`. These identify loaded ELF bytes, serialized
+scenario configuration, and the workspace lockfile embedded in the producer.
+The lockfile hash does not describe all compile-time features or runtime settings.
+Older traces omit this field. Campaign, scenario, and finding IDs are unchanged.
+
 ## Campaign (`campaign.json`, `schema_version` 1)
 
 `{schema_version, id, target, seed, runs[]}`; each run is

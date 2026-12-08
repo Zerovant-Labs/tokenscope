@@ -514,6 +514,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-report --offline --locked` passed 8 tests, and `cargo test -p tokenscope-cli --offline --locked --test cli report_prints_stored_campaigns_in_both_formats` passed one. An end-to-end run verified that `report --format junit` matched the saved artifact byte for byte and parsed with Python's XML parser.
 - `cargo fmt --all --check`, `cargo clippy -p tokenscope-report -p tokenscope-cli --offline --locked --tests -- -D warnings`, and `git diff --check` passed. Format sources were [XML 1.0](https://www.w3.org/TR/xml/#charsets) and [GitLab's JUnit ingestion reference](https://docs.gitlab.com/ci/testing/unit_test_reports/#junit-xml-format-specification).
 
+## Checkpoint 20 — T11b execution provenance
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `d47d24a` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T11b` |
+| Acceptance criterion | Record available binary and runtime/config identity from actual execution in a schema-compatible report path, with replay limits explicit. |
+| Allowed files | Affected executor/adapter/model/report source and focused tests, necessary docs and ledger |
+| Limits | Focused verification, up to four implementation/test files |
+| Status | `VERIFIED` (escrow trace provenance) |
+
+- RED: the focused escrow provenance regression failed at compile time because traces had no provenance field. The test also referenced an unavailable JSON dependency. The final fixture checks legacy deserialization by serializing an omitted field through the model's public API.
+- The escrow adapter now records SHA-256 of its actual loaded target and optional hook bytes, bundled Token-2022 ELF, serialized scenario and the producer's dependency lockfile in optional campaign trace evidence. No version or identity is fabricated for a legacy trace.
+
+- `cargo test -p tokenscope-model --offline --locked` passed 41 tests. `cargo test -p tokenscope-core --offline --locked --test acceptance --test replay_shrink --test regression_corpus` passed 23 tests. The new test checked exact ELF and configuration hashes, campaign round-trip, and loading a trace without the optional field. Existing escrow scenario and finding IDs were preserved.
+- `cargo fmt --all --check`, `cargo clippy -p tokenscope-model -p tokenscope-adapter -p tokenscope-core --offline --locked --tests -- -D warnings`, and `git diff --check` passed. The workspace lock hash is a build input fingerprint, not a complete description of runtime flags or environment.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -531,7 +550,7 @@ Final status: `VERIFIED`.
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
-| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. ELF/runtime/config provenance and replay evidence remain open. |
+| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. T11b verified escrow trace provenance. Generic provenance, report projection, and replay environment comparison remain open. |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
