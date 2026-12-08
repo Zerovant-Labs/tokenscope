@@ -434,6 +434,25 @@ Final status: `VERIFIED`.
 - `CARGO_NET_OFFLINE=true sh scripts/fuzz.sh replay_scenario 1` passed end to end with a scratch target directory. The optimized build completed, and libFuzzer reported 25,624 input executions in 2 seconds and exit 0. Input executions include rejected parser inputs.
 - Completion covers bounded prefix exploration of registered generic scenarios and directed escrow dependency preservation. Wider SBF coverage feasibility remains tracked in T09a.
 
+## Checkpoint 16 — T09a pinned-runtime SBF coverage feasibility
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `865a9a2782a92779c1c2d2d6320ec01ee94d1e35` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T09a` pinned-runtime feasibility |
+| Acceptance criterion | Verify whether the pinned Mollusk runtime exposes actual instruction PCs from a local SBF fixture, and record the limitations of the observed data. |
+| Allowed files | Ledger, relevant executor tests if needed, and a temporary probe outside the checkout |
+| Limits | 50K tokens, 30 tool calls, no full workspace builds or subagents |
+| Status | `VERIFIED` (feasibility) |
+
+- Built a temporary probe with the workspace lock as the resolution baseline and `cargo build --offline --manifest-path <probe>/Cargo.toml --target-dir target`. It enabled `register-tracing` on Mollusk 0.16.2 and used that release's embedded SPL Memo SBF fixture. `Mollusk::default` plus `memo::add_program` ran no-account instructions containing `a` and `é` in separate processes. Each traced process used a separate temporary `SBF_TRACE_DIR`.
+- The tracing-disabled ASCII control succeeded at 1,773 CU and wrote no register traces. With tracing enabled, both ASCII runs succeeded at 1,773 CU with identical sequences of 1,673 instruction-PC entries and 1,213 unique PCs. The UTF-8 run succeeded at 1,926 CU with 1,826 entries and 1,243 unique PCs. All three used the same program ID and ELF SHA-256. Each register row's slot 11 supplied its PC, and the instruction dump contained one 8-byte record per PC entry.
+- Pinned upstream source: [Mollusk 0.16.2 register tracing](https://docs.rs/crate/mollusk-svm/0.16.2/source/src/register_tracing.rs), [Agave runtime 4.3.2 invocation context](https://docs.rs/crate/solana-program-runtime/4.3.2/source/src/invoke_context.rs), and [SBPF 0.23.0 trace and dynamic analysis](https://docs.rs/crate/solana-sbpf/0.23.0/source/src/vm.rs). The installed package sources supplied the exact signatures and trace layout.
+- This experiment establishes observed PCs for one loaded ELF. A percentage would require a defensible instruction denominator. CPI aggregation, repeated callbacks within a transaction, failure paths, and trace memory cost remain unverified. The default tracing callback writes full registers to disk, so the implementation should collect bounded PC sets through a custom callback.
+- Proposed `T09b`: add opt-in, in-memory PC collection keyed by program ID and ELF hash and verify it on one fixture, including a trace-disabled control.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -449,7 +468,7 @@ Final status: `VERIFIED`.
 | T06 | VERIFIED | Atomic multi-ix execution in `EscrowAdapter`, transaction/CPI/authority/freeze/pause observations in `GenericSbfSession`, `INV-PRIV-001`, and aligned `TokenReferenceModel` with 7/7 real-SVM differential tests verified (155/155 targeted tests pass) |
 | T07 | VERIFIED | Generic CLI campaign, replay and corpus spec resolution, extended-mode persistence, safe case IDs, deterministic failure-preserving shrinking, and schema v1 regression compatibility. 98 focused tests and a generic CLI lifecycle smoke check passed. |
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
-| T09 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); pinned Mollusk tracing feasibility experiment queued as `T09a` |
+| T09 | PARTIAL | T09a verified real, deterministic SBF instruction-PC traces on the pinned runtime. T09b is the separate opt-in coverage implementation. |
 | T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |
 | T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
