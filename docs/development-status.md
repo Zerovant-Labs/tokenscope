@@ -610,6 +610,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-adapter --offline --locked --test generic_sbf` passed 15 tests. After the final IDL layout changes, `cargo test -p tokenscope-scan --offline --locked` passed 22 tests. Formatting, targeted Clippy with warnings denied, and diff checks passed.
 - The final IDL tests cover checked layout size arithmetic and rejection when encoding exceeds the budget. Successful scan paths were verified against both bundled escrow fixtures. The scan-local size constant avoids a new dependency.
 
+## Checkpoint 25 — T13b score and exit semantics
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `da92682` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T13b` |
+| Acceptance criterion | CLI and web reports distinguish completed comparisons from empty or inconclusive checks, and informational notes do not make scans exit with a violation. |
+| Allowed files | Scan report logic, CLI scan command, web batch API and results UI, necessary docs and ledger |
+| Limits | Targeted verification, up to four implementation/test files |
+| Status | `VERIFIED` (score and reporting slice) |
+
+- RED: the focused score and note regression failed to compile without centralized score eligibility and finding severity policy.
+- AutoScan now scores applicable fee comparisons and treats note-only results as non-actionable. The generic web batch displays reported findings and configured check counts without presenting an unverified safety score.
+
+- `cargo test -p tokenscope-scan --offline --locked` passed 23 tests and `cargo test -p tokenscope-cli --offline --locked --test cli` passed 25. Formatting, targeted Clippy with warnings denied, and diff checks passed.
+- The loopback web UI was exercised in a browser at 1280 px and 390 px. Stubbed batch responses verified loading, an empty-check result without a safety score, and an HTTP 400 banner with submission re-enabled. No JavaScript errors occurred. Console resources reported the deliberately blocked external font and the expected mocked HTTP 400. This was UI verification against fixtures, not live RPC verification.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -629,6 +648,6 @@ Final status: `VERIFIED`.
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
 | T11 | VERIFIED | Verified schema-aware JSON and JUnit output, escrow and generic ELF/config/dependency fingerprints, JSON report projection, and opt-in saved-campaign replay comparison. Optional redaction deferred. |
 | T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
-| T13 | PARTIAL | T13a verified account/PDA/IDL bounds and preserves the process panic hook. Honest score and exit behavior, web/TUI verification, and parallel logging diagnostics remain open. |
+| T13 | PARTIAL | T13a verified account/PDA/IDL bounds and preserves the process panic hook. T13b verified score applicability, note-only policy, and browser empty/loading/error states. Parallel logging diagnostics remain open. |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
 | T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |

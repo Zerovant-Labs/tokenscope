@@ -1192,7 +1192,7 @@ fn scan(
             if report
                 .autoscan
                 .as_ref()
-                .is_some_and(|a| !a.findings.is_empty())
+                .is_some_and(|a| a.has_actionable_findings())
             {
                 EXIT_VIOLATIONS
             } else {
