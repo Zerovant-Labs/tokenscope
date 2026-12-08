@@ -344,7 +344,11 @@ TokenScope models the Solana execution environment with explicit boundaries:
 * Scenario generation is seeded pseudo-random or *input-space*-guided; it never observes program coverage.
   The libFuzzer targets (`fuzz/`) are coverage-guided but fuzz the tool's parsers, shrinker and invariant
   engine, and exercise real SVM execution through `replay_scenario`. The reported
-  counters cover host code. SBF instruction coverage is tracked separately.
+  counters cover host code. The executor's opt-in `sbf-coverage` feature provides
+  `Harness::new_with_sbf_coverage` and `sbf_coverage()` for bounded in-memory SBF
+  instruction locations, grouped by program ID and ELF SHA-256. This executor API
+  does not change CLI generation. Its limit applies to retained locations, while
+  the runtime still allocates registers during traced execution.
 * Fuzzing ran for minutes on the stable compiler without AddressSanitizer; benchmarks come from one shared VM.
 * `cargo audit` reports one advisory reachable only via Mollusk's Agave dependency (accepted and justified in
   [docs/dependency-review.md](docs/dependency-review.md)). All CI workflows run automatically in GitHub Actions.

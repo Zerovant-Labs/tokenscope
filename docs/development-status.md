@@ -453,6 +453,27 @@ Final status: `VERIFIED`.
 - This experiment establishes observed PCs for one loaded ELF. A percentage would require a defensible instruction denominator. CPI aggregation, repeated callbacks within a transaction, failure paths, and trace memory cost remain unverified. The default tracing callback writes full registers to disk, so the implementation should collect bounded PC sets through a custom callback.
 - Proposed `T09b`: add opt-in, in-memory PC collection keyed by program ID and ELF hash and verify it on one fixture, including a trace-disabled control.
 
+## Checkpoint 17 — T09b in-memory instruction coverage
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8248293f8f758c2e62af2808619ac5162bbfeb58` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T09b` |
+| Acceptance criterion | Demonstrate opt-in bounded in-memory SBF PC collection keyed by program ID and ELF hash, deterministic on a local fixture with a trace-disabled control. |
+| Allowed files | Executor manifest, affected executor source and focused tests, lockfiles, and necessary docs |
+| Limits | 50K tokens, 30 tool calls, 4 implementation/test files, no subagents or workspace-wide builds |
+| Status | `VERIFIED` |
+
+- RED: `cargo test -p tokenscope-executor --features sbf-coverage --offline --test ext_memo_transfer sbf_instruction_locations_are_opt_in_deterministic_and_bounded` reached the new regression and failed with missing constructor and accessor (exit 101).
+- Implemented a feature-gated Mollusk callback that accumulates unique program/ELF/PC locations up to a caller-specified limit. The callback omits older top-level traces when Mollusk presents accumulated transaction traces and retains no register values.
+
+- `cargo test -p tokenscope-executor --offline --locked --features sbf-coverage --test ext_memo_transfer` passed 9 tests. The coverage regression verified a disabled control, identical execution results and repeatable PC sets, coverage growth for a new input, distinct Memo v1/v2 ELF attribution in one transaction, capture from a rejected instruction, and truncation at one retained location.
+- `cargo test -p tokenscope-executor --offline --locked --test ext_memo_transfer` passed 8 tests with the feature disabled. Repeating the coverage regression with `SBF_TRACE_DIR` set to an empty temporary directory passed without creating trace files.
+- `cargo fmt --all --check`, `cargo clippy -p tokenscope-executor --offline --locked --all-targets --features sbf-coverage -- -D warnings`, and `git diff --check` passed. Locked detached fuzz metadata resolved offline with the engine feature, with no detached lockfile changes.
+- The executor emits unique observed locations without a total-instruction denominator. CLI guided selection continues to use input dimensions. The retained location cap does not bound Mollusk's transient register-trace allocation.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -468,7 +489,7 @@ Final status: `VERIFIED`.
 | T06 | VERIFIED | Atomic multi-ix execution in `EscrowAdapter`, transaction/CPI/authority/freeze/pause observations in `GenericSbfSession`, `INV-PRIV-001`, and aligned `TokenReferenceModel` with 7/7 real-SVM differential tests verified (155/155 targeted tests pass) |
 | T07 | VERIFIED | Generic CLI campaign, replay and corpus spec resolution, extended-mode persistence, safe case IDs, deterministic failure-preserving shrinking, and schema v1 regression compatibility. 98 focused tests and a generic CLI lifecycle smoke check passed. |
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
-| T09 | PARTIAL | T09a verified real, deterministic SBF instruction-PC traces on the pinned runtime. T09b is the separate opt-in coverage implementation. |
+| T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |
 | T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
