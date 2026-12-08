@@ -56,12 +56,15 @@ pub enum Command {
     Doctor,
     /// Show target configuration, accounts, instructions and invariants.
     Inspect {
-        /// Target (`demo-escrow-vulnerable`, `demo-escrow-corrected`); default: all.
+        /// Target (`demo-escrow-vulnerable`, `demo-escrow-corrected`, or a `--spec` target); default: all.
         #[arg(long)]
         target: Option<String>,
         /// Also list the extended DeFi and Token-2022 policy invariants (13 total).
         #[arg(long)]
         extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec")]
+        specs: Vec<PathBuf>,
     },
     /// Run a campaign (built-in suite plus seeded scenarios).
     Run {
@@ -92,6 +95,9 @@ pub enum Command {
         /// Enable the 13-invariant extended set (core 6 + ZERO/DILUT/SYMM + PAUSE/FREEZE/CPI/HOOK).
         #[arg(long)]
         extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec", conflicts_with = "config")]
+        specs: Vec<PathBuf>,
         /// JSON run configuration (see FORMAT.md).
         #[arg(long)]
         config: Option<PathBuf>,
@@ -106,6 +112,9 @@ pub enum Command {
         /// Evaluate the 13-invariant extended set instead of only the core 6.
         #[arg(long)]
         extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec")]
+        specs: Vec<PathBuf>,
     },
     /// Minimize a finding's scenario while its invariant stays violated.
     Minimize {
@@ -120,6 +129,9 @@ pub enum Command {
         /// Evaluate the 13-invariant extended set while shrinking (needed for INV-ZERO/DILUT/SYMM/PAUSE/FREEZE/CPI/HOOK findings).
         #[arg(long)]
         extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec")]
+        specs: Vec<PathBuf>,
     },
     /// Print a stored campaign's report.
     Report {
@@ -234,6 +246,12 @@ pub enum CorpusCommand {
         /// Corpus directory (default: `fixtures/corpus`).
         #[arg(long)]
         corpus: Option<PathBuf>,
+        /// Evaluate the 13-invariant extended set instead of only the core 6.
+        #[arg(long)]
+        extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec")]
+        specs: Vec<PathBuf>,
     },
     /// Run a scenario now and save it with the observed outcome as its expectation.
     Add {
@@ -245,6 +263,12 @@ pub enum CorpusCommand {
         /// Corpus directory (default: `fixtures/corpus`).
         #[arg(long)]
         corpus: Option<PathBuf>,
+        /// Evaluate the 13-invariant extended set and persist `extended: true` on the case.
+        #[arg(long)]
+        extended: bool,
+        /// Generic SBF batch spec JSON file(s) to register as target(s).
+        #[arg(long = "spec")]
+        specs: Vec<PathBuf>,
     },
 }
 

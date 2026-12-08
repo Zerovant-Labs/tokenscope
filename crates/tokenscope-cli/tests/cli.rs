@@ -407,6 +407,10 @@ fn corpus_add_list_replay_and_regression_detection() {
         tokenscope(&["corpus", "replay", "rc_unknown", "--corpus", c]).code,
         2
     );
+    assert_eq!(
+        tokenscope(&["corpus", "replay", "../rc_0000000000000000", "--corpus", c]).code,
+        2
+    );
 }
 
 #[test]

@@ -112,17 +112,48 @@ fn suite_arg(suite: &str, no_suite: bool) -> Result<SuiteSelection> {
     }
 }
 
-fn resolve_targets(target: &str) -> Result<Vec<String>> {
+fn resolve_targets(target: &str, engine: &Engine) -> Result<Vec<String>> {
     if target == "demo-escrow" {
         return Ok(TARGETS.iter().map(|t| (*t).to_string()).collect());
     }
-    if TARGETS.contains(&target) {
+    let known = engine.known_targets();
+    if known.iter().any(|id| id == target) {
         return Ok(vec![target.to_string()]);
     }
-    Err(CliError::Usage(format!(
+    Err(usage(format!(
         "unknown target `{target}`; known targets: demo-escrow, {}",
-        TARGETS.join(", ")
+        known.join(", ")
     )))
+}
+
+fn read_specs(paths: &[PathBuf]) -> Result<Vec<(PathBuf, GenericBatchSpec)>> {
+    let mut specs: Vec<(PathBuf, GenericBatchSpec)> = Vec::new();
+    for path in paths {
+        let text = read_file(path)?;
+        let spec: GenericBatchSpec =
+            serde_json::from_str(&text).map_err(|e| usage(format!("{}: {e}", path.display())))?;
+        let target = spec.config.target_id.as_str();
+        if target == "demo-escrow"
+            || TARGETS.contains(&target)
+            || specs.iter().any(|(_, s)| s.config.target_id == target)
+        {
+            return Err(usage(format!("duplicate or reserved target `{target}`")));
+        }
+        specs.push((path.clone(), spec));
+    }
+    Ok(specs)
+}
+
+fn engine_with_specs(specs: &[(PathBuf, GenericBatchSpec)], extended: bool) -> Engine {
+    let mut engine = if extended {
+        Engine::with_extended_invariants()
+    } else {
+        Engine::new()
+    };
+    for (_, spec) in specs {
+        engine.register_sbf_target(spec.clone());
+    }
+    engine
 }
 
 /// JSON run configuration (`tokenscope run --config`).
@@ -155,7 +186,11 @@ fn yes() -> bool {
 pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
     match cmd {
         Command::Doctor => doctor(out),
-        Command::Inspect { target, extended } => inspect(target, extended, out),
+        Command::Inspect {
+            target,
+            extended,
+            specs,
+        } => inspect(target, extended, &specs, out),
         Command::Run {
             target,
             seed,
@@ -165,6 +200,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             suite,
             no_suite,
             extended,
+            specs,
             config,
             out: out_path,
         } => {
@@ -215,19 +251,22 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 strategy,
                 corpus: corpus_dir(corpus),
                 extended,
+                specs,
             };
             run_campaigns(&spec, out_dir(out_path), out)
         }
         Command::Replay {
             scenario_file,
             extended,
-        } => replay(&scenario_file, extended, out),
+            specs,
+        } => replay(&scenario_file, extended, &specs, out),
         Command::Minimize {
             finding_file,
             out: out_path,
             max_attempts,
             extended,
-        } => minimize(&finding_file, out_path, max_attempts, extended, out),
+            specs,
+        } => minimize(&finding_file, out_path, max_attempts, extended, &specs, out),
         Command::Report {
             campaign_id,
             format,
@@ -373,13 +412,20 @@ fn doctor(out: &mut dyn Write) -> Result<i32> {
     Ok(if failed { EXIT_SETUP } else { EXIT_OK })
 }
 
-fn inspect(target: Option<String>, extended: bool, out: &mut dyn Write) -> Result<i32> {
+fn inspect(
+    target: Option<String>,
+    extended: bool,
+    specs: &[PathBuf],
+    out: &mut dyn Write,
+) -> Result<i32> {
+    let engine = engine_with_specs(&read_specs(specs)?, extended);
     let targets = match target {
-        Some(t) => resolve_targets(&t)?,
-        None => TARGETS.iter().map(|t| (*t).to_string()).collect(),
+        Some(t) => resolve_targets(&t, &engine)?,
+        None => engine.known_targets(),
     };
     for t in &targets {
         let Some(flavor) = EscrowFlavor::from_target_id(t) else {
+            writeln!(out, "target: {t} (registered generic SBF target)")?;
             continue;
         };
         writeln!(out, "target: {t}")?;
@@ -496,57 +542,76 @@ struct RunSpec {
     strategy: Strategy,
     corpus: PathBuf,
     extended: bool,
+    specs: Vec<PathBuf>,
 }
 
 fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Result<i32> {
-    if spec.count > MAX_GENERATED {
+    let specs = read_specs(&spec.specs)?;
+    let engine = engine_with_specs(&specs, spec.extended);
+    let targets = resolve_targets(&spec.target, &engine)?;
+    let generic = specs
+        .iter()
+        .find(|(_, batch)| batch.config.target_id == spec.target);
+    if generic.is_none() && spec.count > MAX_GENERATED {
         return Err(usage(format!(
             "generated scenario count {} exceeds the limit of {MAX_GENERATED}",
             spec.count
         )));
     }
-    let targets = resolve_targets(&spec.target)?;
-    if spec.suite == SuiteSelection::None && spec.count == 0 {
+    if generic.is_none() && spec.suite == SuiteSelection::None && spec.count == 0 {
         return Err(usage(
             "nothing to run: enable the built-in suite or request generated scenarios",
         ));
     }
-    let corpus_cases = if spec.strategy == Strategy::Guided {
+    let corpus_cases = if generic.is_none() && spec.strategy == Strategy::Guided {
         Corpus::open(spec.corpus.clone())
             .list()
             .map_err(corpus_err)?
     } else {
         vec![]
     };
-    let engine = if spec.extended {
-        Engine::with_extended_invariants()
-    } else {
-        Engine::new()
-    };
     let mut code = EXIT_OK;
     for t in targets {
-        let mut scenarios: Vec<Scenario> = spec.suite.scenarios(&t);
-        match spec.strategy {
-            Strategy::Random => scenarios.extend(generate(spec.seed, spec.count, &t)),
-            Strategy::Extended => scenarios.extend(generate_extended(spec.seed, spec.count, &t)),
-            Strategy::Stateful => scenarios.extend(generate_stateful(spec.seed, spec.count, &t)),
-            Strategy::Guided => {
-                // Seeds: both built-in suites and the corpus, so the batch complements them.
-                let mut seeds = SuiteSelection::All.scenarios(&t);
-                seeds.extend(corpus_cases.iter().map(|c| c.scenario.clone()));
-                let batch = generate_guided(spec.seed, spec.count, &t, &seeds);
-                writeln!(
-                    out,
-                    "guided generation: selected {} of {} candidates ({} redundant skipped); input-space coverage {}/{} cells (not code coverage)",
-                    batch.scenarios.len(),
-                    batch.candidates,
-                    batch.redundant,
-                    batch.coverage.universe_hit(),
-                    tokenscope_scenarios::universe().len()
-                )?;
-                scenarios.extend(batch.scenarios);
+        let scenarios = if let Some((_, batch)) = generic {
+            let scenario = batch.scenario.clone().ok_or_else(|| {
+                usage(format!(
+                    "spec for `{t}` must include a scenario for campaign execution"
+                ))
+            })?;
+            if scenario.target != t {
+                return Err(usage(format!("spec scenario target must be `{t}`")));
             }
-        }
+            scenario.validate().map_err(|e| usage(e.to_string()))?;
+            vec![scenario]
+        } else {
+            let mut scenarios = spec.suite.scenarios(&t);
+            match spec.strategy {
+                Strategy::Random => scenarios.extend(generate(spec.seed, spec.count, &t)),
+                Strategy::Extended => {
+                    scenarios.extend(generate_extended(spec.seed, spec.count, &t))
+                }
+                Strategy::Stateful => {
+                    scenarios.extend(generate_stateful(spec.seed, spec.count, &t))
+                }
+                Strategy::Guided => {
+                    // Seeds: both built-in suites and the corpus, so the batch complements them.
+                    let mut seeds = SuiteSelection::All.scenarios(&t);
+                    seeds.extend(corpus_cases.iter().map(|c| c.scenario.clone()));
+                    let batch = generate_guided(spec.seed, spec.count, &t, &seeds);
+                    writeln!(
+                        out,
+                        "guided generation: selected {} of {} candidates ({} redundant skipped); input-space coverage {}/{} cells (not code coverage)",
+                        batch.scenarios.len(),
+                        batch.candidates,
+                        batch.redundant,
+                        batch.coverage.universe_hit(),
+                        tokenscope_scenarios::universe().len()
+                    )?;
+                    scenarios.extend(batch.scenarios);
+                }
+            }
+            scenarios
+        };
         let campaign = engine.run_campaign(&t, spec.seed, &scenarios);
         let artifacts =
             write_artifacts(&campaign, &out_path).map_err(|e| CliError::Setup(e.to_string()))?;
@@ -558,13 +623,9 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
     Ok(code)
 }
 
-fn replay(path: &Path, extended: bool, out: &mut dyn Write) -> Result<i32> {
+fn replay(path: &Path, extended: bool, specs: &[PathBuf], out: &mut dyn Write) -> Result<i32> {
     let scenario = Scenario::from_json(&read_file(path)?).map_err(|e| model_err(path, e))?;
-    let engine = if extended {
-        Engine::with_extended_invariants()
-    } else {
-        Engine::new()
-    };
+    let engine = engine_with_specs(&read_specs(specs)?, extended);
     let run = engine.run_scenario(&scenario);
     let campaign = Campaign::new(scenario.target.clone(), scenario.seed, vec![run]);
     write!(out, "{}", render_text(&campaign))?;
@@ -576,6 +637,7 @@ fn minimize(
     out_path: Option<PathBuf>,
     max_attempts: usize,
     extended: bool,
+    specs: &[PathBuf],
     out: &mut dyn Write,
 ) -> Result<i32> {
     if max_attempts > MAX_SHRINK_ATTEMPTS {
@@ -584,11 +646,7 @@ fn minimize(
         )));
     }
     let finding = Finding::from_json(&read_file(path)?).map_err(|e| model_err(path, e))?;
-    let engine = if extended {
-        Engine::with_extended_invariants()
-    } else {
-        Engine::new()
-    };
+    let engine = engine_with_specs(&read_specs(specs)?, extended);
     let (minimized, report) = engine
         .minimize(&finding, ShrinkConfig { max_attempts })
         .map_err(|e| match e {
@@ -676,6 +734,8 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             case_id,
             all,
             corpus,
+            extended,
+            specs,
         } => {
             let corpus = Corpus::open(corpus_dir(corpus));
             let cases = match (case_id, all) {
@@ -686,9 +746,23 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             if cases.is_empty() {
                 return Err(usage("corpus is empty; nothing to replay"));
             }
-            let engine = Engine::new();
+            let specs = read_specs(&specs)?;
             let (mut mismatches, mut setup) = (0, 0);
             for case in &cases {
+                let mut engine = engine_with_specs(&specs, extended || case.extended);
+                if engine.resolve_adapter(&case.scenario.target).is_none()
+                    && let Some(path) = &case.target_spec
+                {
+                    let stored = read_specs(&[PathBuf::from(path)])?;
+                    let (_, spec) = stored.into_iter().next().expect("one requested spec");
+                    if spec.config.target_id != case.scenario.target {
+                        return Err(usage(format!(
+                            "case {} target does not match its stored spec",
+                            case.id
+                        )));
+                    }
+                    engine.register_sbf_target(spec);
+                }
                 let r = replay_case(&engine, case);
                 if r.actual.outcome == OutcomeClass::SetupError {
                     setup += 1;
@@ -720,17 +794,32 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             scenario_file,
             description,
             corpus,
+            extended,
+            specs,
         } => {
             let scenario = Scenario::from_json(&read_file(&scenario_file)?)
                 .map_err(|e| model_err(&scenario_file, e))?;
-            let run = Engine::new().run_scenario(&scenario);
+            let specs = read_specs(&specs)?;
+            let engine = engine_with_specs(&specs, extended);
+            let run = engine.run_scenario(&scenario);
             if run.outcome == OutcomeClass::SetupError {
                 return Err(CliError::Setup(format!(
                     "refusing to save a case whose setup failed: {}",
                     run.setup_error.unwrap_or_default()
                 )));
             }
-            let case = CorpusCase::new(description, scenario, Expectation::from_run(&run));
+            let mut case = CorpusCase::new(description, scenario, Expectation::from_run(&run))
+                .with_extended(extended);
+            if let Some((path, _)) = specs
+                .iter()
+                .find(|(_, spec)| spec.config.target_id == run.scenario.target)
+            {
+                let path = fs::canonicalize(path)?;
+                let path = path
+                    .to_str()
+                    .ok_or_else(|| usage("spec path must be UTF-8"))?;
+                case = case.with_target_spec(path);
+            }
             let path = Corpus::open(corpus_dir(corpus))
                 .add(&case)
                 .map_err(corpus_err)?;
@@ -764,7 +853,7 @@ fn tui(
             "nothing to run: enable the built-in suite or request generated scenarios",
         ));
     }
-    if resolve_targets(&opts.target)?.len() != 1 {
+    if resolve_targets(&opts.target, &Engine::new())?.len() != 1 {
         return Err(usage(
             "the TUI runs one target at a time; press `t` inside it to toggle",
         ));

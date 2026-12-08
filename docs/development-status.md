@@ -305,6 +305,52 @@ Nothing is reported as verified without evidence recorded here.
 - **Remaining limitations (honest scope):**
   - `ObservedProgramInvocation` parses standard Agave/Mollusk invoke/success/failed runtime logs; CPI privilege verification relies on Mollusk's instruction-level signer/writable enforcement rather than Ed25519 signature verification.
 
+## Checkpoint 11 — T07 (Generic Replay, Shrinking and Regression Corpus)
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1fbc5dacfc0ad79f66f8056bcb591ed05ce9d647` (pushed to `origin/main` `1f7e98d..1fbc5da`) |
+| Branch | `main` |
+| Working tree at start | only `AGENTS.md` untracked; no tracked changes |
+| Active task | `T07` only (Generic Replay, Shrinking and Regression Corpus — generic SBF target replay/minimize/corpus lifecycle, failure identity preservation, dependency-aware deterministic minimization, corpus ID validation, and `--extended` / `--spec` CLI wiring) |
+| Acceptance criterion | Extend `CorpusCase` (`is_valid_id`, optional backward-compatible `extended` and `target_spec`), add dependency-aware contiguous-pair/chunk deletion and reverse/coupled amount shrinking in `tokenscope-shrinker`, enforce failure identity and extended-preserving target resolution in `tokenscope-core`, block path traversal in `Corpus::get`, wire `--spec` and `--extended` across CLI `inspect`/`run`/`replay`/`minimize`/`corpus`, preserve `schema_version` 1 and legacy escrow regressions, pass targeted checks, commit, and push verified changes. |
+| Slices & ownership | Slice 1 (Lead): `crates/tokenscope-model/src/corpus.rs`; Slice 2 Subagent A: `crates/tokenscope-shrinker/src/lib.rs`, `crates/tokenscope-core/src/{lib,corpus}.rs`, `crates/tokenscope-core/tests/replay_shrink.rs`; Slice 2 Subagent B: `crates/tokenscope-cli/src/{lib,commands}.rs`, `crates/tokenscope-cli/tests/`; Slice 3 (Lead): `FORMAT.md`, `docs/development-status.md`, integration verification |
+| Resource limits | Shared 100K token target, `<= 2` concurrent first-level subagents (no recursive delegation), `<= 2` retries per failure, 0 full workspace builds |
+| Initial status | `PARTIAL` |
+
+### T07 continuation checkpoint
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1fbc5dacfc0ad79f66f8056bcb591ed05ce9d647` |
+| Branch | `main` |
+| Working tree at start | Existing T07 edits in `crates/tokenscope-cli/src/lib.rs`, `crates/tokenscope-model/src/corpus.rs`, and this ledger; untracked `AGENTS.md` preserved |
+| Active task | `T07` only — continue the bounded T07a implementation already in progress |
+| Acceptance criterion | Complete the smallest remaining T07a gaps represented by the existing change: ensure stored corpus identity/target and extended mode survive replay/minimization/add, reject unsafe corpus IDs, add focused regression coverage, and verify the affected crates without a workspace-wide build. |
+| Allowed files | `crates/tokenscope-cli/src/lib.rs`, `crates/tokenscope-cli/src/commands.rs`, `crates/tokenscope-model/src/corpus.rs`, `crates/tokenscope-core/src/corpus.rs`, `crates/tokenscope-core/src/lib.rs`, `crates/tokenscope-shrinker/src/lib.rs`, relevant existing T07 tests, `docs/development-status.md` |
+| Limits | 50K tokens, 30 tool invocations (5 reserved), <=10 relevant files, <=4 implementation/test files changed, <=2 retries per failure, 0 subagents, 0 full workspace builds, no commit/push without explicit authorization |
+| Initial status | `PARTIAL` |
+
+### T07 completion checkpoint
+
+Baseline `1fbc5dacfc0ad79f66f8056bcb591ed05ce9d647` on `main`. Status `PARTIAL`. Continue the existing ten tracked T07 changes and preserve untracked `AGENTS.md`. Acceptance requires focused verification of corpus identity, target and extended-mode preservation, deterministic minimization, and legacy compatibility, followed by a local T07 commit. The existing T07 continuation file and resource limits apply.
+
+The coupled-amount regression reproduced `LostFailure` before the fix. The
+first focused validation pass was green, but the generic CLI smoke run exposed
+the default generated count blocking generic campaigns. Generic targets now
+use the spec scenario, and generation options apply only to built-in targets.
+
+Final status: `VERIFIED`.
+
+- `cargo fmt --all --check` and `git diff --check` passed.
+- `cargo clippy -p tokenscope-model -p tokenscope-shrinker -p tokenscope-core -p tokenscope-cli --tests --offline -- -D warnings` passed. CLI Clippy was rerun after the generic campaign fix.
+- `cargo test -p tokenscope-model -p tokenscope-shrinker --offline` passed 54 tests.
+- `cargo test -p tokenscope-core --offline --test acceptance --test replay_shrink --test regression_corpus` passed 22 tests.
+- `cargo test -p tokenscope-cli --offline --test cli` passed 22 tests after the final fix.
+- A temporary corrected SBF fixture verified `inspect`, `run`, `replay`, and `corpus add --extended`. Corpus replay passed from a different working directory using the stored spec, then passed with an explicit replacement spec after the original path moved. A traversal-shaped case ID returned exit 2.
+- Corpus IDs remain scenario-derived. An explicit spec can relocate the local target configuration. Automatic generic scenario generation is outside this slice.
+- Schema serialization was checked against [Serde field attributes](https://serde.rs/field-attrs.html). Path normalization follows [Rust's canonicalize API](https://doc.rust-lang.org/stable/std/fs/fn.canonicalize.html).
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -318,7 +364,7 @@ Nothing is reported as verified without evidence recorded here.
 | T04 | VERIFIED | R3-E pointers (13/13 `ext_pointers.rs`) & R3-F Round 3 composition (`ext_compat.rs` 10/10, unified 74/74), synced docs (`supported-extensions.md`, `README.md`), `b3bfdfe` patch-export disposition (`SUPERSEDED`), and delivery checks (`59/59` `release-check.sh`, 4 `.so` hashes, `doctor` OK) verified |
 | T05 | VERIFIED | Generic execution architecture complete (`Action::Generic`, `ObservationModel::Generic`/`StepObservation`, `Invariant::is_applicable`, decoupled `GenericSbfAdapter::run`, `Engine` target registration/resolution; 134/134 targeted tests pass; optional standalone share-vault fixture tracked as `T05b`) |
 | T06 | VERIFIED | Atomic multi-ix execution in `EscrowAdapter`, transaction/CPI/authority/freeze/pause observations in `GenericSbfSession`, `INV-PRIV-001`, and aligned `TokenReferenceModel` with 7/7 real-SVM differential tests verified (155/155 targeted tests pass) |
-| T07 | PARTIAL | Confirmed CLI `corpus` hardcodes `Engine::new()` and escrow-only lifecycle; split into `T07a` (depends on `T05a`) |
+| T07 | VERIFIED | Generic CLI campaign, replay and corpus spec resolution, extended-mode persistence, safe case IDs, deterministic failure-preserving shrinking, and schema v1 regression compatibility. 98 focused tests and a generic CLI lifecycle smoke check passed. |
 | T08 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); fuzz cache/generic generation deferred to `T08a` |
 | T09 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); pinned Mollusk tracing feasibility experiment queued as `T09a` |
 | T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |

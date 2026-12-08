@@ -67,6 +67,17 @@ code-scanning integrations.
 (sorted invariant IDs). ID = `rc_` + the scenario's content hash. Loaders recompute and reject
 mismatches. `tokenscope corpus replay` compares the actual run to `expect`.
 
+Optional `extended: true` enables extended invariants during replay. Optional
+`target_spec` identifies a local generic SBF batch spec. Corpus add records its
+absolute path. A matching explicit `--spec` takes precedence on replay, which
+allows cases to move between machines. Replay trusted corpus files because their
+specs refer to local files. Both fields are omitted when unset and do not affect
+the case ID.
+
+For a generic campaign, pass `tokenscope run --target <id> --spec <path>`. The
+spec supplies the scenario, whose target must match the spec's target ID.
+Generated scenarios remain available for built-in targets.
+
 ## Run configuration (`tokenscope run --config`)
 
 ```json
