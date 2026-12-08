@@ -664,6 +664,22 @@ Final status: `VERIFIED`.
 - Public GitHub Actions metadata shows the earlier [passing CI run](https://github.com/Zerovant-Labs/tokenscope/actions/runs/46213156454) at `1f7e98d` and a later [failed audit job](https://github.com/Zerovant-Labs/tokenscope/actions/runs/47688546205/job/146205556881) at `1fbc5da`. Lint and tests succeeded on the latter run. The audit step logs returned HTTP 403, so its failure reason was unverified. The local pin update does not establish that the hosted audit is clean.
 - Hosted CI at the new head, private vulnerability reporting, and a human-owned disclosure contact remain external release gates. No push, release publication, or hosted settings changes were performed.
 
+## Checkpoint 28 — T15 roadmap and advanced-scope disposition
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `da85aba` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T15` documentation only |
+| Acceptance criterion | Record evidence-based dispositions for the original advanced items and measurable Level 1–5 gates, including the unresolved hosted release gate. |
+| Allowed files | `docs/roadmap.md`, README link, and this ledger |
+| Limits | Documentation-only. Verify local links and current repository evidence. |
+| Status | `VERIFIED` (documentation) |
+
+- Added `docs/roadmap.md` and linked it from README. The original advanced items each have an evidence-based disposition. Levels 1 and 2 identify remaining release and non-escrow framework gates. Levels 3–5 are documentation only.
+- Verified the README roadmap link, all eight relative links in the roadmap, and the presence of all five level sections. `git diff --check` passed. T14 hosted and disclosure gates remain explicitly open.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -685,4 +701,4 @@ Final status: `VERIFIED`.
 | T12 | VERIFIED | Bounded opt-in parallel workers, byte-identical serial equivalence, cooperative library cancellation, CLI bounds and local throughput/RSS benchmark verified. |
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
-| T15 | RESEARCHED_UNVERIFIED | Pending explicit disposition and documentation-only `docs/roadmap.md` after Level 1/2 gates (`T15a`) |
+| T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |

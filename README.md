@@ -364,6 +364,11 @@ TokenScope models the Solana execution environment with explicit boundaries:
   [docs/architecture.md](docs/architecture.md).
 * An invariant violation shows a property failing on observed state, not that funds can be stolen.
 
+## Roadmap
+
+See the [roadmap](docs/roadmap.md) for verified capabilities, release gates, and
+the disposition of advanced work.
+
 ## Verification scripts
 
 | Script | Purpose |
