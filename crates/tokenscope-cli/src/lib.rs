@@ -47,6 +47,8 @@ pub enum Format {
     Markdown,
     /// SARIF 2.1.0 report for code scanning and CI integrations.
     Sarif,
+    /// JUnit XML report for CI test result ingestion.
+    Junit,
 }
 
 /// Subcommands.

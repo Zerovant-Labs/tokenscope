@@ -22,7 +22,9 @@ use tokenscope_invariants::{catalog, extended_catalog};
 use tokenscope_model::{
     Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
 };
-use tokenscope_report::{render_json, render_markdown, render_sarif, render_text, write_artifacts};
+use tokenscope_report::{
+    render_json, render_junit, render_markdown, render_sarif, render_text, write_artifacts,
+};
 use tokenscope_scenarios::{
     SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
     generate_guided, generate_stateful, mint_profile_suite,
@@ -783,6 +785,7 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Text => write!(out, "{}", render_text(&campaign))?,
         Format::Markdown => write!(out, "{}", render_markdown(&campaign))?,
         Format::Sarif => write!(out, "{}", render_sarif(&campaign))?,
+        Format::Junit => write!(out, "{}", render_junit(&campaign))?,
     }
     Ok(EXIT_OK)
 }

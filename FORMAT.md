@@ -59,7 +59,11 @@ for each run. Campaigns contain no timestamps, so identical inputs give identica
 `runs[]` = `{scenario_id, name, outcome, setup_error, finding_ids[]}`. Findings are the full
 `Finding` documents above. `report.txt` is the human-readable rendering of the same data;
 `report.md` is the Markdown audit report; `report.sarif` is the SARIF 2.1.0 report for CI and
-code-scanning integrations.
+code-scanning integrations. `report.junit.xml` provides one JUnit test case per run and is
+also available with `tokenscope report <campaign-id> --format junit`. Setup
+errors are JUnit errors, violated invariants are failures, and execution
+rejections without an invariant violation are skipped. Reports use schema 1.
+
 
 ## Corpus case (`fixtures/corpus/<id>.json`, `schema_version` 1)
 

@@ -495,6 +495,25 @@ Final status: `VERIFIED`.
 - `cargo test -p tokenscope-executor --offline --locked --test ext_transfer_hook --test ext_cpi_forwarder --test ext_compat` passed 33 tests. `cargo test -p tokenscope-core --offline --locked --test acceptance generic_non_escrow_sbf_target_enforces_applicability_and_custom_invariants` passed one test. Formatting, executor Clippy with `--all-targets -- -D warnings`, and `git diff --check` passed.
 - The fixture uses the [SPL update instruction's account and payload layout](https://docs.rs/crate/spl-transfer-hook-interface/2.1.0/source/src/instruction.rs) and [extra-account TLV conventions](https://www.solana-program.com/docs/transfer-hook-interface/configuring-extra-accounts). The supported-extension docs identify the limits on seed types, resizing, other-program PDAs, and confidential/full metadata/group semantics.
 
+## Checkpoint 19 — T11 report compatibility and JUnit
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1678c8bbf9c625494c697cf756776e914f8a360f` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T11a` |
+| Acceptance criterion | Validate supported report JSON and provide JUnit rendering with distinct setup errors and invariant failures. |
+| Allowed files | Report source and tests, CLI reporting path, FORMAT.md, and ledger |
+| Limits | Focused tests, up to four implementation/test files, no subagents |
+| Status | `VERIFIED` (reporting slice) |
+
+- RED: `cargo test -p tokenscope-report --offline --locked` failed to compile the new regressions because JSON schema validation and JUnit rendering were missing.
+- Implemented schema-aware report loading and JUnit rendering at the report API, CLI, and artifact writer. Execution rejection is represented as a skip to preserve the distinction between rejected scenarios and invariant failures. SARIF now identifies the repository's current origin.
+
+- `cargo test -p tokenscope-report --offline --locked` passed 8 tests, and `cargo test -p tokenscope-cli --offline --locked --test cli report_prints_stored_campaigns_in_both_formats` passed one. An end-to-end run verified that `report --format junit` matched the saved artifact byte for byte and parsed with Python's XML parser.
+- `cargo fmt --all --check`, `cargo clippy -p tokenscope-report -p tokenscope-cli --offline --locked --tests -- -D warnings`, and `git diff --check` passed. Format sources were [XML 1.0](https://www.w3.org/TR/xml/#charsets) and [GitLab's JUnit ingestion reference](https://docs.gitlab.com/ci/testing/unit_test_reports/#junit-xml-format-specification).
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -512,7 +531,7 @@ Final status: `VERIFIED`.
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
 | T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
-| T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |
+| T11 | PARTIAL | T11a verified schema-aware report loading, JUnit artifacts and CLI output, and the SARIF origin link. ELF/runtime/config provenance and replay evidence remain open. |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
 | T14 | PARTIAL | Confirmed stale `integral-830/tokenscope` URI in `report/src/lib.rs:376`; CI/docs/security files unverified (`T14a`; contact human-owned) |
