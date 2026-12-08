@@ -474,6 +474,27 @@ Final status: `VERIFIED`.
 - `cargo fmt --all --check`, `cargo clippy -p tokenscope-executor --offline --locked --all-targets --features sbf-coverage -- -D warnings`, and `git diff --check` passed. Locked detached fuzz metadata resolved offline with the engine feature, with no detached lockfile changes.
 - The executor emits unique observed locations without a total-instruction denominator. CLI guided selection continues to use input dimensions. The retained location cap does not bound Mollusk's transient register-trace allocation.
 
+## Checkpoint 18 — T10 transfer-hook extra accounts
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `56bf516ea7582b8a47df83fd5959f5e691b98f93` |
+| Branch | `main` |
+| Working tree at start | Only untracked `AGENTS.md` |
+| Active task | `T10` transfer-hook coverage |
+| Acceptance criterion | Verify and close a transfer-hook extra-account list update or resolution gap against pinned SVM execution, with unsupported extension scope made explicit. |
+| Allowed files | Hook fixture program and executor code/tests, associated manifests if needed, supported-extension docs and ledger |
+| Limits | Focused builds and tests, up to four implementation/test files, no subagents |
+| Status | `VERIFIED` |
+
+- RED: `cargo test -p tokenscope-executor --offline --locked --test ext_transfer_hook authorized_list_update_changes_resolved_counter_and_rejects_stale_accounts` failed with `InvalidInstructionData` on the authorized update against the original fixture.
+- The fixture checks the current mint authority and supports replacing one fixed writable counter. The executor reads the current validation TLV for the hook fixture.
+- The first SBF build attempt found CLI 3.1.11 on PATH and failed before compiling. Use the installed pinned cargo-build-sbf 4.5.0 explicitly.
+
+- Built the local demo-hook fixture with the installed `cargo-build-sbf 4.5.0` and cached platform-tools v1.58: `cargo-build-sbf --manifest-path programs/demo-hook/Cargo.toml --no-rustup-override --skip-tools-install --tools-version v1.58 --sbf-out-dir <repo>/target/sbf-programs`. The rebuilt ELF accepted mint-authority-signed updates to both static and literal-seed PDA counters. Unauthorized and malformed updates left the list unchanged. The old static counter failed account resolution without affecting balances or counters.
+- `cargo test -p tokenscope-executor --offline --locked --test ext_transfer_hook --test ext_cpi_forwarder --test ext_compat` passed 33 tests. `cargo test -p tokenscope-core --offline --locked --test acceptance generic_non_escrow_sbf_target_enforces_applicability_and_custom_invariants` passed one test. Formatting, executor Clippy with `--all-targets -- -D warnings`, and `git diff --check` passed.
+- The fixture uses the [SPL update instruction's account and payload layout](https://docs.rs/crate/spl-transfer-hook-interface/2.1.0/source/src/instruction.rs) and [extra-account TLV conventions](https://www.solana-program.com/docs/transfer-hook-interface/configuring-extra-accounts). The supported-extension docs identify the limits on seed types, resizing, other-program PDAs, and confidential/full metadata/group semantics.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -490,7 +511,7 @@ Final status: `VERIFIED`.
 | T07 | VERIFIED | Generic CLI campaign, replay and corpus spec resolution, extended-mode persistence, safe case IDs, deterministic failure-preserving shrinking, and schema v1 regression compatibility. 98 focused tests and a generic CLI lifecycle smoke check passed. |
 | T08 | VERIFIED | Verified stateful and corpus-guided generation, delegate dependency preservation, bounded generic guided prefixes, real-SVM differential checks, and eight instrumented framework fuzz wrappers. The stable replay runner passed end to end. |
 | T09 | VERIFIED | Pinned-runtime feasibility and opt-in bounded in-memory SBF instruction locations verified, including deterministic output, ELF attribution, failed execution, cap enforcement and a trace-disabled control. |
-| T10 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); hook extra-account resolution/list updates queued as `T10a` |
+| T10 | VERIFIED | Verified mint-authority list updates and runtime resolution for static and literal-seed PDA counters, tested stale-account rollback and multi-program regressions, and documented unsupported extension semantics. |
 | T11 | PARTIAL | Confirmed `Report` lacks ELF/runtime provenance, `from_json` check, JUnit XML and redaction; stale SARIF URI confirmed (`T11a`) |
 | T12 | RESEARCHED_UNVERIFIED | Unverified in R02 (10-file cap); deterministic local parallel campaigns and benchmarks queued as `T12a` |
 | T13 | PARTIAL | Confirmed OOM/IDL/PDA/panic-hook bugs, misleading `100/100` score on empty checks, and `scan` exit-1 on `note`; split into `T13a`, `T13b`, `T13c` |
