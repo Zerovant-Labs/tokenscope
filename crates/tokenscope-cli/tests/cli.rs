@@ -1200,6 +1200,56 @@ fn sbf_run_evaluates_spec_checks_with_exit_codes_and_sarif() {
 }
 
 #[test]
+fn sbf_run_reports_configured_checks_and_preserves_note_exit() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("local-share-checks.json");
+    let counters = ["issued", "reported"];
+    let accounts = counters.map(|label| serde_json::json!({
+        "label": label, "role": "protocol", "kind": "program_owned", "owner_label": "target", "space": 8,
+        "u64_fields": [{"name": label, "offset": 0, "kind": "shares"}]
+    }));
+    let metas = counters.map(|label| serde_json::json!({ "label": label, "is_writable": true }));
+    let mut spec = serde_json::json!({
+        "config": {
+            "target_id": "local-share-summary",
+            "elf_path": tokenscope_adapter::default_program_dir().join("demo_share_ledger_corrected.so"),
+            "accounts": accounts,
+        },
+        "calls": [{"fn_name": "record", "data_hex": "0007", "accounts": metas}],
+        "checks": [{
+            "id": "LOCAL-SHARE-NOTE", "title": "Fixture counter comparison", "severity": "note",
+            "step": "unused", "left": {"account": "issued", "kind": "shares", "measure": "delta"},
+            "right": {"account": "issued", "kind": "shares", "measure": "before"}
+        }]
+    });
+    let run = |spec: &serde_json::Value| {
+        fs::write(&path, spec.to_string()).unwrap();
+        tokenscope_at_root(&["sbf-run", "--spec", s(&path), "--format", "text"])
+    };
+    let unchecked = run(&spec);
+    assert_eq!(
+        unchecked.code, 0,
+        "{}{}",
+        unchecked.stdout, unchecked.stderr
+    );
+    assert!(
+        unchecked
+            .stdout
+            .contains("configured checks 1 | findings 0")
+    );
+    assert!(
+        unchecked
+            .stdout
+            .contains("per-check applicability is unavailable")
+    );
+
+    spec["checks"][0]["step"] = "record".into();
+    let note = run(&spec);
+    assert_eq!(note.code, 1, "{}{}", note.stdout, note.stderr);
+    assert!(note.stdout.contains("LOCAL-SHARE-NOTE [note]"));
+}
+
+#[test]
 fn scan_and_serve_cli_surface_and_input_validation() {
     let h = tokenscope(&["--help"]);
     assert_eq!(h.code, 0);

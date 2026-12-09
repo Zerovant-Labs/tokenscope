@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 33 — L1-B CLI and web result summaries
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `c6a00bca02f31233b2171093e6508d5597a06a4e` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `crates/tokenscope-cli/src/web.html`, `crates/tokenscope-cli/src/commands.rs`, `crates/tokenscope-cli/tests/cli.rs`, `crates/tokenscope-scan/src/lib.rs` and this checkpoint. Reuse T13b note-only and scoring evidence, and fix only remaining presentation gaps. |
+| Acceptance criterion | CLI and web summaries accurately represent applicable, unchecked and incomplete results plus informational notes. Preserve existing exit codes and scan scope. Exercise changed paths with targeted tests and local browser fixtures as applicable. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff, up to four code/test files, no workspace builds or tests. |
+| Status | `VERIFIED` for the reviewed CLI and web summaries. |
+
+- Reproduced two misleading browser states with local API fixtures. The AutoScan detail card said `PASSED` when no fee comparison was scored. The batch detail card claimed checked assertions held for empty, unmatched and reverted cases. Also reproduced the missing applicability reason in the CLI scan text with a failing focused test.
+- AutoScan now uses the existing score applicability and severity evidence in its web cards and text output. Baseline instruction reachability is identified separately. Note-only results remain informational and non-actionable for `scan`. The batch UI and CLI distinguish configured checks from available evidence and preserve the standalone `sbf-run` exit contract, including its existing exit 1 for reported declarative notes.
+- `cargo test --locked --offline -p tokenscope-scan --lib -q` passed 22 tests, including the new unscored text regression and the existing note-only eligibility test. `cargo test --locked --offline -p tokenscope-cli --test cli <name> -- --exact` passed individually for `sbf_run_reports_configured_checks_and_preserves_note_exit` and `scan_and_serve_cli_surface_and_input_validation`. The new batch CLI test used the existing corrected share-ledger ELF.
+- The browser passed 11 assertions at 1280 px and 390 px with intercepted local API fixtures. Cases covered scored, unscored, skipped and note-only scans, empty and configured batches, reverts, loading, HTTP 400 recovery, and viewport fit. No JavaScript errors occurred. The only console error was the deliberately mocked HTTP 400 response. No live RPC was used.
+- `cargo clippy --locked --offline -p tokenscope-scan -p tokenscope-cli --all-targets -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` passed. No workspace tests or hosted CI ran. Aggregate token usage was unavailable.
+- **Next slice.** L1-C verify the maintainer-owned disclosure and release prerequisites with the existing release evidence.
+
 ## Checkpoint 32 — L1-B campaign report applicability
 
 | Field | Value |

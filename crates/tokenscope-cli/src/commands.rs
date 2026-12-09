@@ -1086,9 +1086,15 @@ fn sbf_run(
         }
         writeln!(
             out,
-            "checks {check_count} | findings {}",
+            "configured checks {check_count} | findings {}",
             output.findings.len()
         )?;
+        if check_count > 0 {
+            writeln!(
+                out,
+                "per-check applicability is unavailable in the batch result"
+            )?;
+        }
         for f in &output.findings {
             writeln!(out, "{} [{}] {}", f.rule_id, f.severity, f.title)?;
             writeln!(out, "  {}", f.message)?;
