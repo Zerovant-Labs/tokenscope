@@ -44,6 +44,10 @@ Steps: `{index, action, before, after, status, logs[], compute_units, raw_before
 `{"status":"ok"}` or `{"status":"failed","error":string}`. `accounts[]` is `{label, address}`.
 Traces also carry optional `raw_initial` and `observation_model` (`"escrow"` default, omitted when escrow; `"generic"` for target-agnostic traces whose authoritative state lives in `raw_before`/`raw_after` and `observation` `{value_flows[], state_deltas[], privilege_changes[], instruction_count?, invocations[]?, privilege_violations[]?}`).
 
+Campaign traces may include `has_applicable_verdicts`. `true` means at least one
+invariant verdict was held or violated. `false` means no verdict applied. Its
+absence leaves applicability unknown, including for older campaign files.
+
 Escrow and generic adapter traces may include `provenance` with `program_elf_sha256` (a map keyed
 by base58 program ID), `scenario_config_sha256`, and
 `runtime_dependency_lock_sha256`. These identify loaded ELF bytes, serialized
@@ -74,13 +78,17 @@ for each run. Campaigns contain no timestamps, so identical inputs give identica
 
 `{schema_version, tokenscope_version, campaign_id, target, seed, totals, runs[], findings[]}`;
 `totals` = `{executed, passed, execution_failures, invariant_violations, setup_errors, findings}`;
-`runs[]` = `{scenario_id, name, outcome, setup_error, finding_ids[], provenance?}`. Findings are the full
-`Finding` documents above. `report.txt` is the human-readable rendering of the same data;
+`runs[]` = `{scenario_id, name, outcome, setup_error, finding_ids[], provenance?, has_applicable_verdicts?, expected_rejections?}`.
+`expected_rejections` counts recorded failed steps whose actions expected rejection
+and is absent when the run has no trace. `passed` retains its meaning as a count of
+legacy `pass` outcomes. Read the applicability field to determine whether checks ran.
+Findings are the full `Finding` documents above. `report.txt` is the human-readable rendering of the same data;
 `report.md` is the Markdown audit report; `report.sarif` is the SARIF 2.1.0 report for CI and
 code-scanning integrations. `report.junit.xml` provides one JUnit test case per run and is
 also available with `tokenscope report <campaign-id> --format junit`. Setup
-errors are JUnit errors, violated invariants are failures, and execution
-rejections without an invariant violation are skipped. Reports use schema 1.
+errors are JUnit errors, violated invariants are failures, and unexpected execution
+rejections without an invariant violation are skipped. Passing JUnit cases carry
+the applicability detail in `system-out`. Reports use schema 1.
 
 
 ## Corpus case (`fixtures/corpus/<id>.json`, `schema_version` 1)

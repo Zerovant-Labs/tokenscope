@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 32 — L1-B campaign report applicability
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `fe4d8a7bb003332ca6a7aa3f0f36ea376be242de` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns the campaign applicability model, evidence recording at the engine boundary, report projections, and this checkpoint. The first slice covers campaign results. AutoScan and web projections use later slices as needed. |
+| Acceptance criterion | A successful run with no applicable verdicts is distinct from a run with held checks and from a saved run with missing applicability evidence. Preserve schema v1 loading, legacy outcome and exit codes, and existing failure classes. |
+| Limits | 50K target tokens, 30 tool calls with 5 reserved for handoff, up to four code/test files, no workspace builds or tests. |
+| Status | `VERIFIED` for campaign reporting. Remaining interface and release checks are outside this slice. |
+
+- Reproduced three different evidence states appearing as identical `pass` rows. The engine now records whether any verdict was applicable using `has_applicable_verdicts`. New trace and report fields are optional in schema v1. Saved traces that omit applicability display it as unavailable. Reports also count observed expected rejections separately.
+- Text and Markdown explain each run's check status. JSON carries optional applicability and expected rejection evidence. JUnit adds detail to passing cases and preserves its existing classification counts. Legacy campaign outcomes, totals, identifiers, exit mappings, and SARIF semantics are preserved. [Format reference](../FORMAT.md#report-reportjson-schema_version-1)
+- The new `campaign_report_distinguishes_unchecked_success_from_held_and_missing_evidence` acceptance test failed before the fix and passed after it. The existing real-SBF `generic_non_escrow_sbf_target_enforces_applicability_and_custom_invariants` test now asserts one expected rejection and an applicable verdict. It passed with the pinned local hook ELF.
+- `cargo test --locked --offline -p tokenscope-model -p tokenscope-report -q` passed 49 tests. `cargo test --locked --offline -p tokenscope-cli --lib commands::share_ledger_acceptance -q` passed both share-ledger regressions. Both named core acceptance tests passed individually with `cargo test --locked --offline -p tokenscope-core --test acceptance <name> -- --exact`. `cargo clippy --locked --offline -p tokenscope-model -p tokenscope-core -p tokenscope-report --all-targets -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` passed.
+- Fresh review found no blockers. The existing T13b AutoScan applicability and note-only behavior were reused. Workspace tests and hosted CI were outside this slice. Aggregate token usage was unavailable.
+- **Next slice.** L1-B review of CLI and web result summaries for applicability and note-only behavior.
+
 ## Checkpoint 31 — L2-A shared lifecycle
 
 | Field | Value |
