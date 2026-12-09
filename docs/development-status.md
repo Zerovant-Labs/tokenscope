@@ -3,6 +3,23 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 40 — DOC repository metadata and security references
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `0f44edcb8f7a7f4cf715929d2255ce2313091551` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `Cargo.toml`, `SECURITY.md`, `docs/threat-model.md`, `docs/dependency-review.md`, and this checkpoint. Preserve historical attribution and the current disclosure and audit policy. |
+| Acceptance criterion | Confirm the canonical GitHub identity and private reporting status, verify the metadata-only manifest change, and align the public security references with checked-in runtime scope and recorded audit evidence. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Documentation and repository metadata only. No workspace build or tests, remote settings changes, publication, or disclosure. |
+| Status | `VERIFIED` for the metadata and documentation. Private reporting and confirmation of a monitored contact remain release gates. |
+
+- Confirmed the canonical public repository as `Zerovant-Labs/tokenscope`. Changed only `[workspace.package].repository` in `Cargo.toml`. `cargo metadata --locked --offline --no-deps --format-version 1` parsed 12 members. The member manifests retain their current metadata inheritance, and the local remotes retain their configuration. The current SARIF URI already uses the canonical repository. [Cargo workspace metadata](https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table)
+- GitHub returned `enabled: false` for private vulnerability reporting on 2026-12-09. `SECURITY.md` records the existing contact-request route and the requirement to confirm a monitored private contact. [GitHub API status](https://api.github.com/repos/Zerovant-Labs/tokenscope/private-vulnerability-reporting) · [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
+- Checked the [threat model](threat-model.md) against the local execution paths and web batch handler. Reconciled the [dependency review](dependency-review.md) with the recorded local and hosted audits, the open Dalek advisory, and the Serde source-install warnings. All seven lockfiles match their audit baselines. Cargo audit policy is unchanged.
+- Preserved the historical headings in the three security documents. Verified 23 relative links and `git diff --check`. Fresh review confirmed the scope and identified a test-evidence label that was corrected. The slice used recorded verification and ran no builds, tests, or new audits. Aggregate token usage was unavailable.
+- **Next slice.** DOC synchronize the invariant and supported-extension references.
+
 ## Checkpoint 39 — DOC benchmark evidence and Unreleased notes
 
 | Field | Value |

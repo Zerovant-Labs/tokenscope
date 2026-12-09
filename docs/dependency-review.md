@@ -1,20 +1,25 @@
 # Dependency, `unsafe` and resource-limit review
 
-The inventory, license and source checks below describe the original review. The audit
-section records the December 2026 dependency review and outstanding decisions.
+The inventory counts checked-in lockfile entries. The license and source
+observations describe the original review. The audit section records the
+December 2026 checks and outstanding decisions.
 
 ## Inventory
 
-* Host workspace: **465** crate dependencies (`cargo audit` count for `Cargo.lock`). The size comes
-  almost entirely from `mollusk-svm` (the Agave runtime) and `ratatui`.
-* On-chain programs (`programs/demo-escrow`, `programs/demo-hook`): 25 and 21 crates (pinocchio and
-  its tiny dependency set). Fuzz package: 367 crates (libFuzzer + the harness).
-* Direct dependencies of first-party crates are intentionally few: `serde`, `serde_json`, `sha2`,
-  `thiserror`, `clap`, `ratatui`, `signal-hook` (unix, already in the tree via crossterm),
-  `proptest`/`tempfile` (tests only), and the Mollusk / Token-2022 interface crates.
-* Duplicate versions exist for several Solana crates (for example `solana-pubkey` 3.x and 4.x)
-  because the Token-2022 interface crate and Mollusk sit on different minor lines. This is
-  an upstream split, not something TokenScope can unify.
+Each `[[package]]` entry counts once, including local packages and distinct
+versions of the same crate.
+
+| Lockfile | Package entries |
+| --- | ---: |
+| Host workspace | 529 |
+| Detached fuzz harness | 357 |
+| Detached Anchor escrow demo | 429 |
+| Escrow fixture | 25 |
+| Hook, forwarder, and share-ledger fixtures | 21 each |
+
+The host graph includes the Mollusk/Agave runtime and terminal UI dependencies.
+Several Solana crates occur at multiple versions because the pinned runtime and
+Token-2022 interface pull in different versions.
 
 ## Licenses
 
@@ -34,15 +39,18 @@ not a dependency) is not part of this inventory.
 
 ## Dependency audit
 
-The [hosted baseline audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970/job/147605329641)
-failed on four host lockfile vulnerabilities and reported five warnings. That run stopped
-at the host audit. The workflow also lists the three lightweight SBF program lockfiles.
-The detached fuzz and Anchor demo lockfiles fall outside that job's audit commands.
+The hosted baseline failed on four host lockfile vulnerabilities, reported five
+warnings, and stopped at the host audit. The workflow also lists the escrow,
+hook, and forwarder locks. The local review additionally covers the detached
+fuzz, Anchor demo, and share-ledger locks.
+[Hosted baseline audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970/job/147605329641) · [CI configuration](../.github/workflows/ci.yml)
 
 | Dependency | Lockfile ownership and disposition |
 |---|---|
-| `serde_json` 1.0.157 | Updated from 1.0.154 in the host, detached fuzz and detached Anchor demo locks. The host workspace declares it directly. Fuzz inherits it through the model, adapter and report, and the Anchor demo resolves it through `anchor-lang-idl` and Solana dependencies. The three lightweight program locks do not contain it. |
-| `curve25519-dalek` 4.1.3 | Transitive in the host, fuzz and Anchor demo locks. The host and fuzz locks resolve it through `solana-address` 2.9.0 and `solana-curve25519` 4.0.1. Both require `^4.1.3`. The Anchor demo also has Dalek consumers through Ed25519 and confidential transfer dependencies. The three lightweight program locks do not contain it. |
+| `serde_json` 1.0.157 | Updated from 1.0.154 in the host, detached fuzz and detached Anchor demo locks. The host workspace declares it directly. Fuzz inherits it through the model, adapter and report, and the Anchor demo resolves it through `anchor-lang-idl` and Solana dependencies. |
+| `curve25519-dalek` 4.1.3 | Transitive in the host, fuzz and Anchor demo locks. The host and fuzz locks resolve it through `solana-address` 2.9.0 and `solana-curve25519` 4.0.1. Both require `^4.1.3`. The Anchor demo also has Dalek consumers through Ed25519 and confidential transfer dependencies. |
+
+Both dependencies are absent from the four lightweight fixture locks.
 
 RustSec lists three JSON fixes. The stack overflow and raw JSON validation findings require
 `serde_json >=1.0.157`. The malformed error for boolean map keys requires `>=1.0.156`.
@@ -95,6 +103,12 @@ None reported the three `serde_json` advisories.
 | `demo/escrow-anchor/Cargo.lock` | Exit 1. Dalek advisory and the same four unmaintained dependency warnings plus [`ansi_term` 0.12.1](https://rustsec.org/advisories/RUSTSEC-2021-0139.html). |
 | `programs/demo-{escrow,forwarder,hook}/Cargo.lock` | Exit 0 for each program. Zero vulnerabilities and warnings reported. |
 
+The later share-ledger lock audit used the same database revision and exited 0
+with no findings. Cargo reported yanked versions of `serde`, `serde_core`, and
+`serde_derive` at `1.0.229` during the verified source install. These install
+warnings are recorded alongside the audit dispositions in the release handoff.
+[Share-ledger audit evidence](development-status.md#checkpoint-30--l2-a-isolated-fixture-build) · [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
+
 ## Resource limits and malformed input
 
 | Input / work | Limit | Enforced in | Tested |
@@ -108,14 +122,15 @@ None reported the three `serde_json` advisories.
 | Shrink attempts | 100,000 (default 300) | CLI + shrinker budget | CLI + shrinker tests |
 | TUI activity log | 200 lines | `App::push_activity` | - |
 | Compute per instruction | Mollusk's compute budget | Mollusk | - |
+| Web batch shape | 32 calls, 16 setup calls, 64 checks | [`serve`](../crates/tokenscope-cli/src/serve.rs) | - |
+| Retained SBF instruction locations | Caller-supplied limit that applies after transient runtime trace allocation | [`Harness`](../crates/tokenscope-executor/src/harness.rs) | [Opt-in memo regression](roadmap.md#optional-sbf-instruction-locations) |
 
 Parsers are property-tested with arbitrary and mutated input, and fuzzed with libFuzzer
 (`fuzz/README.md`); that fuzzing found one real panic (fixed).
 
 ## Failure handling
 
-Setup problems, rejected instructions, invariant violations and suspected vulnerabilities are
-distinct outcome classes; harness problems never become findings. All command failures map to
-documented exit codes (`scripts/release-check.sh` checks 49 of them on the release binary). The TUI
-restores the terminal on quit, error, panic, SIGTERM and SIGHUP (`scripts/check-tui-terminal.py`);
-SIGKILL cannot be handled.
+Setup problems stop before invariant checks. Reports distinguish execution
+failures, expected rejections, applicable verdicts, and missing evidence.
+The release checks exercise documented command exit codes and terminal
+restoration. [Format and exit codes](../FORMAT.md) · [Verification commands](README.md#verification-commands)

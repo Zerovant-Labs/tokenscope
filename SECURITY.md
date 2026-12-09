@@ -7,32 +7,34 @@ in the tool, ways untrusted scenario/finding/config/corpus files could cause har
 traversal, unbounded resource use, code execution), and incorrect results that could lead users to
 believe a vulnerable program is safe.
 
-The vulnerable demo escrow (`programs/demo-escrow` without the `corrected` feature) is
-**intentionally vulnerable**. Reports about it are not vulnerabilities; never deploy it.
+The deliberately faulty escrow and share-ledger fixtures are for local tests.
+Their known test behavior is documented in the [local demo](docs/demo.md) and
+[fixture contract](docs/roadmap.md#non-escrow-fixture-contract).
 
 ## Reporting
 
-Please report privately; do not open a public issue for an undisclosed vulnerability.
+Share technical details about an undisclosed vulnerability through a private
+channel.
 
-**No dedicated security contact address exists, and none is invented here.** The disclosure route
-therefore depends on where the repository is hosted:
+- On GitHub, use **Report a vulnerability** when available. If the private
+  reporting form is unavailable, open an issue titled **Security contact
+  request** with no technical details and ask for a private channel.
+  [GitHub security advisories](https://github.com/Zerovant-Labs/tokenscope/security/advisories)
+- On other hosts, use the host's private message or confidential issue feature.
 
-* On GitHub: use *Security -> Report a vulnerability* (private vulnerability reporting), which the
-  repository owner must enable. If it is not enabled, open a public issue titled "Security contact
-  request" that contains **no technical details**, and ask the maintainers for a private channel.
-* On other hosts: contact the maintainers through the host's private-message or confidential-issue feature.
+GitHub reported private vulnerability reporting disabled on 2026-12-09. The
+maintainer needs to enable it and confirm a monitored contact before the first
+public release. [Release handoff](docs/release-candidate.md#hosted-status-and-remaining-release-gates)
 
-A maintainer must replace this section with a real contact (and enable private reporting) before the first
-public release.
-
-Include the version (`tokenscope --version`), the command run, and a minimal input file. No response
-timeline is promised for this early-stage project.
+Include the version (`tokenscope --version`), command, and a minimal input file
+in the private report. Response times depend on maintainer availability.
 
 ## Known, accepted dependency advisory
 
-`cargo audit` reports RUSTSEC-2026-0387 (`crypto-bigint` timing variability), reachable only through
-Mollusk's Agave dependency tree. It is not relevant to this tool's use (no secrets or key operations) and is
-recorded with its justification in `docs/dependency-review.md` and `.cargo/audit.toml`.
+The project audit policy records the exception for `RUSTSEC-2026-0387`
+(`crypto-bigint`). The dependency review records its rationale, the separate
+open Dalek finding, and the scope of each recorded audit.
+[Audit policy](.cargo/audit.toml) · [Dependency review](docs/dependency-review.md#dependency-audit)
 
 ## Handling findings from TokenScope itself
 
