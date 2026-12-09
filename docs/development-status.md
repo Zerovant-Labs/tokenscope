@@ -3,6 +3,22 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 41 — DOC invariant and extension references
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `a47e1be61bc71955fd2466db02748d2fce765bae` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `docs/invariants.md`, `docs/supported-extensions.md`, and this checkpoint. Reuse the registered target, applicability, and extension verification evidence. |
+| Acceptance criterion | Match the default and optional invariant sets, applicability, and supported execution modes to code. Preserve existing reference anchors and scope the extension matrix to tested behavior and explicit limitations. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Documentation only. No builds, workspace tests, new campaigns, or remote changes. |
+| Status | `VERIFIED` for the two technical references. |
+
+- [Invariant reference](invariants.md) now covers per-step applicability, generic observation predicates, separate registration of `INV-PRIV-001`, and the difference between campaign, batch, and AutoScan checks. Compared the six core and 13 extended IDs with `catalog()` and `extended_catalog()` and the output of `target/debug/tokenscope inspect --target demo-escrow-corrected` with and without `--extended`. Confirmed `--extended` in `--help` for all seven documented entry points.
+- [Extension matrix](supported-extensions.md) references executable tests for 12 categories and records the scope of the pinned Token-2022 ELF. Verified the two package versions against `Cargo.lock` and the ELF fingerprint against the recorded `doctor` evidence. Fresh review checked that the MemoTransfer composition regression supports direct transfer success and rejected forwarded CPI with a top-level memo. The same-height memo CPI case stays outside that claim.
+- Preserved 32 existing heading anchors and verified 34 relative links. `git diff --check` passed. Used the existing CLI binary for catalog and help inspection. No builds or new tests ran. Aggregate token usage was unavailable.
+- **Next slice.** DOC reconcile persisted formats and contributor verification instructions.
+
 ## Checkpoint 40 — DOC repository metadata and security references
 
 | Field | Value |
