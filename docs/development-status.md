@@ -3,6 +3,23 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 36 — L2-B optional SBF instruction locations
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `39812c7df39bcf3f485ef43f4f0b535c201e1178` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns the targeted step in `.github/workflows/ci.yml`, coverage status in `docs/roadmap.md`, and this checkpoint. Reuse the existing optional feature and executor regression. |
+| Acceptance criterion | Pass the targeted regression with `sbf-coverage`, verify the default path still passes, validate the workflow, and document observed PCs and the transient trace-memory boundary. Record hosted status separately. |
+| Limits | 50K target tokens, 30 tool calls with 5 reserved for handoff, no workspace builds or tests, live RPC, push, or hosted settings changes. |
+| Status | `VERIFIED` locally. The targeted workflow step is wired, and hosted execution remains pending. |
+
+- Added a feature-enabled `ext_memo_transfer` step to the existing CI test job after the default suite. It uses the job's built hook fixture and pinned toolchain. Workflow YAML parsed successfully, and comparison with the baseline confirmed that this step was the only workflow change. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- With `CARGO_NET_OFFLINE=true`, `cargo test --locked -p tokenscope-executor --test ext_memo_transfer` passed 8 tests. The exact new CI command, `cargo test --locked -p tokenscope-executor --features sbf-coverage --test ext_memo_transfer`, passed 9 tests. The opt-in test verified deterministic PCs, Memo v1/v2 ELF attribution, rejected execution, retention truncation, and a tracing-disabled control. The temporary `SBF_TRACE_DIR` stayed empty.
+- `cargo clippy --locked --offline -p tokenscope-executor --features sbf-coverage --test ext_memo_transfer -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` passed. Roadmap links resolved and fresh review found no blockers.
+- [The roadmap](roadmap.md#optional-sbf-instruction-locations) records the retained-PC boundary and Mollusk's transient register-trace allocation separately from guided input-space exploration. The new step awaits an authorized candidate push and hosted run. Workspace tests were outside this slice. Aggregate token usage was unavailable.
+- **Next slice.** DOC documentation index and overview navigation using the existing canonical guides.
+
 ## Checkpoint 35 — L2-B local onboarding and replay portability
 
 | Field | Value |

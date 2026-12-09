@@ -61,6 +61,8 @@ jobs:
       - name: Build the demo programs from source
         run: ./scripts/build-programs.sh
       - run: cargo test --workspace
+      - name: Test opt-in SBF instruction locations
+        run: cargo test --locked -p tokenscope-executor --features sbf-coverage --test ext_memo_transfer
       - name: Release build, command/exit-code check
         run: |
           cargo build --release -p tokenscope-cli

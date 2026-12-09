@@ -31,8 +31,10 @@ and [invariant catalog](invariants.md) describe the shared adapters and checks.
 The synthetic share-ledger pair passes the local non-escrow acceptance checks
 against real SBF. Its [acceptance tests](../crates/tokenscope-cli/src/commands/share_ledger_acceptance.rs)
 use the CLI's bounded prefix generator and the shared engine, report, replay,
-minimization, and corpus APIs. Level 2 still requires onboarding documentation,
-the reproducibility checks, and integrated verification.
+minimization, and corpus APIs. The [generic target guide](guides/generic-targets.md)
+documents the verified local onboarding and spec relocation procedure. Hosted
+verification of the optional instruction-location check and final integration
+are pending.
 
 ### Non-escrow fixture contract
 
@@ -69,6 +71,19 @@ the schema v1 report and replay to preserve the finding ID, observed deltas,
 and fixture ELF provenance. Compare repeated runs and serial/parallel campaign
 artifacts for the same seed and ordered inputs. The local fixture build and
 lifecycle results are recorded in the [development ledger](development-status.md#checkpoint-31--l2-a-shared-lifecycle).
+
+### Optional SBF instruction locations
+
+The executor's `sbf-coverage` feature can retain a bounded set of observed
+program counters keyed by program ID and ELF hash. The [memo regression](../crates/tokenscope-executor/tests/ext_memo_transfer.rs)
+checks determinism, Memo v1/v2 attribution, rejected execution, truncation,
+and an untraced control. The retention cap applies to the collected locations
+after Mollusk allocates its transient register traces.
+
+Guided campaigns explore scenario inputs using declared prefixes or input-space
+dimensions. Observed PCs are execution evidence. The [CI workflow](../.github/workflows/ci.yml)
+adds a separate feature-enabled memo test step after the default suite. Its
+command passed locally and awaits a hosted run on a candidate revision.
 
 ## Original advanced items
 
