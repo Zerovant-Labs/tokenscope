@@ -5,15 +5,34 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Level 1.** Local slices updated the JSON dependency, recorded check
-  applicability, and verified macOS arm64 distribution at the recorded source
-  SHA. Final-candidate CI, the open Dalek advisory disposition, and confirmation
-  of a monitored private disclosure channel remain release gates.
+- **Level 1.** The final local candidate passed workspace and release checks
+  and the macOS arm64 install and archive verification. Hosted candidate CI,
+  the open Dalek advisory disposition, and a confirmed private disclosure
+  channel remain release gates.
   [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
-- **Level 2.** The synthetic share-ledger fixture pair passed the local shared
-  lifecycle checks. Generic onboarding and the optional instruction-location
-  regression are documented. Final integration and hosted verification are
-  pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+- **Level 2.** The final local candidate passed the synthetic share-ledger
+  lifecycle, escrow controls, and the optional instruction-location regression.
+  The generic onboarding guide covers the verified workflows. Hosted verification
+  remains pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+
+## Checkpoint 43 — GATE final integration verification
+
+| Field | Value |
+|---|---|
+| Candidate SHA | `a6a52e0bd48b0c24610994a31932bde9c3dbd05b` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead runs one coordinated verification of the local candidate and owns this checkpoint and the release handoff. Reuse existing scripts, pinned tools, lockfiles, and fixture controls. |
+| Acceptance criterion | Record the fixture build, formatting, lint, workspace tests, optional SBF regression, release and install checks, audit results, and hosted workflow evidence for this SHA. Report external release gates separately. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Test owned fixtures locally. No push, remote settings changes, deployment, or publication. |
+| Status | `PARTIAL` — local functional and distribution checks verified. Audit, hosted, and disclosure gates remain open. |
+
+- On macOS arm64, `sh scripts/build-programs.sh` built six fixture ELFs offline with `cargo-build-sbf` 4.5.0 and the specified platform-tools v1.58. `cargo fmt --all --check` and `cargo clippy --locked --offline --workspace --all-targets -- -D warnings` passed on Rust 1.99.0. The separate Clippy check on `tokenscope-tui` and `tokenscope-cli` with `--features tokenscope-tui/fault-injection` and warnings denied passed.
+- `cargo test --locked --offline --workspace` passed 373 tests with zero failures and zero ignored. The first sandboxed run stopped at a denied TCP bind to `127.0.0.1:0`. The approved rerun with local loopback access passed the same test and the rest of the workspace. This includes the original escrow fee control, the faulty and corrected share-ledger fixtures, their campaign and replay lifecycle, and corpus spec relocation. `cargo test --locked --offline -p tokenscope-executor --features sbf-coverage --test ext_memo_transfer` passed nine tests.
+- `cargo build --locked --offline --release -p tokenscope-cli` succeeded and `sh scripts/release-check.sh target/release/tokenscope` passed 65 of 65 checks. The locked offline source install and extracted archive both passed `doctor`. The archive sidecar and six content checksums matched. The archive SHA-256 is `09d3719557e79755b8dd4874f21630b03648c3bddf8691297fd196efe99cb502`. [Release handoff](release-candidate.md#local-macos-arm64-distribution)
+- Ran `cargo-audit` 0.23.0 with `audit --db <snapshot> --no-fetch --json --file <lockfile>` on all seven locks using [RustSec revision `94bf588`](https://github.com/RustSec/advisory-db/commit/94bf588e60c2b4779286058de56a44d65725d6ec). The host, fuzz, and Anchor locks each exited 1 on `RUSTSEC-2026-0620`, with five, four, and five warnings respectively. The other four locks exited 0 with no advisories or warnings. The source install again reported yanked `serde`, `serde_core`, and `serde_derive` 1.0.229. Lockfiles and audit policy match the candidate.
+- GitHub lists no push or pull-request runs for the candidate SHA. Hosted `main` remains `1f85c6a`, private reporting is disabled, and the public release list is empty. A monitored contact is unconfirmed. Candidate Linux packaging, the hosted PTY and fuzz smoke steps, and other hosted workflows remain unverified. [Hosted gates](release-candidate.md#hosted-status-and-remaining-release-gates)
+- Verified the handoff against the candidate SHA, archive hash, and audit counts. Ten relative links, existing anchors, release shell syntax, and `git diff --check` passed. Aggregate token usage was unavailable.
+- **Next slice.** Verify hosted workflows for the approved candidate and record the release gate dispositions.
 
 ## Checkpoint 42 — DOC persisted formats and contributor verification
 
