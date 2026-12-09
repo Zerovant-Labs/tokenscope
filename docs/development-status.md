@@ -8,13 +8,48 @@ Nothing is reported as verified without evidence recorded here.
 - **Level 1.** Candidate `a6a52e0` passed local workspace, release, and macOS
   arm64 distribution checks. The hosted follow-up matched the Dalek failure
   and removed four host audit warnings with compatible lockfile updates. The
-  updated locks need a refreshed release candidate. Dalek disposition and a
-  confirmed private disclosure channel remain release gates.
+  maintainer approved the temporary stable host audit exception. The updated
+  locks and CI policy need hosted candidate verification, and the private
+  disclosure channel remains unconfirmed.
   [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
 - **Level 2.** The final local candidate passed the synthetic share-ledger
   lifecycle, escrow controls, and the optional instruction-location regression.
   The generic onboarding guide covers the verified workflows. Hosted verification
   remains pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+
+## Checkpoint 47 — L1-A approved stable host audit exception
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `54eb854cb4067a74cc04ce14dea493262b2b49d0` |
+| Working tree at start | Prior audit-triage edits in `docs/dependency-review.md` and this ledger. Untracked `token-AGENTS.md`. |
+| Active scope and ownership | The maintainer approved the temporary stable-only Dalek exception. Lead owns the host audit step in `.github/workflows/ci.yml`, the dependency review, and this checkpoint. |
+| Acceptance criterion | Apply `RUSTSEC-2026-0620` only when the host audit covers the pinned stable compiler and Dalek 4.1.3. Verify the default and out-of-scope paths, fixture audits, and visibility of allowed warnings. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Preserve the default policy, runtime, and lockfiles. No push or publication. |
+| Status | `VERIFIED` locally for the approved exception. Hosted verification awaits the updated workflow. |
+
+- Applied the maintainer-approved temporary exception only in the stable host audit step. The guard requires the declared and active Rust 1.99.0 toolchain, a single crates.io Dalek 4.1.3 entry, and no detected compiler overrides. The fallback invokes the default audit. [Scoped workflow](../.github/workflows/ci.yml) · [Rationale and removal condition](dependency-review.md#dependency-audit)
+- Wrote a guard check that first failed against the previous workflow. The updated shell step passed 21 cases for exact matches, version and source changes, compiler overrides, nightly, and exit-code propagation. Fresh review identified two Cargo wrapper environment variables, which are now covered. Verified YAML, shell syntax, and the three unchanged fixture commands.
+- Executed the exact host and fixture steps locally with `cargo-audit` 0.23.0 and cached RustSec revision `94bf588`. The scoped host audit exited 0 and emitted all four maintenance warnings. The default host audit and strict detached fuzz and Anchor audits retained the Dalek finding and exited 1. The three fixture audits passed. With the historical pre-update host lock, the scoped audit still exited 1 on all three unrelated JSON advisories.
+- Verified the other CI jobs, audit configuration, compiler pin, and lockfiles match the baseline. Checked 17 relative links and historical headings before closing the checkpoint. `git diff --check` passed. Aggregate token usage was unavailable.
+- **Next slice.** Push the verified CI change with authorization and check its hosted result.
+
+## Checkpoint 46 — L1-A remaining audit warnings
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `54eb854cb4067a74cc04ce14dea493262b2b49d0` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead checks the four remaining host audit warnings, owns any compatible lockfile updates, and records dependency ownership and dispositions in the dependency review and this checkpoint. |
+| Acceptance criterion | Confirm the hosted failure and current warning set. Apply and verify any compatible remediation. Identify the dependency owners and remaining blockers for the other findings. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Preserve audit coverage and the pinned runtime unless a compatible fix is verified. No push or publication. |
+| Status | `BLOCKED` — four allowed warnings have no compatible remediation in the pinned graph. Dalek remains the CI failure. |
+
+- GitHub `main` resolves to `94581cd`. The [hosted lint and test jobs](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48292450017) passed. The audit job failed on one Dalek advisory. The local lockfile refresh in checkpoint 44 removed four of the eight hosted warnings. At `54eb854`, all lockfiles and audit settings still match the audited refresh.
+- Locked inverse `cargo tree` and all three inspected lockfiles identify the four remaining warnings as transitive. `solana-syscalls` owns `libsecp256k1`, Arkworks owns `derivative` and `paste`, and Mollusk and several Solana crates own `bincode`. Verified that all four RustSec entries are unmaintained-package notices with no patched release. [Dependency ownership](dependency-review.md#remaining-transitive-warnings)
+- `cargo update --dry-run --offline -p solana-poseidon@4.0.0 --precise 5.0.1` exited 101 because pinned syscalls require Poseidon `^4.0.0`. `cargo update --dry-run --offline -p solana-syscalls@4.3.2 --precise 4.5.0` exited 101 because the pinned BPF loader requires syscalls `=4.3.2`. Checked published dependency metadata to distinguish runtime migrations from patch upgrades. Only documentation changed.
+- Verified 14 relative links, historical anchors, and `git diff --check` for the warning review.
+- **Next slice.** Resolve the maintainer disposition for the Dalek failure before candidate verification.
 
 ## Checkpoint 45 — L1-A Dalek release disposition
 

@@ -75,11 +75,14 @@ runner or select the upstream serial backend on nightly.
 [RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) · [Fuzz guide](../fuzz/README.md#running)
 
 Agave adopted a CI exception based on its stable build configuration.
-TokenScope's full lockfile audit still reports the advisory. A TokenScope
-exception requires maintainer acceptance scoped to the verified stable
-distribution and CI, with nightly builds outside that acceptance. Keep the
-finding open until that decision or a compatible patched resolution.
-[Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153)
+TokenScope's maintainer approved a temporary exception for the stable host
+audit in CI. The workflow applies `--ignore RUSTSEC-2026-0620` when the
+declared toolchain and active `rustc` both match stable Rust 1.99.0, the host
+lock contains a single registry-sourced Dalek 4.1.3 entry, and the compiler
+override checks pass. Every other host configuration runs the default audit.
+Plain `cargo audit` and separate fixture and detached audits retain the
+existing policy. Remove the exception once the pinned graph resolves a
+patched Dalek release. [Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153) · [Scoped workflow](../.github/workflows/ci.yml)
 
 **Existing exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
 `k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The existing exception in
@@ -135,6 +138,24 @@ vulnerability and eight warnings. The compatible lockfile updates address the
 The Serde family is `serde`, `serde_core`, and `serde_derive`. The audit uses
 the existing policy. The pinned Dalek constraints and disposition above still
 apply. [Follow-up verification](development-status.md#checkpoint-44--l1-a-hosted-audit-follow-up)
+
+### Remaining transitive warnings
+
+The four host warnings are allowed by `cargo audit`. RustSec lists no patched
+release for these unmaintained packages. The scoped stable host audit still
+reports them. The earlier hosted audit at `94581cd` exited 1 on Dalek.
+[Hosted audit job](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48292450017/job/148263159382)
+
+| Warning | Locked owner and upgrade constraint |
+| --- | --- |
+| `bincode` 1.3.3 | Mollusk and several Solana crates require 1.x. The checked `mollusk-svm` 0.18.1 and `solana-bincode` 4.0.0 releases still require it. Removing it requires an upstream serialization migration. |
+| `derivative` 2.2.0 | Arkworks 0.4 enters through `solana-poseidon` 4.0.0 and `light-poseidon` 0.2.0. `solana-poseidon` 5.0.1 uses Arkworks 0.5. The pinned syscalls require Poseidon 4.x. |
+| `libsecp256k1` 0.7.2 | `solana-syscalls` 4.3.2 requires it. The checked 4.5.0 release still requires it. Removing it requires an upstream migration of the syscall implementation. |
+| `paste` 1.0.15 | `ark-ff` 0.4.2 and 0.5.0 both require it. `ark-ff` 0.6.0 drops this direct dependency. The pinned Poseidon and BN254 dependencies select earlier Arkworks lines. |
+
+The host and detached fuzz locks share these owners. The detached Anchor demo
+also uses the same syscall and Arkworks paths and has extra Bincode consumers.
+[Locked graph and resolver checks](development-status.md#checkpoint-46--l1-a-remaining-audit-warnings)
 
 ## Resource limits and malformed input
 
