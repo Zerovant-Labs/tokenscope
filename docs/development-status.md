@@ -3,6 +3,34 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Current Level 1–2 status
+
+- **Level 1.** Local slices updated the JSON dependency, recorded check
+  applicability, and verified macOS arm64 distribution at the recorded source
+  SHA. Final-candidate CI, the open Dalek advisory disposition, and confirmation
+  of a monitored private disclosure channel remain release gates.
+  [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
+- **Level 2.** The synthetic share-ledger fixture pair passed the local shared
+  lifecycle checks. Generic onboarding and the optional instruction-location
+  regression are documented. Final integration and hosted verification are
+  pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+
+## Checkpoint 42 — DOC persisted formats and contributor verification
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `32dbf56a218ac9199f9c119face429e449303b30` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `FORMAT.md`, `CONTRIBUTING.md`, and this checkpoint. Reuse schema v1 compatibility, replay, and verification evidence. |
+| Acceptance criterion | Align the format reference with current serialized fields, replay and report semantics. Align contributor instructions with the pinned fixture build and CI checks. Preserve headings, file paths, and behavior. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Documentation only. No builds, workspace tests, campaigns, or remote changes. |
+| Status | `VERIFIED` for the format and contributor references. Final integration remains pending. |
+
+- Reconciled `FORMAT.md` with the model and CLI. Documented raw observation defaults, replay comparison, report applicability, JUnit artifact paths, and campaign and corpus exit codes. Added a current Level 1–2 summary above the historical checkpoints.
+- Used `target/debug/tokenscope` to check help for six command forms and to load both checked-in cases with `corpus list`. Rendered JSON and JUnit from a temporary empty schema v1 campaign document. Verified exit 2 for conflicting `--config` and `--jobs`, a missing scenario in the comparison campaign, and an unsupported campaign version. Reused recorded replay, reporting, and execution evidence for the remaining behaviors.
+- Matched all five contributor commands to the checked-in CI workflow, including the opt-in SBF instruction-location regression. Both shell blocks passed `sh -n`, the run configuration example parsed as JSON, and `git diff --check` passed. Preserved 17 reference anchors and verified 16 relative links. No builds, workspace tests, or SBF executions ran in this slice. Aggregate token usage was unavailable.
+- **Next slice.** GATE run the final integration verification for the local candidate and record the hosted verification and release disposition.
+
 ## Checkpoint 41 — DOC invariant and extension references
 
 | Field | Value |
