@@ -28,9 +28,11 @@ invariant applicability, deterministic shrinking, corpus compatibility, replay
 evidence, and serial/parallel equivalence. The [architecture](architecture.md)
 and [invariant catalog](invariants.md) describe the shared adapters and checks.
 
-The remaining gate is a distinct non-escrow SBF fixture pair with a declared
-accounting property. The fixture contract below defines the property and controls.
-Building the fixture and verifying the shared lifecycle are separate steps.
+The synthetic share-ledger pair passes the local non-escrow acceptance checks
+against real SBF. Its [acceptance tests](../crates/tokenscope-cli/src/commands/share_ledger_acceptance.rs)
+use the CLI's bounded prefix generator and the shared engine, report, replay,
+minimization, and corpus APIs. Level 2 still requires onboarding documentation,
+the reproducibility checks, and integrated verification.
 
 ### Non-escrow fixture contract
 
@@ -65,8 +67,8 @@ can demonstrate a shorter scenario with the same finding. Verify the minimized c
 in a temporary corpus with the same target and property registration. Require
 the schema v1 report and replay to preserve the finding ID, observed deltas,
 and fixture ELF provenance. Compare repeated runs and serial/parallel campaign
-artifacts for the same seed and ordered inputs. The Level 2 gate stays open until
-the local fixture build and these checks have recorded results.
+artifacts for the same seed and ordered inputs. The local fixture build and
+lifecycle results are recorded in the [development ledger](development-status.md#checkpoint-31--l2-a-shared-lifecycle).
 
 ## Original advanced items
 

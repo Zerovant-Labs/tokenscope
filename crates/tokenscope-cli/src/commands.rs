@@ -1,5 +1,8 @@
 //! Command implementations.
 
+#[cfg(test)]
+mod share_ledger_acceptance;
+
 use std::{
     collections::BTreeSet,
     fs,

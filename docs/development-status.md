@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 31 — L2-A shared lifecycle
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `dc6bc0dee7ecc7fd40a2ab7db472b978642a0995` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `crates/tokenscope-core/tests/acceptance.rs`, the test-only module registration in `crates/tokenscope-cli/src/commands.rs`, `crates/tokenscope-cli/src/commands/share_ledger_acceptance.rs`, this checkpoint and the Level 2 status in `docs/roadmap.md`. Move the share-ledger checks to the CLI test module to exercise the existing private prefix generator. Reuse both built fixture ELFs. |
+| Acceptance criterion | Confirm seeded generation and exact serial/parallel equivalence, schema v1 report and replay evidence, genuinely shorter finding-preserving minimization, corpus reopen and replay, and continued property and setup-error behavior. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff, no workspace builds or tests. |
+| Status | L2-A `VERIFIED` locally. Level 2 still requires onboarding, reproducibility and final integration checks. |
+
+- Moved the isolated share-ledger tests into the CLI's test-only module so they exercise the exact existing prefix generator. Both registered fixtures used seed 29 and three scenarios each, with one, two and three calls. The faulty campaign recorded two passes and one `INV-SHARE-REPORT-001` finding. The corrected campaign recorded three passes. The isolated faulty plain control and invalid slot checks still pass.
+- The test checked each successful step's explicit verdict, both SBF-observed share deltas, and the loaded ELF hash against the fixture file. Repeated serial runs and two-worker parallel runs produced byte-identical campaign JSON. Serial and parallel report JSON also matched for both fixtures.
+- Reloaded schema v1 campaign, report and finding artifacts, preserving the finding ID, counter evidence, and ELF provenance. The replayed run matched the saved run. Minimization reduced three calls to the adjusted call. Reopening the persisted corpus and replaying it on a freshly registered engine preserved the expected violation.
+- `cargo test --locked --offline -p tokenscope-cli --lib commands::share_ledger_acceptance` passed both share-ledger tests. The first full CLI library run hit a missing local escrow ELF and a denied loopback bind. Built the single existing escrow fixture required by the mocked-RPC regression with the pinned SBF tools and reran `cargo test --locked --offline -p tokenscope-cli --lib -q` with loopback access. All 7 tests passed. `cargo clippy --locked --offline -p tokenscope-cli --lib --tests -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` passed.
+- Fresh review found no blockers. The two share-ledger ELFs were reused. Workspace verification, hosted CI, and aggregate token usage were outside the recorded evidence for this slice.
+- **Next slice.** L1-B report result projections for runs with no applicable invariant checks.
+
 ## Checkpoint 30 — L2-A isolated fixture build
 
 | Field | Value |
