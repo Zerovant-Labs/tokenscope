@@ -3,6 +3,25 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 30 — L2-A isolated fixture build
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `876ed9bf1494af0c6d3dc5b2819d3bd1a2cfa94a` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | L2-A fixture build and focused local execution. Lead owns the test-only `programs/demo-share-ledger/Cargo.toml`, `Cargo.lock` and `src/lib.rs`, the existing SBF build script if needed, `crates/tokenscope-core/tests/acceptance.rs`, and this checkpoint. |
+| Acceptance criterion | Build the faulty and corrected synthetic share-ledger ELFs with the pinned SBF toolchain. Verify issued and reported counter observations, an applicable verdict for each successful control, the expected faulty finding, and an invalid action setup error. |
+| Limits | 50K target tokens, 30 tool calls with 5 reserved for handoff, no workspace builds or tests. Report, replay, minimization, corpus, and determinism integration are a later slice. |
+| Status | `VERIFIED` for the isolated fixture build and property checks. Level 2 remains open pending shared lifecycle verification. |
+
+- Added a detached, test-only Pinocchio fixture with synthetic counters. The default build is corrected. The `faulty` feature adds one reported unit on the adjusted call. The existing SBF build script builds both variants with the fixture lockfile, and the release archive allowlist excludes both. [Pinocchio 0.11.2 account API](https://docs.rs/pinocchio/0.11.2/pinocchio/struct.AccountView.html)
+- The focused acceptance test failed before the ELFs existed with a `load-program` setup error. The two subsequent locked builds used `cargo-build-sbf` 4.5.0, platform tools v1.58, and `--no-rustup-override --skip-tools-install --tools-version v1.58 --sbf-out-dir <dir> -- --locked`. The faulty build additionally used `--features faulty`.
+- Both outputs were stripped 64-bit eBPF ELFs. Local SHA-256 was `94cb4d1d0367f8501b695f350792af05c09a14b87919a7eb34f5e97a3480f77c` for faulty and `13d01bbaf625c734e2a3b3e04d2934c3d4918b3ce15c5a063fe13cf752d8f75a` for corrected.
+- `cargo test --locked --offline -p tokenscope-core --test acceptance share_ledger_sbf_fixture_distinguishes_faulty_and_corrected_records -- --exact` passed. The adjusted faulty step issued 7 and reported 8, yielding `INV-SHARE-REPORT-001`. The corrected adjusted and faulty plain controls issued and reported 7 with explicit held verdicts. An invalid action slot returned `SetupError` with no trace or findings.
+- `cargo clippy --locked --offline -p tokenscope-core --test acceptance -- -D warnings` and `cargo clippy --locked --offline --manifest-path programs/demo-share-ledger/Cargo.toml --all-targets --all-features -- -D warnings` passed. Workspace and detached fixture format checks, `sh -n scripts/build-programs.sh`, and `git diff --check` passed. The new lockfile audit exited 0 with no findings using `cargo-audit` 0.23.0 and the RustSec DB revision from checkpoint 29. The hosted audit still lists the older locks explicitly.
+- Fresh review found no blockers. Only the two new SBF artifacts and the targeted host checks ran. Aggregate token usage was unavailable.
+- **Next slice.** Integrate the share-ledger pair with seeded generation, report and replay evidence, minimization and corpus, and serial/parallel determinism checks.
+
 ## Checkpoint 29 — L1-A and L2-A initial parallel batch
 
 | Field | Value |
