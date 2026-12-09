@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 37 — DOC documentation index and overview
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `383e5fc1fc24771c898615e94f9cbb955f0d3d77` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `README.md`, the new `docs/README.md` index, the hosted status correction in `docs/roadmap.md`, and this checkpoint. Keep canonical guide paths and preserve README section anchors through the overview restructure. |
+| Acceptance criterion | Verify an accurate project overview, local quickstart, current scope and historical evidence. Link the canonical documents by audience and task. Check relative links, retained anchors, and the quickstart commands against the existing CLI. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Documentation only. No workspace builds or tests, remote changes, or release publication. |
+| Status | `VERIFIED` for the documentation index, overview, and local quickstart. |
+
+- Added the [documentation index](README.md) with canonical guides, verification entry points, and historical interface captures. Shortened the root [overview](../README.md) from 385 to 107 lines. It covers the three execution modes, the six core and 13 extended invariants, the separate privilege check, and result applicability. Removed unsupported timing, safety-score, and general target-coverage claims from the overview.
+- Reconfirmed hosted `main` at `1f85c6a` using the GitHub repository API. The README records its verified 367 tests and 65 release checks, Linux artifact, and failed audit as historical evidence. The [roadmap](roadmap.md) points to the confirmed disclosure and candidate status. The hosted scanner landing page returned HTTP 200 to a GET request.
+- Verified 23 previous README anchors and 75 relative links across the overview, index, and roadmap. Legacy heading links use [GitHub custom anchors](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#custom-anchors). Existing canonical paths and media files were preserved. Fresh review identified a source-install link mismatch. The corrected links point to the verified candidate instructions.
+- Ran the README shell block from the root with the verified source-installed CLI and four staged SBF programs from checkpoint 34. `tokenscope doctor` returned `environment OK`. `tokenscope run --target demo-escrow-corrected --count 0 --out <temp-dir>` exited 0 with 14 executed, 12 pass outcomes, two execution failures, and zero invariant violations or setup errors. CLI help and `git diff --check` passed.
+- Workspace checks and publication were outside this documentation slice. Aggregate token usage was unavailable.
+- **Next slice.** DOC toolchain and architecture guide synchronization, including the supported build and runtime boundaries.
+
 ## Checkpoint 36 — L2-B optional SBF instruction locations
 
 | Field | Value |

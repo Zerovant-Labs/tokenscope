@@ -15,10 +15,11 @@ and corpus regressions. See the [artifact formats](../FORMAT.md),
 
 Release acceptance requires a successful hosted CI run on the candidate commit,
 a checksummed archive that passes `doctor` after extraction, and an active private
-disclosure channel with a named maintainer responsible for it. The archive and
-source installation passed locally. The most recent observed hosted CI failed in
-its audit job on an older commit. The audit log was inaccessible. The
-[security policy](../SECURITY.md) records the owner-controlled reporting gate.
+disclosure channel with a named maintainer responsible for it. The source and
+archive installations passed locally. The hosted baseline retained a Linux
+package and failed its dependency audit. Private vulnerability reporting is
+disabled. See the [release handoff](release-candidate.md) for the evidence and
+pending gates.
 
 ## Level 2 — Reusable framework
 
