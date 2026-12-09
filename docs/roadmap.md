@@ -28,12 +28,45 @@ invariant applicability, deterministic shrinking, corpus compatibility, replay
 evidence, and serial/parallel equivalence. The [architecture](architecture.md)
 and [invariant catalog](invariants.md) describe the shared adapters and checks.
 
-The remaining gate is a distinct non-escrow vulnerable/control pair with a
-declared economic or security property. Both versions should complete seeded
-generation, real execution, property checks, reporting and deterministic replay
-through the existing engine. The vulnerable version must produce the expected
-finding, and the control must satisfy the same applicable property. TokenScope
-requires the property to be declared for the target.
+The remaining gate is a distinct non-escrow SBF fixture pair with a declared
+accounting property. The fixture contract below defines the property and controls.
+Building the fixture and verifying the shared lifecycle are separate steps.
+
+### Non-escrow fixture contract
+
+Use a test-only share ledger with two target-owned accounts that hold synthetic
+`u64` counters. The `issued_shares` counter records units issued by the fixture.
+The `reported_shares` counter records its reported aggregate. Both start at zero.
+The fixture only modifies these counters. Each target spec exposes a plain and an
+adjusted recording call with the same account layout and a small positive fixture
+input. Use the existing `program_owned` setup and `u64_fields` watchers to read
+both counters as `shares` flows from executed SBF account bytes.
+
+Declare `INV-SHARE-REPORT-001` once for both registered targets through the engine
+invariant registry. For a successful recording call with both observed flows,
+the change in `reported_shares` must equal the change in `issued_shares`.
+Require an explicit verdict for this rule on every expected recording step.
+Check the issued delta against the scenario input so equal but unchanged counters
+cannot satisfy the fixture test. The standalone batch `checks` field serves the
+batch executor. The acceptance campaign registers the Rust invariant in the test
+engine and retains that registration for replay and corpus checks, following the
+[transfer-hook acceptance example](../crates/tokenscope-core/tests/acceptance.rs).
+
+| Case | Expected execution and property result |
+| --- | --- |
+| Faulty fixture, adjusted call | Successful SBF step issues the input amount and reports one extra unit. The applicable rule produces `INV-SHARE-REPORT-001`. |
+| Corrected fixture, same adjusted call | Successful SBF step reports exactly the issued amount. The applicable rule is held. |
+| Faulty fixture, plain call | Successful SBF step reports exactly the issued amount. The same applicable rule is held. |
+| Invalid action slot | `SetupError` with no invariant findings. |
+
+Use a fixed seed and the existing bounded prefix exploration of registered
+scenarios. Include a removable plain call before the adjusted call so minimization
+can demonstrate a shorter scenario with the same finding. Verify the minimized case
+in a temporary corpus with the same target and property registration. Require
+the schema v1 report and replay to preserve the finding ID, observed deltas,
+and fixture ELF provenance. Compare repeated runs and serial/parallel campaign
+artifacts for the same seed and ordered inputs. The Level 2 gate stays open until
+the local fixture build and these checks have recorded results.
 
 ## Original advanced items
 

@@ -1,7 +1,7 @@
 # Dependency, `unsafe` and resource-limit review
 
-Performed on the commit that adds this file, with the tools named below. Findings that are
-accepted risks are listed explicitly; nothing is waved through silently.
+The inventory, license and source checks below describe the original review. The audit
+section records the December 2026 dependency review and outstanding decisions.
 
 ## Inventory
 
@@ -32,25 +32,68 @@ not a dependency) is not part of this inventory.
   unsafe code; the program source itself contains no `unsafe` block.
 * Third-party crates (Agave, Mollusk, ratatui, ...) contain `unsafe`; it was not audited here.
 
-## Vulnerability scan (`cargo audit` 0.22.2, advisory DB of 1,395 advisories fetched 2026-10-30)
+## Dependency audit
+
+The [hosted baseline audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970/job/147605329641)
+failed on four host lockfile vulnerabilities and reported five warnings. That run stopped
+at the host audit. The workflow also lists the three lightweight SBF program lockfiles.
+The detached fuzz and Anchor demo lockfiles fall outside that job's audit commands.
+
+| Dependency | Lockfile ownership and disposition |
+|---|---|
+| `serde_json` 1.0.157 | Updated from 1.0.154 in the host, detached fuzz and detached Anchor demo locks. The host workspace declares it directly. Fuzz inherits it through the model, adapter and report, and the Anchor demo resolves it through `anchor-lang-idl` and Solana dependencies. The three lightweight program locks do not contain it. |
+| `curve25519-dalek` 4.1.3 | Transitive in the host, fuzz and Anchor demo locks. The host and fuzz locks resolve it through `solana-address` 2.9.0 and `solana-curve25519` 4.0.1. Both require `^4.1.3`. The Anchor demo also has Dalek consumers through Ed25519 and confidential transfer dependencies. The three lightweight program locks do not contain it. |
+
+RustSec lists three JSON fixes. The stack overflow and raw JSON validation findings require
+`serde_json >=1.0.157`. The malformed error for boolean map keys requires `>=1.0.156`.
+[RUSTSEC-2026-0650](https://rustsec.org/advisories/RUSTSEC-2026-0650.html),
+[RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html),
+[RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html)
+
+**Open audit finding — `curve25519-dalek`.** RustSec's patched range begins at `5.1.0`,
+outside the pinned Solana requirements. For `4.1.3`, the affected backend requires a nightly
+compiler and an x86-64 CPU with AVX-512 IFMA and VL. The supported Rust `1.99.0` stable host
+build and the stable CI fuzz smoke use the compiler workaround. The documented optional
+nightly fuzz workflow on a capable x86-64 host does not inherit that protection. Use stable
+or the upstream serial-backend workaround when assessing that configuration. The pinned
+graph still reports the advisory. Agave 4.5 carried an audit exception upstream. TokenScope
+keeps the finding visible pending a maintainer decision on release applicability or a
+compatible Solana/Mollusk upgrade that resolves the affected Dalek requirement.
+[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html),
+[Agave 4.5 backport](https://github.com/anza-xyz/agave/pull/17161)
+
+**Existing exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
+`k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The existing exception in
+[`.cargo/audit.toml`](../.cargo/audit.toml) covers timing variability in secret-dependent
+arithmetic. TokenScope's host and bundled escrow and hook fixtures do not perform
+secret-dependent secp256k1 operations. The pinned `k256` 0.13 line requires
+`crypto-bigint` 0.5. The fix begins at `0.7.6` and upstream recommends `>=0.7.9`
+because `0.7.6` through `0.7.8` were yanked. Reassess the exception when the runtime graph
+changes. [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html)
+
+The hosted baseline's unmaintained warnings were `bincode` 1.3.3, `derivative` 2.2.0,
+`libsecp256k1` 0.7.2 and `paste` 1.0.15. They are transitive in the pinned Agave/Mollusk
+graph. The fifth warning was `rustix` 1.1.5, an unsoundness advisory for extended-attribute
+buffer handling with a fix in `1.1.6`. These warnings remain visible under the audit
+tool's default policy.
+[Bincode advisory](https://rustsec.org/advisories/RUSTSEC-2025-0141.html),
+[Derivative advisory](https://rustsec.org/advisories/RUSTSEC-2024-0388.html),
+[libsecp256k1 advisory](https://rustsec.org/advisories/RUSTSEC-2025-0161.html),
+[Paste advisory](https://rustsec.org/advisories/RUSTSEC-2024-0436.html),
+[Rustix advisory](https://rustsec.org/advisories/RUSTSEC-2026-0486.html)
+
+### Local audit after the JSON update
+
+`cargo-audit` 0.23.0 checked all six locks with the existing project policy and
+[RustSec database revision `35cac1c`](https://github.com/RustSec/advisory-db/commit/35cac1c5054654c38bccc4e77818412dd03f1f3d).
+None reported the three `serde_json` advisories.
 
 | Lockfile | Result |
-|---|---|
-| `Cargo.lock` | 1 vulnerability (accepted, below) + 4 "unmaintained" warnings |
-| `programs/demo-escrow/Cargo.lock`, `programs/demo-hook/Cargo.lock` | clean |
-| `fuzz/Cargo.lock` | 3 "unmaintained" warnings, no vulnerabilities |
-
-**RUSTSEC-2026-0387, `crypto-bigint` 0.5.5 (timing variability in constant-time operations).**
-Dependency path: `k256` -> `solana-secp256k1-recover` -> `solana-syscalls` -> `mollusk-svm` ->
-`tokenscope-executor`. It matters for secret-dependent arithmetic (key operations). TokenScope
-holds no keys or secrets, never invokes secp256k1 recovery, and the escrow and hook programs do
-not use it. A fix requires `crypto-bigint >= 0.7.6`, which `k256 0.13` (pinned by Agave) does not
-allow, so this cannot be resolved here. Accepted and recorded in `.cargo/audit.toml`; re-check on
-each Mollusk/Agave update.
-
-Unmaintained warnings (all transitive via Agave/Mollusk, none a known vulnerability): `bincode`
-1.3.3 (RUSTSEC-2025-0141), `derivative` 2.2.0 (RUSTSEC-2024-0388), `libsecp256k1` 0.7.2
-(RUSTSEC-2025-0161), `paste` 1.0.15 (RUSTSEC-2024-0436).
+| --- | --- |
+| `Cargo.lock` | Exit 1. Dalek advisory and the five warnings listed above. |
+| `fuzz/Cargo.lock` | Exit 1. Dalek advisory and four unmaintained dependency warnings (`bincode`, `derivative`, `libsecp256k1`, `paste`). |
+| `demo/escrow-anchor/Cargo.lock` | Exit 1. Dalek advisory and the same four unmaintained dependency warnings plus [`ansi_term` 0.12.1](https://rustsec.org/advisories/RUSTSEC-2021-0139.html). |
+| `programs/demo-{escrow,forwarder,hook}/Cargo.lock` | Exit 0 for each program. Zero vulnerabilities and warnings reported. |
 
 ## Resource limits and malformed input
 

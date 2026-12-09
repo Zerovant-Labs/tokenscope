@@ -3,6 +3,25 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 29 — L1-A and L2-A initial parallel batch
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `1f85c6a7f08eaeb3d7512eab26dff85e41ed2ab7` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active slices | L1-A dependency audit and compatible JSON update, L2-A fixture property and control definition |
+| L1-A ownership and scope | Dependency worker owns `docs/dependency-review.md`. Confirm advisory status and dependency ownership from pinned graphs, document the compatible JSON update and any cryptographic blocker. Lead owns manifests and lockfiles, and runs focused locked verification and the audit. |
+| L2-A ownership and scope | Fixture worker owns `docs/roadmap.md`. Define the local non-escrow acceptance property, failing test case and controls using the existing generic SBF evidence. Record the test matrix for the later fixture build and integration slices. |
+| Batch limits | 100K target tokens, 45 tool calls with 5 reserved for handoff, 20 source files inspected, two first-level workers, no workspace builds or tests. |
+| Status | L1-A `PARTIAL` with JSON update verified and Dalek disposition open. L2-A fixture contract `VERIFIED` by source review, with SBF build and lifecycle still open. |
+
+- **L1-A.** `cargo update -p serde_json --precise 1.0.157` updated `Cargo.lock`. The same command with `--manifest-path fuzz/Cargo.toml` and `--manifest-path demo/escrow-anchor/Cargo.toml` updated the corresponding detached locks. Diff review confirmed only the JSON version and checksum changed in each lock.
+- `cargo test --locked -p tokenscope-model -p tokenscope-report` passed 49 tests (35 model unit, 6 malformed-input, 8 report). `cargo tree --locked --offline --manifest-path fuzz/Cargo.toml -i serde_json --depth 1` and `cargo tree --locked --manifest-path demo/escrow-anchor/Cargo.toml -i serde_json --depth 1` resolved 1.0.157 in both detached graphs. `cargo fmt --all -- --check` passed.
+- `cargo-audit` 0.23.0 ran `audit --db <local-db> --no-fetch --json --file <lockfile>` for all six locks at RustSec DB revision `35cac1c5054654c38bccc4e77818412dd03f1f3d`. The three JSON advisories were absent. The three lightweight SBF locks exited 0. The host, fuzz and Anchor demo locks exited 1 on Dalek `RUSTSEC-2026-0620`. The compatible upgrade is blocked by the pinned Solana graph. The maintainer's applicability decision and retained warnings are documented in [dependency review](dependency-review.md).
+- **L2-A.** [The roadmap](roadmap.md#non-escrow-fixture-contract) defines a synthetic share-reporting invariant and its faulty, corrected, plain and setup-error cases. Reviewed compatibility with the existing generic SBF setup and watchers, invariant registration and engine lifecycle. Checked all nine roadmap relative links and all five level headings. `git diff --check` passed. Runtime evidence remains pending the fixture build and lifecycle slices.
+- No workspace build or hosted run was performed for this batch. Agent instruction files were excluded from the batch commit. Aggregate token usage was unavailable.
+- **Next slice.** L2-A isolated fixture build and focused real-SBF checks for the declared property and controls.
+
 ## Checkpoint 1 — R00 (recovery inventory only)
 
 | Field | Value |
