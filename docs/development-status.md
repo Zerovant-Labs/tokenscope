@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 38 — DOC toolchain and architecture guides
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `2555d0af6ab0d138a8f24dd094753bab72e81005` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `docs/toolchain.md`, `docs/architecture.md`, and this checkpoint. Reuse the pinned tooling, built fixtures and previously verified archive. |
+| Acceptance criterion | Document the supported prerequisites, source and archive checks, crate boundaries, execution modes and runtime limits. Preserve guide paths and anchors. Verify the runnable commands and relative links. |
+| Limits | 50K target tokens, 30 tool calls with 5 reserved for handoff. Documentation only. No workspace builds or tests, live RPC, remote changes, or publication. |
+| Status | `VERIFIED` for the guide synchronization and macOS arm64 install and distribution check. |
+
+- [Toolchain guide](toolchain.md) separates the pinned Rust and SBF prerequisites, fixture build, source install, and archive verification. It uses the upstream platform-tools asset list and the digest pinned by the Linux CI workflow. The documented package retains the four shipped SBF fixtures and treats the two share-ledger flavors as repository tests.
+- [Architecture guide](architecture.md) now covers all 12 host crates, campaign, generic batch/session and AutoScan entry points, registry applicability, fixture and observation boundaries, and the pinned runtime's trust limits. Preserved all nine original guide anchors and verified 28 relative links.
+- Ran the guide's `cargo install --path crates/tokenscope-cli --locked --root <temp-prefix> --target-dir target` with `CARGO_NET_OFFLINE=true` and the existing fixture directory from checkpoint 34. The optimized installation and `doctor` passed. Cargo again reported yanked `serde`, `serde_core`, and `serde_derive` 1.0.229.
+- Ran the documented `python3 scripts/package-release.py` invocation, extracted the macOS arm64 archive after sidecar verification, checked all six content hashes, and ran `doctor` again successfully. `sh -n` passed for the guide blocks and `scripts/build-programs.sh`, and `git diff --check` passed. The fixture outputs were reused. The Linux branch retains the checksum procedure used by the earlier hosted job.
+- Workspace tests, downloads of pinned tools, and hosted candidate CI were outside this slice. Aggregate token usage was unavailable.
+- **Next slice.** DOC reconcile benchmark evidence and the Unreleased changelog with delivered behavior and test scope.
+
 ## Checkpoint 37 — DOC documentation index and overview
 
 | Field | Value |
