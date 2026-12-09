@@ -82,8 +82,8 @@ changes. [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.ht
 The hosted baseline's unmaintained warnings were `bincode` 1.3.3, `derivative` 2.2.0,
 `libsecp256k1` 0.7.2 and `paste` 1.0.15. They are transitive in the pinned Agave/Mollusk
 graph. The fifth warning was `rustix` 1.1.5, an unsoundness advisory for extended-attribute
-buffer handling with a fix in `1.1.6`. These warnings remain visible under the audit
-tool's default policy.
+buffer handling with a fix in `1.1.6`. The hosted follow-up below records the
+current dispositions.
 [Bincode advisory](https://rustsec.org/advisories/RUSTSEC-2025-0141.html),
 [Derivative advisory](https://rustsec.org/advisories/RUSTSEC-2024-0388.html),
 [libsecp256k1 advisory](https://rustsec.org/advisories/RUSTSEC-2025-0161.html),
@@ -108,6 +108,22 @@ with no findings. Cargo reported yanked versions of `serde`, `serde_core`, and
 `serde_derive` at `1.0.229` during the verified source install. These install
 warnings are recorded alongside the audit dispositions in the release handoff.
 [Share-ledger audit evidence](development-status.md#checkpoint-30--l2-a-isolated-fixture-build) · [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
+
+### Hosted audit follow-up
+
+At `94581cd`, the hosted and local host audits each reported the Dalek
+vulnerability and eight warnings. The compatible lockfile updates address the
+`rustix` warning and replace the yanked dependencies. [Hosted audit job](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48292450017/job/148263159382)
+
+| Scope | Patch updates | Result after update |
+| --- | --- | --- |
+| Host | `rustix` 1.1.5 → 1.1.6, Serde family 1.0.229 → 1.0.230 | Exit 1 on Dalek, with four unmaintained warnings |
+| Detached fuzz | Serde family 1.0.229 → 1.0.230 | Exit 1 on Dalek, with four unmaintained warnings |
+| Detached Anchor demo | Serde family 1.0.229 → 1.0.230, `pin-project-lite` 0.2.18 → 0.2.19, `sha2` 0.11.2 → 0.11.3 | Exit 1 on Dalek, with five unmaintained warnings |
+
+The Serde family is `serde`, `serde_core`, and `serde_derive`. The audit uses
+the existing policy. The pinned Dalek constraints and disposition above still
+apply. [Follow-up verification](development-status.md#checkpoint-44--l1-a-hosted-audit-follow-up)
 
 ## Resource limits and malformed input
 

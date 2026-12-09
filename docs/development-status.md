@@ -5,15 +5,33 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Level 1.** The final local candidate passed workspace and release checks
-  and the macOS arm64 install and archive verification. Hosted candidate CI,
-  the open Dalek advisory disposition, and a confirmed private disclosure
-  channel remain release gates.
+- **Level 1.** Candidate `a6a52e0` passed local workspace, release, and macOS
+  arm64 distribution checks. The hosted follow-up matched the Dalek failure
+  and removed four host audit warnings with compatible lockfile updates. The
+  updated locks need a refreshed release candidate. Dalek disposition and a
+  confirmed private disclosure channel remain release gates.
   [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
 - **Level 2.** The final local candidate passed the synthetic share-ledger
   lifecycle, escrow controls, and the optional instruction-location regression.
   The generic onboarding guide covers the verified workflows. Hosted verification
   remains pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+
+## Checkpoint 44 — L1-A hosted audit follow-up
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `94581cd4cf53adbbe01d384b439bd82e298eb39c` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead reruns the host audit and checks compatible updates in the host and detached locks. Lead owns affected lockfiles, the dependency review, and this checkpoint. |
+| Acceptance criterion | Compare the hosted and local findings. Verify any compatible lockfile updates with focused checks and report any remaining advisory and warning dispositions. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Preserve the pinned runtime and audit policy. No push or publication. |
+| Status | `PARTIAL` — compatible patch updates verified locally. Dalek remains the blocking advisory. |
+
+- Confirmed the [hosted audit failure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48292450017/job/148263159382) at `94581cd`. Ran `cargo audit` with the current index and RustSec database revision [`94bf588`](https://github.com/RustSec/advisory-db/commit/94bf588e60c2b4779286058de56a44d65725d6ec). The initial local result matched the hosted job with exit 1, one vulnerability, and eight warnings.
+- Updated `rustix` to 1.1.6 in the host lock and the three Serde crates to 1.0.230 in the host, fuzz, and Anchor locks. The refreshed registry audit surfaced additional yanked `pin-project-lite` and `sha2` versions in the Anchor lock. Updated them to 0.2.19 and 0.11.3 respectively. Kept the existing dependency selections for other packages, including the Windows edges. [Dependency dispositions](dependency-review.md#hosted-audit-follow-up)
+- `cargo test --locked -p tokenscope-model -p tokenscope-report -p tokenscope-tui --lib` passed 43 model and report tests and built the TUI library. Locked `cargo tree` verified the updated detached graphs. The three updated locks still exit 1 on Dalek. The host and fuzz warn on four unmaintained packages, and the Anchor demo also warns on `ansi_term`. The host `rustix` warning and the updated locks' yanked-version warnings are gone.
+- The pinned host and fuzz Solana dependencies require Dalek `^4.1.3`. Detached Anchor dependencies also require 4.x. RustSec's patched range starts at 5.1.0. The audit policy is unchanged. [RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html)
+- **Next slice.** Record the maintainer's Dalek disposition and verify the resulting release candidate.
 
 ## Checkpoint 43 — GATE final integration verification
 
