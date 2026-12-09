@@ -12,6 +12,8 @@ use tokenscope_scenarios::{builtin_suite, generate};
 
 const VULN: &str = "demo-escrow-vulnerable";
 const FIXED: &str = "demo-escrow-corrected";
+const SHARE_LEDGER_SPEC: &str =
+    include_str!("../../../examples/generic-sbf/share-ledger-corrected.json");
 
 struct Out {
     code: i32,
@@ -1203,25 +1205,8 @@ fn sbf_run_evaluates_spec_checks_with_exit_codes_and_sarif() {
 fn sbf_run_reports_configured_checks_and_preserves_note_exit() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("local-share-checks.json");
-    let counters = ["issued", "reported"];
-    let accounts = counters.map(|label| serde_json::json!({
-        "label": label, "role": "protocol", "kind": "program_owned", "owner_label": "target", "space": 8,
-        "u64_fields": [{"name": label, "offset": 0, "kind": "shares"}]
-    }));
-    let metas = counters.map(|label| serde_json::json!({ "label": label, "is_writable": true }));
-    let mut spec = serde_json::json!({
-        "config": {
-            "target_id": "local-share-summary",
-            "elf_path": tokenscope_adapter::default_program_dir().join("demo_share_ledger_corrected.so"),
-            "accounts": accounts,
-        },
-        "calls": [{"fn_name": "record", "data_hex": "0007", "accounts": metas}],
-        "checks": [{
-            "id": "LOCAL-SHARE-NOTE", "title": "Fixture counter comparison", "severity": "note",
-            "step": "unused", "left": {"account": "issued", "kind": "shares", "measure": "delta"},
-            "right": {"account": "issued", "kind": "shares", "measure": "before"}
-        }]
-    });
+    let mut spec: serde_json::Value = serde_json::from_str(SHARE_LEDGER_SPEC).unwrap();
+    spec["checks"][0]["step"] = "unused".into();
     let run = |spec: &serde_json::Value| {
         fs::write(&path, spec.to_string()).unwrap();
         tokenscope_at_root(&["sbf-run", "--spec", s(&path), "--format", "text"])
@@ -1243,10 +1228,148 @@ fn sbf_run_reports_configured_checks_and_preserves_note_exit() {
             .contains("per-check applicability is unavailable")
     );
 
-    spec["checks"][0]["step"] = "record".into();
+    spec["checks"][0]["step"] = "record_adjusted".into();
+    spec["checks"][0]["severity"] = "note".into();
+    spec["checks"][0]["left"]["measure"] = "after".into();
     let note = run(&spec);
     assert_eq!(note.code, 1, "{}{}", note.stdout, note.stderr);
-    assert!(note.stdout.contains("LOCAL-SHARE-NOTE [note]"));
+    assert!(note.stdout.contains("SHARE-REPORT-001 [note]"));
+}
+
+#[test]
+fn generic_share_ledger_replays_with_relocated_spec_and_corpus() {
+    let dir = tempfile::tempdir().unwrap();
+    let spec = dir.path().join("share-ledger.json");
+    let doc: serde_json::Value = serde_json::from_str(SHARE_LEDGER_SPEC).unwrap();
+    let scenario = Scenario::from_json(&doc["scenario"].to_string()).unwrap();
+    let scenario_path = dir.path().join("scenario.json");
+    fs::write(&spec, SHARE_LEDGER_SPEC).unwrap();
+    fs::write(&scenario_path, scenario.to_json()).unwrap();
+
+    let batch = tokenscope_at_root(&["sbf-run", "--spec", s(&spec)]);
+    assert_eq!(batch.code, 0, "{}{}", batch.stdout, batch.stderr);
+    let batch: tokenscope_adapter::GenericBatchOutput =
+        serde_json::from_str(&batch.stdout).unwrap();
+    assert_eq!(batch.target_id, scenario.target);
+    assert!(batch.findings.is_empty());
+    assert_eq!(batch.steps.len(), 2);
+    for step in &batch.steps {
+        assert_eq!(step.status, "ok");
+        for label in ["issued_shares", "reported_shares"] {
+            let flow = step
+                .value_flows
+                .iter()
+                .find(|flow| flow.account == label && flow.kind == "shares")
+                .unwrap();
+            assert_eq!(flow.delta, 7);
+        }
+    }
+
+    let corpus = dir.path().join("corpus");
+    let out = dir.path().join("runs");
+    let run = tokenscope_at_root(&[
+        "run",
+        "--target",
+        &scenario.target,
+        "--spec",
+        s(&spec),
+        "--strategy",
+        "guided",
+        "--seed",
+        "29",
+        "--count",
+        "1",
+        "--corpus",
+        s(&corpus),
+        "--out",
+        s(&out),
+    ]);
+    assert_eq!(run.code, 0, "{}{}", run.stdout, run.stderr);
+    let artifacts = only_dir(&out);
+    let campaign_path = artifacts.join("campaign.json");
+    let campaign = Campaign::from_json(&fs::read_to_string(&campaign_path).unwrap()).unwrap();
+    assert_eq!(campaign.schema_version, 1);
+    assert_eq!(campaign.runs.len(), 2);
+    assert_eq!(campaign.runs[0].scenario, scenario);
+    assert_eq!(campaign.runs[1].scenario.actions, scenario.actions[..1]);
+
+    let report =
+        tokenscope_at_root(&["report", &campaign.id, "--format", "json", "--out", s(&out)]);
+    assert_eq!(report.code, 0, "{}{}", report.stdout, report.stderr);
+    assert_eq!(
+        report.stdout,
+        fs::read_to_string(artifacts.join("report.json")).unwrap()
+    );
+    let report = Report::from_json(&report.stdout).unwrap();
+    assert_eq!(report.schema_version, 1);
+    assert_eq!(report.runs.len(), 2);
+    for run in &report.runs {
+        assert_eq!(run.outcome, OutcomeClass::Pass);
+        assert_eq!(run.has_applicable_verdicts, Some(false));
+        assert!(run.provenance.is_some());
+    }
+
+    let added = tokenscope_at_root(&[
+        "corpus",
+        "add",
+        s(&scenario_path),
+        "--description",
+        "synthetic share-ledger control",
+        "--corpus",
+        s(&corpus),
+        "--spec",
+        s(&spec),
+    ]);
+    assert_eq!(added.code, 0, "{}{}", added.stdout, added.stderr);
+    let case_id = CorpusCase::id_for(&scenario);
+    let stored = Corpus::open(&corpus).get(&case_id).unwrap();
+    assert_eq!(
+        stored.target_spec.as_deref(),
+        spec.canonicalize().unwrap().to_str()
+    );
+    assert_eq!(stored.expect.outcome, OutcomeClass::Pass);
+
+    let relocated = dir.path().join("relocated");
+    fs::create_dir(&relocated).unwrap();
+    let relocated_spec = relocated.join("share-ledger.json");
+    fs::rename(&spec, &relocated_spec).unwrap();
+
+    let missing =
+        tokenscope_at_root(&["replay", s(&scenario_path), "--against", s(&campaign_path)]);
+    assert_eq!(missing.code, 3, "{}{}", missing.stdout, missing.stderr);
+    let replay = tokenscope_at_root(&[
+        "replay",
+        s(&scenario_path),
+        "--against",
+        s(&campaign_path),
+        "--spec",
+        s(&relocated_spec),
+    ]);
+    assert_eq!(replay.code, 0, "{}{}", replay.stdout, replay.stderr);
+    assert!(replay.stdout.contains("replay evidence matches"));
+
+    let unavailable = tokenscope_at_root(&["corpus", "replay", &case_id, "--corpus", s(&corpus)]);
+    assert_eq!(
+        unavailable.code, 2,
+        "{}{}",
+        unavailable.stdout, unavailable.stderr
+    );
+    let overridden = tokenscope_at_root(&[
+        "corpus",
+        "replay",
+        &case_id,
+        "--corpus",
+        s(&corpus),
+        "--spec",
+        s(&relocated_spec),
+    ]);
+    assert_eq!(
+        overridden.code, 0,
+        "{}{}",
+        overridden.stdout, overridden.stderr
+    );
+    assert!(overridden.stdout.contains("1 case(s), 0 mismatch(es)"));
+    assert_eq!(Corpus::open(&corpus).get(&case_id).unwrap(), stored);
 }
 
 #[test]

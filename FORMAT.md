@@ -111,6 +111,9 @@ With `--strategy guided`, `--seed` selects the order of action prefixes and
 take priority and must use the same provisioning and already declared generic
 actions. Prefixes retain action order and never add new calls.
 
+The [generic target guide](docs/guides/generic-targets.md) walks through a local
+spec, a declared batch check, saved-campaign replay, and corpus spec relocation.
+
 ## Run configuration (`tokenscope run --config`)
 
 ```json

@@ -3,6 +3,24 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 35 — L2-B local onboarding and replay portability
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `986ec2f1f2d688e521e059e0271b3dd66b6c9e02` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `examples/generic-sbf/share-ledger-corrected.json`, `crates/tokenscope-cli/tests/cli.rs`, `docs/guides/generic-targets.md`, the related format link, and this checkpoint. Reuse the built test-only corrected share-ledger ELF and existing CLI entry points. |
+| Acceptance criterion | Verify an explicit declarative check and report evidence on a local target, schema v1 campaign and report loading, saved-campaign replay with the matching spec, and corpus replay after spec relocation with an explicit override. Document the tested commands and the distinction between batch checks and registered campaign invariants. |
+| Limits | 50K target tokens, 30 tool calls with 5 reserved for handoff, no workspace builds or tests, hosted changes, or live RPC. The optional SBF coverage check uses a separate slice. |
+| Status | `VERIFIED` for local onboarding, artifact compatibility, and replay portability. Optional SBF coverage verification remains open. |
+
+- Added the [corrected share-ledger spec](../examples/generic-sbf/share-ledger-corrected.json) and [onboarding guide](guides/generic-targets.md). The declared `SHARE-REPORT-001` batch property compared the issued and reported deltas on the adjusted call. The two successful SBF steps both issued and reported 7 shares. A modified local assertion produced an informational note and preserved the existing standalone batch exit 1.
+- A seeded campaign ran the baseline and one prefix using the CLI registry. Both reports recorded `has_applicable_verdicts: false`. Schema v1 campaign and report reloaded successfully, and regenerating the report matched the saved bytes. The programmatic acceptance registry continues to supply the custom share invariant for its separate lifecycle test.
+- `replay --against` returned setup exit 3 without a registered spec and matched the saved provenance, outcome, and invariant IDs with an explicit relocated spec. Corpus replay returned usage exit 2 for the missing stored spec. With the relocated override it succeeded with zero mismatches and preserved the persisted case and its ID.
+- `cargo test --locked --offline -p tokenscope-cli --test cli <name> -- --exact` passed individually for `generic_share_ledger_replays_with_relocated_spec_and_corpus` and `sbf_run_reports_configured_checks_and_preserves_note_exit`. `cargo clippy --locked --offline -p tokenscope-cli --test cli -- -D warnings`, `cargo fmt --all -- --check`, and `git diff --check` passed. Ran all three guide command blocks from the workspace root and verified all four relative guide links.
+- Reused the existing corrected ELF, CLI registry, report and corpus behavior. Workspace tests and hosted checks were outside this slice. Aggregate token usage was unavailable.
+- **Next slice.** L2-B targeted optional SBF instruction-location regression and hosted workflow wiring.
+
 ## Checkpoint 34 — L1-C disclosure and release prerequisites
 
 | Field | Value |
