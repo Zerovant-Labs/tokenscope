@@ -3,6 +3,23 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 39 — DOC benchmark evidence and Unreleased notes
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `9c5f741b564d1443a4f297a4cad2a4089471d1c5` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns `docs/benchmarks.md`, the Unreleased section of `CHANGELOG.md`, and this checkpoint. Reuse the historical single-worker and T12 measurements and the checked-in implementation record. |
+| Acceptance criterion | Separate the experiments with exact profiles, hardware, samples, throughput and RSS where recorded. Keep historical release entries and document delivered behavior and verification limits under Unreleased. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. Documentation only. No new benchmark runs, workspace builds or tests, remote changes, or publication. |
+| Status | `VERIFIED` for the benchmark and Unreleased documentation reconciliation. |
+
+- [Benchmarks](benchmarks.md) now separates the historical Linux VM harness runs from the T12 macOS arm64 CLI comparison. The T12 section records the dev profile, one excluded trial and three timed samples per worker count, per-child timing and RSS methodology, and local workload limits. It links the logging correction, CI workflow, and release handoff.
+- Preserved all 42 measurement data rows and 18 historical benchmark anchors. Rechecked the T12 medians and throughput against the recorded samples. `sh -n` passed for both benchmark command blocks, and every used campaign flag matched `tokenscope run --help`. No benchmark was rerun for this documentation slice.
+- Updated the [Unreleased changelog](../CHANGELOG.md#unreleased) with registered generic campaigns, observed and applicable evidence, opt-in workers and PCs, local fixture scope, and the dependency update. The `0.1.0` history and upstream example attribution were preserved. Verified 15 relative links and `git diff --check`. Fresh review found no blockers.
+- Aggregate token usage was unavailable.
+- **Next slice.** DOC reconcile canonical repository metadata and current security references.
+
 ## Checkpoint 38 — DOC toolchain and architecture guides
 
 | Field | Value |

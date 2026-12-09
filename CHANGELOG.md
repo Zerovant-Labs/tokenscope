@@ -8,21 +8,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-* **Any SBF program through JSON specs (`sbf-run`, `sbf-session`):**
-  * Added `GenericSbfAdapter` and `GenericSbfSession`: load a compiled `.so` into the Mollusk SVM with Token-2022 mints, system, program-owned, PDA and token accounts, and raw instruction bytes described in a JSON spec; report value flows, watched field deltas and authority changes per step.
-  * Added declarative `checks` (compare two observed quantities of a step, or require that a step does not revert), `CheckFinding`, and SARIF 2.1.0 output pointing at the source line a check declares. `sbf-run` exits with 1 on findings; `--format text|json`, `--sarif FILE`.
-  * Loaded the SPL Associated Token Account program and added `"associated": true` token accounts, so Anchor programs with `associated_token::` constraints run unmodified. Accounts created or closed inside a call are diffed against an empty account.
-  * Added `examples/generic-sbf/` (demo escrow as a spec with `INV-ACCT-001`), 4 adapter tests, 1 CLI test, and 10 `release-check.sh` checks.
-* **Live demo on a third-party program:**
-  * Added `demo/escrow-anchor` (Solana Foundation Anchor escrow example, unmodified, MIT), its specs, `scripts/run-live-demo.sh`, and the `Live demo` workflow. TokenScope reports a maker underpayment with a fee on the wanted token (980 of 1000) and `take_offer` / `refund_offer` reverting with Token-2022 error 35 with a fee on the offered token. Control runs with plain mints (`demo/control`) pass every check.
-* **Extended invariants (`--extended`, 13 total):**
-  * Added 3 DeFi/math invariants (`INV-ZERO-001` dust/zero truncation, `INV-DILUT-001` asset-to-liability dilution, `INV-SYMM-001` asymmetric vault drains) and 4 Token-2022 policy invariants (`INV-PAUSE-001`, `INV-FREEZE-001`, `INV-CPI-001`, `INV-HOOK-001`).
-  * Added `extended_catalog()`, `InvariantRegistry::with_extended_invariants()`, `Engine::with_extended_invariants()`, and `--extended` CLI flag across `inspect`, `run`, `replay`, `minimize`, `tui`, and `RunConfig`.
-* **Combined mint profiles (`--suite profiles` / `--suite full`):**
-  * Added 5 multi-extension mint profile scenarios (`mint_profile_suite`) testing composite RWA interactions (`TransferFeeConfig`, `Pausable`, `DefaultAccountState`, `PermanentDelegate`, `CpiGuard`, `TransferHook`).
-* **Interactive TUI extended mode:**
-  * Added `--extended` flag and `x` hotkey to toggle between 6 core and 13 extended invariants live in `tokenscope-tui`.
-  * Updated `Dashboard`, `Scenarios`, `Token`, `Invariants`, `Reports`, and `Help` screens to render mint extensions, active registry evaluations/levels, and Markdown/SARIF artifact paths.
+
+- **Generic SBF batches and sessions.** JSON specs declare accounts, watched fields, and calls for a local SBF ELF. `sbf-run` evaluates declarative checks and exports SARIF findings. `sbf-session` supports snapshots over JSON-RPC. Specs support associated token accounts through `associated: true`. [Generic target guide](docs/guides/generic-targets.md)
+- **Registered generic campaigns.** Spec-driven targets use the existing engine for seeded prefix exploration, replay, finding-preserving minimization, and corpus replay. An explicit spec can override a stored corpus spec path. The test-only share-ledger pair exercises the full lifecycle with a declared property and controls. [Fixture acceptance evidence](docs/development-status.md#checkpoint-31--l2-a-shared-lifecycle)
+- **Saved evidence and reports.** Campaigns record ELF and configuration fingerprints. `replay --against` compares saved provenance, outcomes, and invariant IDs. Versioned JSON, JUnit, and existing SARIF reports use the campaign artifacts. [Format reference](FORMAT.md)
+- **Opt-in execution checks.** `--extended` selects the 13-invariant catalog, and the TUI supports switching between that catalog and the six core invariants. `INV-PRIV-001` is separately registerable. The `profiles` and `full` suites exercise combined mint configurations. Optional `sbf-coverage` records observed instruction locations, with a targeted memo regression wired into CI. [Invariant catalog](docs/invariants.md) · [Instruction-location test scope](docs/roadmap.md#optional-sbf-instruction-locations)
+- **Demo and distribution.** The bundled Solana Foundation Anchor escrow example retains its upstream MIT license and has documented control runs. The CI test job retains checksummed CLI archives after checking extracted files and running `doctor`. [Upstream example and controls](demo/README.md) · [Release handoff](docs/release-candidate.md)
+
+### Changed
+
+- Campaigns support opt-in bounded `--jobs` with serial-equivalent ordering and artifacts. Runtime diagnostics remain opt-in. [Recorded worker comparison](docs/benchmarks.md#local-worker-comparison)
+- Campaign reports distinguish held, violated, unavailable and non-applicable checks while preserving schema v1 and legacy exit behavior. Reports count expected rejections separately. CLI and web scan summaries expose unscored comparisons and informational notes.
+
+### Fixed
+
+- Bounded generic account provisioning and IDL argument handling. Note-only AutoScan results remain non-actionable.
+- Updated `serde_json` to `1.0.157` in the host, fuzz, and Anchor demo locks. The remaining dependency findings and release prerequisites are recorded separately. [Dependency review](docs/dependency-review.md)
 
 ## [0.1.0] - 2026-11-19
 
