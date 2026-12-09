@@ -58,17 +58,28 @@ RustSec lists three JSON fixes. The stack overflow and raw JSON validation findi
 [RUSTSEC-2026-0649](https://rustsec.org/advisories/RUSTSEC-2026-0649.html),
 [RUSTSEC-2026-0659](https://rustsec.org/advisories/RUSTSEC-2026-0659.html)
 
-**Open audit finding — `curve25519-dalek`.** RustSec's patched range begins at `5.1.0`,
-outside the pinned Solana requirements. For `4.1.3`, the affected backend requires a nightly
-compiler and an x86-64 CPU with AVX-512 IFMA and VL. The supported Rust `1.99.0` stable host
-build and the stable CI fuzz smoke use the compiler workaround. The documented optional
-nightly fuzz workflow on a capable x86-64 host does not inherit that protection. Use stable
-or the upstream serial-backend workaround when assessing that configuration. The pinned
-graph still reports the advisory. Agave 4.5 carried an audit exception upstream. TokenScope
-keeps the finding visible pending a maintainer decision on release applicability or a
-compatible Solana/Mollusk upgrade that resolves the affected Dalek requirement.
-[RUSTSEC-2026-0620](https://rustsec.org/advisories/RUSTSEC-2026-0620.html),
-[Agave 4.5 backport](https://github.com/anza-xyz/agave/pull/17161)
+**Open audit finding — `curve25519-dalek`.** RustSec's patched range begins at
+`5.1.0`. Cargo rejected that version because the pinned Solana requirements
+select 4.x. The published `solana-address` 2.9.1 removes its own Dalek edge.
+The runtime still reaches Dalek through `solana-curve25519` 4.0.1, which
+requires `^4.1.3`. The registry check also found this edge in
+`solana-syscalls` 4.5.0, the latest published version found within the
+`mollusk-svm` 0.18.1 requirements.
+The detached Anchor graph has additional 4.x consumers.
+[Solana curve registry entry](https://index.crates.io/so/la/solana-curve25519) · [Dalek resolution evidence](development-status.md#checkpoint-45--l1-a-dalek-release-disposition)
+
+Dalek 4.1.3 can select the affected backend when compiled with nightly and
+run on a capable x86-64 CPU. The pinned Rust 1.99.0 stable distribution and CI use
+RustSec's compiler workaround. For engine fuzzing, use the stable replay
+runner or select the upstream serial backend on nightly.
+[RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) · [Fuzz guide](../fuzz/README.md#running)
+
+Agave adopted a CI exception based on its stable build configuration.
+TokenScope's full lockfile audit still reports the advisory. A TokenScope
+exception requires maintainer acceptance scoped to the verified stable
+distribution and CI, with nightly builds outside that acceptance. Keep the
+finding open until that decision or a compatible patched resolution.
+[Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153)
 
 **Existing exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
 `k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The existing exception in

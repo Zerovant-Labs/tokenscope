@@ -16,6 +16,24 @@ Nothing is reported as verified without evidence recorded here.
   The generic onboarding guide covers the verified workflows. Hosted verification
   remains pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
 
+## Checkpoint 45 — L1-A Dalek release disposition
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `c8f940af0d4f63e8fd378db50ec83253ee3f82f7` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns the Dalek resolution evidence in `docs/dependency-review.md`, the build guidance in `fuzz/README.md`, and this checkpoint. Check published dependencies, the pinned graph, and supported build applicability. |
+| Acceptance criterion | Identify and verify a compatible patched resolution or document the specific remaining maintainer decision. Evaluate stable distribution and optional nightly builds separately. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff. No forced runtime migration, audit exception without a maintainer decision, push, or publication. |
+| Status | `BLOCKED` — no compatible patched resolution in the checked graph. Stable-build applicability is verified. A maintainer decision is pending. |
+
+- `cargo update --dry-run --offline -p curve25519-dalek@4.1.3 --precise 5.1.0` exited 101 because `solana-address` 2.9.0 requires `^4.1.3`. Locked inverse trees confirmed `solana-curve25519` 4.0.1 remains in host and engine-enabled fuzz. The Anchor tree has separate 4.x consumers.
+- Registry metadata shows `solana-address` 2.9.1 removes that edge. `solana-curve25519` 4.0.1 still pins the 4.x major under `solana-syscalls` 4.5.0. `mollusk-svm` 0.18.1 can select that syscall crate, so the upgrade alone leaves Dalek unresolved. [Dependency resolution and applicability](dependency-review.md#dependency-audit)
+- Confirmed the `cfg(nightly)` guard in the installed Dalek 4.1.3 backend and the stable compiler installed by hosted CI. [RustSec](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) documents stable and serial-backend workarounds. Updated the optional [engine fuzz guidance](../fuzz/README.md#running). `cargo test --locked --offline -p tokenscope-executor --test ext_transfer_hook` passed all 10 tests on stable macOS arm64. The test checks normal runtime and PDA behavior. Backend applicability on x86-64 comes from the source guard and advisory.
+- Checked the [hosted CI run](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48292450017) at `94581cd`. The stable lint and test jobs passed. The audit job failed on Dalek. Reused the audit recorded for the updated locks in checkpoint 44. Audit configuration, build pins, and lockfiles are unchanged in this slice.
+- Verified 15 relative links, preserved historical heading anchors, and passed `git diff --check`. Aggregate token usage was unavailable.
+- **Next slice.** Apply the maintainer-approved Dalek disposition and verify the resulting release candidate.
+
 ## Checkpoint 44 — L1-A hosted audit follow-up
 
 | Field | Value |
