@@ -3,6 +3,25 @@
 Status vocabulary: `UNKNOWN`, `RESEARCHED_UNVERIFIED`, `PRESENT_UNVERIFIED`, `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED`, `SUPERSEDED`, `DEFERRED`.
 Nothing is reported as verified without evidence recorded here.
 
+## Checkpoint 34 — L1-C disclosure and release prerequisites
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `616c034b619f7ce6a70c9e7ffccf37fe92871704` |
+| Working tree at start | Untracked `token-AGENTS.md` |
+| Active scope and ownership | Lead owns read-only hosted evidence and disclosure verification, `docs/release-candidate.md`, and this checkpoint. Reuse the existing release packaging and verification workflow. |
+| Acceptance criterion | Record what GitHub confirms about private reporting and published distribution. Prepare draft release notes and a local versioned distribution when existing tooling permits it. Verify checksums and run `doctor` on the extracted archive. Identify maintainer-owned and final-candidate gates separately. |
+| Limits | 50K token target, 30 tool calls with 5 reserved for handoff, no workspace build or tests, publication, push, or settings changes. |
+| Status | `PARTIAL` with local macOS arm64 source and archive checks verified. Hosted candidate verification, dependency disposition, and maintainer decisions remain open. |
+
+- The public [GitHub reporting status](https://api.github.com/repos/Zerovant-Labs/tokenscope/private-vulnerability-reporting) returned `{"enabled": false}`. The [Releases API](https://api.github.com/repos/Zerovant-Labs/tokenscope/releases) returned no releases. Hosted `main` is still `1f85c6a`. Its CI retained a Linux x86-64 artifact and failed on the earlier audit. The workflow API returned no push runs for the local candidate SHA `616c034`.
+- Prepared [draft release notes and the candidate handoff](release-candidate.md). The maintainer needs to enable private reporting, confirm a monitored contact, and select the release version and tag. The confirmed contact remains pending for `SECURITY.md`.
+- `cargo install --path crates/tokenscope-cli --locked --offline --root target/release-candidates/0.1.0-616c034/source-install --target-dir target` installed `tokenscope 0.1.0` using Rust 1.99.0. The lock remained fixed. Cargo reported yanked `serde`, `serde_core`, and `serde_derive` at `1.0.229`. The recorded Dalek advisory disposition remains open.
+- Staged the two existing pinned fixture ELFs and built the corrected escrow and forwarder with `cargo-build-sbf` 4.5.0, platform-tools v1.58, and `--locked`. `doctor` passed for the source-installed binary with the staged programs.
+- `python3 scripts/package-release.py` packaged the optimized source-installed binary with the four established fixtures at `target/release-candidates/0.1.0-616c034/dist/tokenscope-darwin-arm64.tar.gz`. `shasum -a 256 -c` passed for the archive sidecar and six extracted files. `doctor` passed in the unpacked archive. Archive SHA-256 is `09d3719557e79755b8dd4874f21630b03648c3bddf8691297fd196efe99cb502`.
+- Candidate files are git-ignored. Verification covered macOS arm64 distribution and the documented links and commands. Workspace tests, hosted candidate CI, setting changes and publication were outside this slice. Aggregate token usage was unavailable.
+- **Next slice.** L2-B local verification of generic onboarding, explicit spec replay, and corpus portability.
+
 ## Checkpoint 33 — L1-B CLI and web result summaries
 
 | Field | Value |
