@@ -56,10 +56,10 @@ They describe the tests each component must preserve.
 | Phase | Status | Gate |
 | --- | --- | --- |
 | M0 | VERIFIED | Live HEAD, permissions, baseline workflow results, empty destination creation and exhaustive tracked path inventory verified |
-| M1 | PARTIAL | Standalone Framework and Web are verified locally. Web is merged and green. Framework's final hosted checks are tracked in its pull request |
-| M2 | PARTIAL | Locked Scan build, strict Clippy and all 24 tests passed on the final Framework pin. Final hosted checks are tracked in the Scan pull request |
-| M3 | PARTIAL | The pinned local build, regression and archive gates passed. The clean-checkout replay and hosted pull-request gates follow |
-| M4 | NOT STARTED | Merge through the pull request after required checks and reviews, then verify the final default-branch revisions |
+| M1 | VERIFIED | Framework and Web passed standalone verification and merged. Their default-branch workflows passed |
+| M2 | VERIFIED | Scan passed its locked build, strict Clippy and all 24 tests at the final Framework pin. Its PR and default-branch workflow passed |
+| M3 | VERIFIED | Clean-checkout bootstrap, composed regressions, release archive verification and all hosted pull-request checks passed |
+| M4 | VERIFIED | The product cutover merged through PR 12. Exact default-branch revisions and successful hosted runs are recorded below |
 
 Framework and Web can proceed independently in isolated clones. Scan and
 product consumers share the same Framework Git URL and full revision.
@@ -140,3 +140,28 @@ and demonstration artifacts.
   the extracted binary with an empty working directory. Both packaging
   and `doctor` rejected an altered fixture. The existing Anchor demo and
   TUI terminal checks passed locally on the pinned build.
+
+### M4 cutover and default-branch verification
+
+[Product PR 12](https://github.com/Zerovant-Labs/tokenscope/pull/12) merged
+the verified candidate `c4d18004b8094cdae1240404a8924eb512d7c2f2` into the
+original product history. A fresh clone of the candidate started with an
+empty build directory, rebuilt the pinned Web bundle and fixture set, and
+resolved the locked Rust dependencies. The product merge tree matched that
+verified candidate.
+
+| Public repository | Verified `main` revision at cutover | Successful post-merge workflows |
+| --- | --- | --- |
+| [Product](https://github.com/Zerovant-Labs/tokenscope) | [`8d3fbade9b7141d5c54f02b256f7c4b552c5285f`](https://github.com/Zerovant-Labs/tokenscope/commit/8d3fbade9b7141d5c54f02b256f7c4b552c5285f) | [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49264522511), [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49264522612), [Security Audit and SARIF](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49264522486) |
+| [Framework](https://github.com/Zerovant-Labs/tokenscope-framework) | [`e3e7ebfea92b641f6022a867dc7e0bd819cb0a27`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/e3e7ebfea92b641f6022a867dc7e0bd819cb0a27) | [Framework CI](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49263376311) |
+| [Scan](https://github.com/Zerovant-Labs/tokenscope-scan) | [`52e6d1d44b71eae9c197960a81f383e6d0fdb812`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/52e6d1d44b71eae9c197960a81f383e6d0fdb812) | [Scan CI](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49263392219) |
+| [Web](https://github.com/Zerovant-Labs/tokenscope-web) | [`30b4ca1334ba659ae47a0c058b00219bfd1c160a`](https://github.com/Zerovant-Labs/tokenscope-web/commit/30b4ca1334ba659ae47a0c058b00219bfd1c160a) | [Web CI](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49257950465) |
+
+All four merge trees match their verified pull-request candidates.
+The Linux x86-64 tarball from product CI verified at SHA-256
+`a52033dfa77fcf54ba8ec4f003de375baaf4e242fbb63e02f57ab0bded309f2d`.
+The binary, license and four fixture checksums matched the unpacked content.
+
+The rollback ref [`backup/pre-multirepo-r1`](https://github.com/Zerovant-Labs/tokenscope/tree/backup/pre-multirepo-r1)
+preserves the original product tree. The migrated code and artifact pins
+are in the cutover merge. A rollback can use a normal revert of that merge.
