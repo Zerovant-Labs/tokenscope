@@ -1,0 +1,100 @@
+# Evaluation sources and private integration design
+
+This closure prepares a source candidate and an integration design. It does
+not change repository visibility, publish a release, create another repository,
+or provision secrets. Existing Apache-2.0 source, its history and the upstream
+MIT escrow license remain intact. Previously public source is not made
+confidential by changing a repository setting.
+
+## Public evaluation source candidate
+
+The implemented candidate builds the existing CLI, TUI, scanner and embedded
+Web page at the migration pins. No features, commands or protections are
+removed to create an edition. Calling the candidate an evaluation edition
+adds no new restriction to the existing licenses. A narrower edition or a
+different license for future original work requires a separate owner decision.
+
+[`scripts/package-evaluation.py`](../scripts/package-evaluation.py) exports:
+
+- Committed product build inputs, scripts, documentation and Apache-2.0 license.
+- Exact approved Framework, Scan and Web source trees under `component-sources`,
+  including their licenses, notices and the Anchor example's upstream MIT license.
+- All product Cargo registry/Git dependencies through `cargo vendor --locked`,
+  retaining the vendored source and its license/copyright/notice files.
+- Cargo source replacement configuration, without changing dependency selectors
+  or the product lockfile, and a package/license inventory and source revisions
+  in `EVALUATION-PROVENANCE.json`.
+- Per-file `SHA256SUMS`, a normalized tar.gz and its SHA-256 sidecar.
+
+The exporter uses committed, selected product paths; it exports no Git history,
+Git configuration, local instruction files, engagement data, caches, keys,
+credentials or build output. Component revisions must match the explicit
+public allowlist as well as the integration manifest. Generated snapshots and
+vendored sources live in the archive, not in the canonical repositories.
+
+With Rust 1.99.0 and a C toolchain installed, extraction supports
+`cargo build --frozen -p tokenscope-cli` from an empty Cargo home with no
+network. This is a host executable build, not an offline claim for installing
+Rust, rebuilding SBF fixtures or running the full fixture-based development
+suite. Source for the fixtures is present; prebuilt demonstration ELFs are
+not. RPC operations still need an RPC endpoint. The canonical Dockerfile
+uses the original Git-based resolution and needs public dependency network
+access at build time. The embedded UI is available without network at runtime.
+
+Cargo's [vendoring](https://doc.rust-lang.org/cargo/commands/cargo-vendor.html)
+and [source replacement](https://doc.rust-lang.org/cargo/reference/source-replacement.html)
+preserve the locked source identity. The closure workflow assembles this
+candidate anonymously with an empty home, verifies every content checksum,
+then builds the extracted tree in a container with `--network=none`, an empty
+Cargo home and a scrubbed environment. It does not restore dependency caches
+or pass GitHub, registry or organization credentials to those processes.
+
+The CI artifact is a **review candidate**, with 30-day retention. Actions
+artifact downloads are not the proposed anonymous public distribution channel.
+Before any visibility change, the owner must choose and authorize a durable,
+anonymous download location, publish the approved source snapshot plus
+checksums/licenses there, and verify an unauthenticated download and build
+from that location. Do not rely on a future download from a private Git URL.
+The currently public component repositories remain the working public source
+arrangement until that replacement gate is satisfied.
+
+## Authenticated private integration pipeline
+
+The following is the implementation contract for the replacement private
+pipeline. It remains unprovisioned pending the owner decisions below; the
+public evaluation job is not a private-dependency fetch job.
+
+| Stage | Required behavior and evidence |
+| --- | --- |
+| Trust boundary | Execute only reviewed commits in an owner-selected private integration repository/environment. Fork/public PR jobs have no private credentials. Do not use `pull_request_target` to execute untrusted code. Pin third-party actions to reviewed full SHAs. |
+| Identity | Install a dedicated GitHub App on only the required private repositories, with Contents read and no write permissions. Store its private key in the protected private environment and its client/app identifier in configuration. The workflow's own `GITHUB_TOKEN` remains Contents read. |
+| Fetch | Mint an installation token at job start with explicit repository scope. Use ephemeral `GIT_ASKPASS` and `CARGO_NET_GIT_FETCH_WITH_CLI=true` for HTTPS Cargo fetches and the bootstrap's Git subprocesses. Keep tokens out of URLs, manifests, logs and persistent Git config. Use fresh HOME/CARGO_HOME and disable shell tracing. |
+| Freeze inputs | Fetch exact manifest/lockfile revisions, all target dependencies and pinned fixture/Web inputs. Verify the lock/source identities and artifact digests. Complete any source fetch for fixture sub-workspaces in this authenticated stage. Do not fall back to a public or floating branch when authorization fails. |
+| Remove credentials | Revoke the installation token, delete the ephemeral askpass/key material in an always-run cleanup step, and build with a scrubbed environment. Install toolchains ahead of the isolated build. Use `--frozen` and no network for the host build; fixture builds need their separately prepared tools and locked caches. |
+| Verify | Run component standalone gates plus composed product, fixture, HTTP, TUI, Docker and provenance checks. Require the existing advisory policy and record exact source SHAs, lock hash, image identity and artifact digests. Fail on missing/expired credentials or pin mismatch; do not silently skip private tests. |
+| Retain | Keep private source, build caches, logs, findings, images and artifacts within that private trust boundary with explicit retention/access. No public cache or artifact upload from the private job. Use only disposable hosted runners or equivalently isolated private runners. |
+| Promote public inputs | A separate reviewed export approval selects exact redistributable source revisions. Run the public exporter against that approved snapshot; independently prove anonymous source retrieval and credential-free build before publication. Never copy private CI logs, caches or a private source tree into a public artifact. |
+
+GitHub documents the [App-based cross-repository authentication](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow).
+An ordinary repository `GITHUB_TOKEN` is not a replacement for that App's
+authorized access to other private repositories. Validate successful fetches
+and explicit denial for an out-of-scope repository using the real App before
+claiming this arrangement is verified. A design or a public anonymous fetch
+does not prove private authorization works.
+
+## Visibility gate and remaining owner decisions
+
+Keep all four repositories at their current visibility until **both** the
+durable anonymous public distribution and the real private authentication/
+integration gates pass. This closure does not authorize a visibility change.
+
+| Owner decision | Required next evidence |
+| --- | --- |
+| Accept the full current public source snapshot as the evaluation scope, or specify a narrower future boundary | Reviewed redistribution allowlist; complete source/license notices preserved. The implemented candidate uses only already-public migration revisions. |
+| Choose the anonymous distribution location and retention policy | Authorized publication, stable URL, independent anonymous download, checksum verification and empty-cache build. No public release is published by this closure. |
+| Choose the private integration repository/environment and maintainers | Owner-approved location/access, protected environment and reviewed workflow; no new repository is created by this closure. |
+| Provision the least-privilege GitHub App and approve action SHAs | Successful exact-pin private fetch, out-of-scope denial, token cleanup, isolated build and private artifact-access verification. No secrets are provisioned here. |
+| Approve a future component/product release | Independent SemVer/tag/changelog decisions under the [update policy](component-updates.md); archive retention and all third-party notices reviewed before binary/image publication. |
+
+Stop at these decisions. Preserve the migration evidence and pins; there is
+no new extraction, history rewrite, compatibility expansion or feature work.

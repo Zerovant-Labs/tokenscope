@@ -1,0 +1,12 @@
+# Already-public source revisions approved for the evaluation export.
+# Updating a component pin does not authorize exporting a new private revision.
+policy_version = 1
+
+[framework]
+rev = "23cb3df2979ba32e4228f3223f372510533dfd6b"
+
+[scan]
+rev = "3a15ee1763fb1b9deeea8cc3ba98ded84578932b"
+
+[web]
+rev = "11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8"
