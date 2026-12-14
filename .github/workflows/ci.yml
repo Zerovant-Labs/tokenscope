@@ -2,7 +2,11 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: never
@@ -15,6 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install Rust 1.99.0
         run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt,clippy && rustup default 1.99.0
       - uses: actions/cache@v4
@@ -25,17 +31,22 @@ jobs:
             target
           key: lint-${{ hashFiles('Cargo.lock') }}
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Clippy with the test-only fault-injection feature
-        run: cargo clippy -p tokenscope-tui -p tokenscope-cli --all-targets --features tokenscope-tui/fault-injection -- -D warnings
+        run: cargo clippy --locked -p tokenscope-tui -p tokenscope-cli --all-targets --features tokenscope-tui/fault-injection -- -D warnings
 
   # Builds the demo programs from source, then runs every test and the release/TUI checks.
   test:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install Rust 1.99.0
         run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
       - name: Install build prerequisites
         run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
       - uses: actions/cache@v4
@@ -45,8 +56,10 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/cargo-build-sbf
             ~/.cache/solana
-            target
-          key: test-${{ hashFiles('Cargo.lock', 'programs/*/Cargo.lock') }}-pt1.58-bsbf4.5.0
+            target/debug
+            target/release
+            target/fault
+          key: test-${{ hashFiles('Cargo.lock', 'integration/components.toml') }}-pt1.58-bsbf4.5.0
       - name: Install cargo-build-sbf 4.5.0
         run: command -v cargo-build-sbf || cargo install cargo-build-sbf --version 4.5.0 --locked
       - name: Install Solana platform-tools v1.58 (checksum verified)
@@ -58,14 +71,12 @@ jobs:
             mkdir -p "$HOME/.cache/solana/v1.58/platform-tools"
             tar xjf /tmp/pt.tar.bz2 -C "$HOME/.cache/solana/v1.58/platform-tools"
           fi
-      - name: Build the demo programs from source
-        run: ./scripts/build-programs.sh
-      - run: cargo test --workspace
-      - name: Test opt-in SBF instruction locations
-        run: cargo test --locked -p tokenscope-executor --features sbf-coverage --test ext_memo_transfer
+      - name: Bootstrap pinned inputs and verify the embedded Web bundle
+        run: python3 scripts/bootstrap-components.py
+      - run: cargo test --workspace --locked
       - name: Release build, command/exit-code check
         run: |
-          cargo build --release -p tokenscope-cli
+          cargo build --release --locked -p tokenscope-cli
           ./scripts/release-check.sh target/release/tokenscope
       - name: Verify packaged CLI and fixture checksums
         run: |
@@ -87,16 +98,16 @@ jobs:
           if-no-files-found: error
       - name: TUI terminal restoration (pty)
         run: |
-          cargo build -p tokenscope-cli
-          cargo build -p tokenscope-cli --features fault-injection --target-dir target/fault
+          cargo build --locked -p tokenscope-cli
+          cargo build --locked -p tokenscope-cli --features fault-injection --target-dir target/fault
           python3 scripts/check-tui-terminal.py --normal-binary target/debug/tokenscope --fault-binary target/fault/debug/tokenscope
-      - name: Fuzz smoke test (30 s on the stable compiler, no ASan)
-        run: ./scripts/fuzz.sh parse_scenario 30
 
   audit:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked
       - name: Audit the stable host workspace
@@ -132,8 +143,3 @@ jobs:
               audit.extend(["--ignore", "RUSTSEC-2026-0620"])
           raise SystemExit(subprocess.call(audit))
           PY
-      - name: Audit the on-chain programs
-        run: |
-          cargo audit -f programs/demo-escrow/Cargo.lock
-          cargo audit -f programs/demo-hook/Cargo.lock
-          cargo audit -f programs/demo-forwarder/Cargo.lock

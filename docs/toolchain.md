@@ -13,7 +13,8 @@ distribution matching your host operating system and architecture.
 | Rust, Cargo, `rustfmt`, and Clippy | Host builds and development checks | [`rust-toolchain.toml`](../rust-toolchain.toml) pins Rust 1.99.0. The workspace declares Rust 1.97 as its minimum. |
 | `cargo-build-sbf` | Building the local SBF fixtures | `cargo install cargo-build-sbf --version 4.5.0 --locked` |
 | Solana platform-tools | The SBF compiler and linker | [Anza platform-tools v1.58](https://github.com/anza-xyz/platform-tools/releases/expanded_assets/v1.58) |
-| Python | Building a distribution archive | Python 3.11 or later |
+| Python | Bootstrap and archive verification | Python 3.11 or later |
+| Node.js | Rebuild and verify the vendored Web bundle | Node.js 22 or later |
 
 Archive users need the system checksum and archive tools. Building from source
 also needs the pinned Rust tools. Build the SBF fixtures to run the demos and
@@ -35,8 +36,10 @@ where the tools are staged. The fixture build script invokes the pinned
 
 ## Install from source
 
-From the repository root, use [the fixture build script](../scripts/build-programs.sh)
-to populate `target/sbf-programs`.
+From the product root, use [the fixture build script](../scripts/build-programs.sh)
+to populate `target/sbf-programs` and install the sample inputs. For a full
+clean-checkout verification, including a Web rebuild, use
+[the component bootstrap](repository-layout.md#clean-checkout).
 
 ```sh
 ./scripts/build-programs.sh
@@ -108,5 +111,5 @@ campaign.
   job installs `libssl-dev` and `pkg-config` for the builder.
 - If `doctor` reports a missing demo, check `TOKENSCOPE_PROGRAM_DIR` or rebuild
   the local fixture directory. A generic spec's relative `elf_path` is resolved
-  from the current working directory. [Generic target setup](guides/generic-targets.md)
+  from the current working directory. [Generic target setup](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
 - RTK is an optional [development aid](../CONTRIBUTING.md#development-aids).

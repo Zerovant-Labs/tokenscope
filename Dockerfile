@@ -3,9 +3,7 @@ FROM rust:1.99-slim-bookworm AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates crates
-COPY programs programs
-COPY fixtures fixtures
-COPY demo demo
+COPY integration integration
 
 RUN cargo build --release --locked -p tokenscope-cli
 

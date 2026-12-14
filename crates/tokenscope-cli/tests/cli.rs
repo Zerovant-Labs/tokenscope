@@ -12,8 +12,11 @@ use tokenscope_scenarios::{builtin_suite, generate};
 
 const VULN: &str = "demo-escrow-vulnerable";
 const FIXED: &str = "demo-escrow-corrected";
-const SHARE_LEDGER_SPEC: &str =
-    include_str!("../../../examples/generic-sbf/share-ledger-corrected.json");
+fn share_ledger_spec() -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/generic-sbf/share-ledger-corrected.json");
+    fs::read_to_string(path).expect("bootstrap the pinned Framework example inputs")
+}
 
 struct Out {
     code: i32,
@@ -143,13 +146,30 @@ fn run_vulnerable_exits_1_and_matches_direct_engine_results() {
     assert_eq!(o.code, 1, "{}{}", o.stdout, o.stderr);
     assert!(o.stderr.is_empty(), "no log noise: {}", o.stderr);
 
-    // The stored campaign is identical to running the same scenarios directly.
     let mut scenarios = builtin_suite(VULN);
     scenarios.extend(generate(7, 5, VULN));
-    let expected = Engine::new().run_campaign(VULN, 7, &scenarios);
+    let mut expected = Engine::new().run_campaign(VULN, 7, &scenarios);
     let cdir = only_dir(dir.path());
     let stored =
         Campaign::from_json(&fs::read_to_string(cdir.join("campaign.json")).unwrap()).unwrap();
+    for (actual, standalone) in stored.runs.iter().zip(&mut expected.runs) {
+        let actual = actual.trace.as_ref().unwrap().provenance.as_ref().unwrap();
+        let standalone = standalone
+            .trace
+            .as_mut()
+            .unwrap()
+            .provenance
+            .as_mut()
+            .unwrap();
+        assert_eq!(
+            actual.runtime_dependency_lock_sha256,
+            env!("TOKENSCOPE_BUILD_LOCK_SHA256")
+        );
+        assert_eq!(standalone.runtime_dependency_lock_sha256, "unavailable");
+        standalone
+            .runtime_dependency_lock_sha256
+            .clone_from(&actual.runtime_dependency_lock_sha256);
+    }
     assert_eq!(stored, expected);
     assert_eq!(cdir.file_name().unwrap().to_str().unwrap(), expected.id);
     assert!(o.stdout.contains(&expected.id));
@@ -290,11 +310,13 @@ fn replay_compares_saved_campaign_evidence() {
         .find(|run| &run.scenario == scenario)
         .unwrap();
     let trace = baseline.trace.as_mut().unwrap();
-    trace
-        .provenance
-        .as_mut()
-        .unwrap()
-        .runtime_dependency_lock_sha256 = "0".repeat(64);
+    let provenance = trace.provenance.as_mut().unwrap();
+    let lock = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock")).unwrap();
+    assert_eq!(
+        provenance.runtime_dependency_lock_sha256,
+        tokenscope_executor::sha256_hex(&lock)
+    );
+    provenance.runtime_dependency_lock_sha256 = "0".repeat(64);
     let modified = dir.path().join("modified.json");
     fs::write(&modified, campaign.to_json()).unwrap();
     let mismatch = compare(&modified);
@@ -306,7 +328,12 @@ fn replay_compares_saved_campaign_evidence() {
         .iter_mut()
         .find(|run| &run.scenario == scenario)
         .unwrap();
-    baseline.trace.as_mut().unwrap().provenance = None;
+    let trace = baseline.trace.as_mut().unwrap();
+    trace
+        .provenance
+        .as_mut()
+        .unwrap()
+        .runtime_dependency_lock_sha256 = "unavailable".into();
     fs::write(&modified, campaign.to_json()).unwrap();
     let unavailable = compare(&modified);
     assert_eq!(
@@ -319,6 +346,14 @@ fn replay_compares_saved_campaign_evidence() {
             .stderr
             .contains("execution provenance is unavailable")
     );
+    let baseline = campaign
+        .runs
+        .iter_mut()
+        .find(|run| &run.scenario == scenario)
+        .unwrap();
+    baseline.trace.as_mut().unwrap().provenance = None;
+    fs::write(&modified, campaign.to_json()).unwrap();
+    assert_eq!(compare(&modified).code, 4);
     assert_eq!(tokenscope(&["replay", s(&scenario_path)]).code, 0);
 }
 
@@ -1205,7 +1240,7 @@ fn sbf_run_evaluates_spec_checks_with_exit_codes_and_sarif() {
 fn sbf_run_reports_configured_checks_and_preserves_note_exit() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("local-share-checks.json");
-    let mut spec: serde_json::Value = serde_json::from_str(SHARE_LEDGER_SPEC).unwrap();
+    let mut spec: serde_json::Value = serde_json::from_str(&share_ledger_spec()).unwrap();
     spec["checks"][0]["step"] = "unused".into();
     let run = |spec: &serde_json::Value| {
         fs::write(&path, spec.to_string()).unwrap();
@@ -1240,10 +1275,10 @@ fn sbf_run_reports_configured_checks_and_preserves_note_exit() {
 fn generic_share_ledger_replays_with_relocated_spec_and_corpus() {
     let dir = tempfile::tempdir().unwrap();
     let spec = dir.path().join("share-ledger.json");
-    let doc: serde_json::Value = serde_json::from_str(SHARE_LEDGER_SPEC).unwrap();
+    let doc: serde_json::Value = serde_json::from_str(&share_ledger_spec()).unwrap();
     let scenario = Scenario::from_json(&doc["scenario"].to_string()).unwrap();
     let scenario_path = dir.path().join("scenario.json");
-    fs::write(&spec, SHARE_LEDGER_SPEC).unwrap();
+    fs::write(&spec, share_ledger_spec()).unwrap();
     fs::write(&scenario_path, scenario.to_json()).unwrap();
 
     let batch = tokenscope_at_root(&["sbf-run", "--spec", s(&spec)]);

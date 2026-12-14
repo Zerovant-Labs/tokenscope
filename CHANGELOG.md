@@ -7,17 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Split Framework, Scan, and Web into independently built repositories. The
+  product pins component revisions and verifies fixture and Web artifacts.
+
 ### Added
 
-- **Generic SBF batches and sessions.** JSON specs declare accounts, watched fields, and calls for a local SBF ELF. `sbf-run` evaluates declarative checks and exports SARIF findings. `sbf-session` supports snapshots over JSON-RPC. Specs support associated token accounts through `associated: true`. [Generic target guide](docs/guides/generic-targets.md)
+- **Generic SBF batches and sessions.** JSON specs declare accounts, watched fields, and calls for a local SBF ELF. `sbf-run` evaluates declarative checks and exports SARIF findings. `sbf-session` supports snapshots over JSON-RPC. Specs support associated token accounts through `associated: true`. [Generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
 - **Registered generic campaigns.** Spec-driven targets use the existing engine for seeded prefix exploration, replay, finding-preserving minimization, and corpus replay. An explicit spec can override a stored corpus spec path. The test-only share-ledger pair exercises the full lifecycle with a declared property and controls. [Fixture acceptance evidence](docs/development-status.md#checkpoint-31--l2-a-shared-lifecycle)
 - **Saved evidence and reports.** Campaigns record ELF and configuration fingerprints. `replay --against` compares saved provenance, outcomes, and invariant IDs. Versioned JSON, JUnit, and existing SARIF reports use the campaign artifacts. [Format reference](FORMAT.md)
-- **Opt-in execution checks.** `--extended` selects the 13-invariant catalog, and the TUI supports switching between that catalog and the six core invariants. `INV-PRIV-001` is separately registerable. The `profiles` and `full` suites exercise combined mint configurations. Optional `sbf-coverage` records observed instruction locations, with a targeted memo regression wired into CI. [Invariant catalog](docs/invariants.md) · [Instruction-location test scope](docs/roadmap.md#optional-sbf-instruction-locations)
-- **Demo and distribution.** The bundled Solana Foundation Anchor escrow example retains its upstream MIT license and has documented control runs. The CI test job retains checksummed CLI archives after checking extracted files and running `doctor`. [Upstream example and controls](demo/README.md) · [Release handoff](docs/release-candidate.md)
+- **Opt-in execution checks.** `--extended` selects the 13-invariant catalog, and the TUI supports switching between that catalog and the six core invariants. `INV-PRIV-001` is separately registerable. The `profiles` and `full` suites exercise combined mint configurations. Optional `sbf-coverage` records observed instruction locations, with a targeted memo regression wired into CI. [Invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md) · [Instruction-location test scope](docs/roadmap.md#optional-sbf-instruction-locations)
+- **Demo and distribution.** The bundled Solana Foundation Anchor escrow example retains its upstream MIT license and has documented control runs. The CI test job retains checksummed CLI archives after checking extracted files and running `doctor`. [Upstream example and controls](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/demo/README.md) · [Release handoff](docs/release-candidate.md)
 
 ### Changed
 
-- Campaigns support opt-in bounded `--jobs` with serial-equivalent ordering and artifacts. Runtime diagnostics remain opt-in. [Recorded worker comparison](docs/benchmarks.md#local-worker-comparison)
+- Campaigns support opt-in bounded `--jobs` with serial-equivalent ordering and artifacts. Runtime diagnostics remain opt-in. [Recorded worker comparison](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/benchmarks.md#local-worker-comparison)
 - Campaign reports distinguish held, violated, unavailable and non-applicable checks while preserving schema v1 and legacy exit behavior. Reports count expected rejections separately. CLI and web scan summaries expose unscored comparisons and informational notes.
 
 ### Fixed

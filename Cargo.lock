@@ -414,16 +414,7 @@ version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0700ddab506f33b20a03b13996eccd309a48e5ff77d0d95926aa0210fb4e95f1"
 dependencies = [
- "bit-vec 0.6.3",
-]
-
-[[package]]
-name = "bit-set"
-version = "0.11.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c"
-dependencies = [
- "bit-vec 0.10.1",
+ "bit-vec",
 ]
 
 [[package]]
@@ -431,16 +422,6 @@ name = "bit-vec"
 version = "0.6.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "349f9b6a179ed607305526ca489b34ad0a41aed5f7980fa90eb03160b69598fb"
-
-[[package]]
-name = "bit-vec"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5727b15fa97d4f4fee0a3b7c3d550ed0269f54329207b86388de918604e31269"
-dependencies = [
- "borsh",
- "serde",
-]
 
 [[package]]
 name = "bitflags"
@@ -650,17 +631,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
-name = "chacha20"
-version = "0.10.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
-dependencies = [
- "cfg-if",
- "cpufeatures 0.3.1",
- "rand_core 0.10.1",
-]
-
-[[package]]
 name = "clap"
 version = "4.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -791,12 +761,6 @@ dependencies = [
  "time",
  "url",
 ]
-
-[[package]]
-name = "core_detect"
-version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
 
 [[package]]
 name = "cpufeatures"
@@ -1271,7 +1235,7 @@ version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b95f7c0680e4142284cf8b22c14a476e87d61b004a3a0861872b32ef7ead40a2"
 dependencies = [
- "bit-set 0.5.3",
+ "bit-set",
  "regex",
 ]
 
@@ -1464,7 +1428,6 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi 6.0.0",
- "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -1482,7 +1445,7 @@ dependencies = [
  "ff",
  "rand 0.8.8",
  "rand_core 0.6.4",
- "rand_xorshift 0.3.0",
+ "rand_xorshift",
  "subtle",
 ]
 
@@ -2041,10 +2004,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6a5e8cab76a62dbf011db72d9fbdbb17af32adacaffb796e868dfde1402b466"
 dependencies = [
  "bincode",
- "hex",
  "mollusk-svm-error",
  "mollusk-svm-result",
- "sha2 0.10.9",
  "solana-account",
  "solana-bpf-loader-program",
  "solana-clock 3.2.1",
@@ -2559,26 +2520,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "proptest"
-version = "1.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0"
-dependencies = [
- "bit-set 0.11.1",
- "bit-vec 0.10.1",
- "bitflags 2.13.2",
- "chacha20",
- "core_detect",
- "num-traits",
- "rand 0.10.3",
- "rand_xorshift 0.5.0",
- "regex-syntax",
- "rusty-fork",
- "tempfile",
- "unarray",
-]
-
-[[package]]
 name = "psm"
 version = "0.1.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2597,12 +2538,6 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
-
-[[package]]
-name = "quick-error"
-version = "1.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1d01941d82fa2ab50be1e79e6714289dd7cde78eba4c074bc5a4374f650dfe0"
 
 [[package]]
 name = "quote"
@@ -2653,16 +2588,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rand"
-version = "0.10.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
-dependencies = [
- "getrandom 0.4.3",
- "rand_core 0.10.1",
-]
-
-[[package]]
 name = "rand_chacha"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2701,27 +2626,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "rand_core"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
 name = "rand_xorshift"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d25bf25ec5ae4a3f1b92f929810509a2f53d7dca2f50b794ff57e3face536c8f"
 dependencies = [
  "rand_core 0.6.4",
-]
-
-[[package]]
-name = "rand_xorshift"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
-dependencies = [
- "rand_core 0.10.1",
 ]
 
 [[package]]
@@ -2955,18 +2865,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rusty-fork"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc6bf79ff24e648f6da1f8d1f011e9cac26491b619e6b9280f2b47f1774e6ee2"
-dependencies = [
- "fnv",
- "quick-error",
- "tempfile",
- "wait-timeout",
-]
 
 [[package]]
 name = "ryu"
@@ -4792,6 +4690,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "tokenscope-adapter"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
  "serde",
  "serde_json",
@@ -4813,6 +4712,7 @@ dependencies = [
  "log",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "thiserror 2.0.21",
  "tokenscope-adapter",
@@ -4830,21 +4730,19 @@ dependencies = [
 [[package]]
 name = "tokenscope-core"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
- "tempfile",
  "thiserror 2.0.21",
  "tokenscope-adapter",
- "tokenscope-executor",
  "tokenscope-invariants",
  "tokenscope-model",
- "tokenscope-report",
- "tokenscope-scenarios",
  "tokenscope-shrinker",
 ]
 
 [[package]]
 name = "tokenscope-executor"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
  "log",
  "mollusk-svm",
@@ -4855,33 +4753,18 @@ dependencies = [
  "solana-account",
  "solana-instruction 3.5.1",
  "solana-program-pack",
- "solana-program-runtime",
  "solana-pubkey 4.4.0",
  "solana-svm-log-collector",
  "solana-system-interface",
- "solana-transaction-context",
  "spl-token-2022-interface",
  "thiserror 2.0.21",
  "tokenscope-model",
 ]
 
 [[package]]
-name = "tokenscope-fuzz-harness"
-version = "0.1.0"
-dependencies = [
- "proptest",
- "tokenscope-core",
- "tokenscope-fuzz-harness",
- "tokenscope-invariants",
- "tokenscope-model",
- "tokenscope-report",
- "tokenscope-scenarios",
- "tokenscope-shrinker",
-]
-
-[[package]]
 name = "tokenscope-invariants"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
  "tokenscope-model",
 ]
@@ -4889,8 +4772,8 @@ dependencies = [
 [[package]]
 name = "tokenscope-model"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
- "proptest",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -4900,10 +4783,10 @@ dependencies = [
 [[package]]
 name = "tokenscope-report"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
  "serde",
  "serde_json",
- "tempfile",
  "thiserror 2.0.21",
  "tokenscope-model",
 ]
@@ -4911,6 +4794,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-scan"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=3a15ee1763fb1b9deeea8cc3ba98ded84578932b#3a15ee1763fb1b9deeea8cc3ba98ded84578932b"
 dependencies = [
  "bs58",
  "flate2",
@@ -4927,16 +4811,16 @@ dependencies = [
 [[package]]
 name = "tokenscope-scenarios"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
- "proptest",
  "tokenscope-model",
 ]
 
 [[package]]
 name = "tokenscope-shrinker"
 version = "0.1.0"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=23cb3df2979ba32e4228f3223f372510533dfd6b#23cb3df2979ba32e4228f3223f372510533dfd6b"
 dependencies = [
- "proptest",
  "thiserror 2.0.21",
  "tokenscope-model",
 ]
@@ -4997,12 +4881,6 @@ name = "ucd-trie"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2896d95c02a80c6d6a5d6e953d479f5ddf2dfdb6a244441010e373ac0fb88971"
-
-[[package]]
-name = "unarray"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
 
 [[package]]
 name = "unicode-ident"
@@ -5150,15 +5028,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d9b2acfb050df409c972a37d3b8e08cdea3bddb0c09db9d53137e504cfabed0"
 dependencies = [
  "utf8parse",
-]
-
-[[package]]
-name = "wait-timeout"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09ac3b126d3914f9849036f826e054cbabdc8519970b8998ddaf3b5bd3c65f11"
-dependencies = [
- "libc",
 ]
 
 [[package]]
