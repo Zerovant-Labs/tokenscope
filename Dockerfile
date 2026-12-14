@@ -14,6 +14,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/tokenscope /usr/local/bin/tokenscope
+COPY LICENSE /usr/share/licenses/tokenscope/LICENSE
 
 EXPOSE 8080
 ENTRYPOINT ["tokenscope"]

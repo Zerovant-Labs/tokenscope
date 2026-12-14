@@ -1,0 +1,12 @@
+# Keep local instructions, credentials, caches and test fixtures out of the context.
+**
+!Dockerfile
+!.dockerignore
+!Cargo.toml
+!Cargo.lock
+!rust-toolchain.toml
+!LICENSE
+!crates/
+!crates/**
+!integration/
+!integration/**
