@@ -7,7 +7,7 @@ Campaign and scenario IDs are content hashes; they stay stable until the scenari
 
 ```sh
 ./scripts/build-programs.sh           # builds target/sbf-programs/demo_escrow_{vulnerable,corrected}.so from source
-cargo build --release -p tokenscope-cli && export PATH="$PWD/target/release:$PATH"
+cargo build --release --locked -p tokenscope-cli && export PATH="$PWD/target/release:$PATH"
 tokenscope doctor                     # ends with "doctor: environment OK"
 ```
 

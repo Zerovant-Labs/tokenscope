@@ -286,6 +286,12 @@ where
     I: IntoIterator<Item = T>,
     T: Into<OsString> + Clone,
 {
+    if let Err(error) =
+        tokenscope_adapter::set_runtime_dependency_lock_sha256(env!("TOKENSCOPE_BUILD_LOCK_SHA256"))
+    {
+        let _ = writeln!(err, "error: {error}");
+        return EXIT_SETUP;
+    }
     let cli = match Cli::try_parse_from(args) {
         Ok(c) => c,
         Err(e) => {

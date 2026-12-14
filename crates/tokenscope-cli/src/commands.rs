@@ -350,16 +350,35 @@ struct ProgramFile {
 
 fn programs_status() -> Vec<ProgramFile> {
     let dir = default_program_dir();
-    ["demo_escrow_vulnerable.so", "demo_escrow_corrected.so"]
-        .into_iter()
-        .map(|name| {
-            let path = dir.join(name);
-            let status = fs::read(&path)
-                .map(|b| (b.len(), sha256_hex(&b)))
-                .map_err(|e| format!("{}: {e}", path.display()));
-            ProgramFile { name, path, status }
-        })
-        .collect()
+    [
+        "demo_escrow_vulnerable.so",
+        "demo_escrow_corrected.so",
+        "demo_hook.so",
+        "demo_forwarder.so",
+    ]
+    .into_iter()
+    .map(|name| {
+        let path = dir.join(name);
+        let status = fs::read(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))
+            .and_then(|bytes| {
+                let hash = sha256_hex(&bytes);
+                let checksum = format!("{hash}  {name}");
+                if include_str!("../../../integration/fixtures/SHA256SUMS")
+                    .lines()
+                    .any(|line| line == checksum)
+                {
+                    Ok((bytes.len(), hash))
+                } else {
+                    Err(format!(
+                        "{} differs from the pinned fixture",
+                        path.display()
+                    ))
+                }
+            });
+        ProgramFile { name, path, status }
+    })
+    .collect()
 }
 
 fn on_path(binary: &str) -> bool {
@@ -768,6 +787,14 @@ fn replay(
                 "execution provenance is unavailable for replay comparison".into(),
             ));
         };
+        if [expected_provenance, actual_provenance]
+            .iter()
+            .any(|provenance| provenance.runtime_dependency_lock_sha256 == "unavailable")
+        {
+            return Err(CliError::NotReproduced(
+                "execution provenance is unavailable for replay comparison".into(),
+            ));
+        }
         if expected_provenance != actual_provenance {
             return Err(CliError::NotReproduced(
                 "execution provenance differs from the saved campaign".into(),

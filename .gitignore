@@ -2,7 +2,6 @@
 **/target
 *.log
 .DS_Store
-/fuzz/artifacts
 node_modules
 /showcase
 *.mp4
@@ -15,3 +14,6 @@ preview-readme.html
 generate_preview.py
 .remotion/
 scratch/
+/fixtures/corpus/
+/fixtures/scenarios/
+/examples/generic-sbf/

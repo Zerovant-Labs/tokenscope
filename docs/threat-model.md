@@ -10,12 +10,12 @@ The supported checks cover Token-2022 accounting, custody, authorization,
 and failure atomicity. Executable tests exercise transfer fees and withholding,
 mint and account policies, required memos, multisig, pointer lifecycles, and
 fixture-based hook and CPI behavior.
-[Invariant catalog](invariants.md) · [Supported extensions](supported-extensions.md)
+[Invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md) · [Supported extensions](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md)
 
 Registered generic targets supply their own account and instruction layout.
 Campaigns apply the engine registry to the available observations. Generic
 batches evaluate declared checks. AutoScan reports fee comparisons for
-supported layouts and reachable paths. [Execution modes](architecture.md#execution-modes)
+supported layouts and reachable paths. [Execution modes](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md#execution-modes)
 
 ## Assumptions
 
@@ -38,7 +38,7 @@ supported layouts and reachable paths. [Execution modes](architecture.md#executi
 | The explored inputs miss an important behavior | Assess the scenario and property scope. Guided generation uses input-space dimensions or declared prefixes. |
 | An observed violation is presented as an exploit | Treat a finding as evidence for the evaluated property and observed state. Exploitability requires separate evidence. |
 
-[Artifact and replay contracts](../FORMAT.md) · [Generic target controls](guides/generic-targets.md)
+[Artifact and replay contracts](../FORMAT.md) · [Generic target controls](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
 
 ## Exclusions
 
@@ -46,7 +46,7 @@ Live validator signature verification, consensus, transaction fee and
 blockhash handling, and upgrade history are outside the pinned SVM model.
 The extension matrix lists the omitted or limited runtime features, including
 confidential transfers and full TokenMetadata account contents.
-[Extension coverage limits](supported-extensions.md#not-supported-no-claim-is-made)
+[Extension coverage limits](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md#not-supported-no-claim-is-made)
 
 ## Tool security posture
 

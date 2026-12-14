@@ -90,9 +90,25 @@ expect 0 "tui --snapshot findings (vulnerable)" -- tui --snapshot findings --tar
 expect 2 "tui --snapshot unknown screen" -- tui --snapshot nonsense
 expect 2 "tui with both flavors" -- tui --target demo-escrow --snapshot help
 
-# Generic SBF specs: elf_path is relative to the repository root.
 cd "$ROOT"
-EX="examples/generic-sbf"
+EX="$W/examples"
+python3 - "$EX" <<'PYTHON' || exit 2
+import json
+import os
+from pathlib import Path
+import sys
+
+examples = Path(sys.argv[1])
+examples.mkdir()
+program_dir = Path(os.environ["TOKENSCOPE_PROGRAM_DIR"]).resolve()
+for name in ("escrow-corrected.json", "escrow-vulnerable.json"):
+    spec = json.loads((Path("examples/generic-sbf") / name).read_text())
+    spec["config"]["elf_path"] = str(program_dir / Path(spec["config"]["elf_path"]).name)
+    (examples / name).write_text(json.dumps(spec))
+    if name == "escrow-corrected.json":
+        spec["config"]["elf_path"] = str(examples / "missing.so")
+        (examples / "missing.json").write_text(json.dumps(spec))
+PYTHON
 expect 1 "sbf-run vulnerable example (check fails)" -- sbf-run --spec "$EX/escrow-vulnerable.json" --format text --sarif "$W/sbf.sarif"
 contains "$W/out" "INV-ACCT-001" "sbf-run finding"
 contains "$W/sbf.sarif" '"version": "2.1.0"' "sbf-run sarif"
@@ -101,8 +117,7 @@ contains "$W/out" '"findings": \[\]' "sbf-run json output"
 expect 2 "sbf-run unknown format" -- sbf-run --spec "$EX/escrow-corrected.json" --format xml
 expect 2 "sbf-run missing spec" -- sbf-run --spec "$W/nope.json"
 expect 2 "sbf-run malformed spec" -- sbf-run --spec "$W/bad.json"
-sed 's#target/sbf-programs/demo_escrow_corrected.so#target/sbf-programs/missing.so#' "$EX/escrow-corrected.json" >"$W/noelf.json"
-expect 3 "sbf-run with a missing program" -- sbf-run --spec "$W/noelf.json"
+expect 3 "sbf-run with a missing program" -- sbf-run --spec "$EX/missing.json"
 N=$((N+1)); printf '{"op":"shutdown","id":1}\n' | "$BIN" sbf-session >"$W/out" 2>"$W/err"; got=$?
 if [ "$got" -eq 0 ] && grep -q '"ok":true' "$W/out"; then echo "[ok]   exit 0  sbf-session shutdown"; else echo "[FAIL] exit $got  sbf-session shutdown"; FAIL=$((FAIL+1)); fi
 

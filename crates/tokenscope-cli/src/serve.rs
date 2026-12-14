@@ -23,7 +23,7 @@ use tokenscope_scan::{
 
 use crate::commands::CliError;
 
-const INDEX_HTML: &str = include_str!("web.html");
+const INDEX_HTML: &str = include_str!("../../../integration/web/web.html");
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_ACTIVE_WORKERS: usize = 8;
 const IO_READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -577,6 +577,13 @@ mod tests {
         let root = route_request("GET", "/", b"", &EmptyRpc);
         assert_eq!(root.status, 200);
         assert!(root.content_type.starts_with("text/html"));
+        let index = route_request("GET", "/index.html", b"", &EmptyRpc);
+        assert_eq!(root, index);
+        let digest = tokenscope_executor::sha256_hex(&root.body);
+        assert_eq!(
+            format!("{digest}  web.html\n"),
+            include_str!("../../../integration/web/SHA256SUMS")
+        );
         let html = std::str::from_utf8(&root.body).unwrap();
         assert!(html.contains("TokenScope Scanner") && html.contains("/api/scan"));
 

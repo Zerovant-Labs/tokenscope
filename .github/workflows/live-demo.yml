@@ -26,6 +26,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Install Rust 1.99.0
         run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
       - name: Install build prerequisites
@@ -37,9 +39,8 @@ jobs:
             ~/.cargo/git
             ~/.cargo/bin/cargo-build-sbf
             ~/.cache/solana
-            target
-            demo/escrow-anchor/target
-          key: live-demo-${{ hashFiles('Cargo.lock', 'demo/escrow-anchor/Cargo.lock') }}-pt1.58-bsbf4.5.0
+            target/release
+          key: live-demo-${{ hashFiles('Cargo.lock', 'integration/components.toml') }}-pt1.58-bsbf4.5.0
       - name: Install cargo-build-sbf 4.5.0
         run: command -v cargo-build-sbf || cargo install cargo-build-sbf --version 4.5.0 --locked
       - name: Install Solana platform-tools v1.58 (checksum verified)
@@ -52,7 +53,7 @@ jobs:
             tar xjf /tmp/pt.tar.bz2 -C "$HOME/.cache/solana/v1.58/platform-tools"
           fi
       - name: Build TokenScope
-        run: cargo build --release -p tokenscope-cli
+        run: cargo build --release --locked -p tokenscope-cli
       - name: Build the escrow and run TokenScope on it
         run: ./scripts/run-live-demo.sh target/release/tokenscope
       - name: Show findings
@@ -67,10 +68,11 @@ jobs:
             .locations[0].physicalLocation as $loc |
             "::\($lvl) file=\($loc.artifactLocation.uri),line=\($loc.region.startLine),title=TokenScope \(.ruleId)::\(.message.text)"' \
             "${sarifs[@]}"
+          framework_rev=$(python3 -c 'import tomllib; print(tomllib.load(open("integration/components.toml", "rb"))["framework"]["rev"])')
           {
             echo "## TokenScope on the Solana Foundation Anchor escrow"
             echo
-            echo "Program: \`demo/escrow-anchor\` (solana-developers/program-examples, unmodified), built with cargo-build-sbf and executed in the Mollusk SVM with the real Token-2022 and Associated Token Account programs."
+            echo "Program: [Framework Anchor demo](https://github.com/Zerovant-Labs/tokenscope-framework/tree/$framework_rev/demo/escrow-anchor) (solana-developers/program-examples, unmodified), built with cargo-build-sbf and executed in the Mollusk SVM."
             echo
             echo "| Rule | Level | Location | Finding |"
             echo "|---|---|---|---|"

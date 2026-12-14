@@ -1,5 +1,10 @@
 # Dependency, `unsafe` and resource-limit review
 
+The [product CI](../.github/workflows/ci.yml) audits the composed Cargo graph.
+[Framework CI](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/.github/workflows/ci.yml)
+audits its host graph and the four native fixture lockfiles. The original
+workspace measurements below remain evidence for the recorded revisions.
+
 The inventory counts checked-in lockfile entries. The license and source
 observations describe the original review. The audit section records the
 December 2026 checks and outstanding decisions.
@@ -72,7 +77,7 @@ Dalek 4.1.3 can select the affected backend when compiled with nightly and
 run on a capable x86-64 CPU. The pinned Rust 1.99.0 stable distribution and CI use
 RustSec's compiler workaround. For engine fuzzing, use the stable replay
 runner or select the upstream serial backend on nightly.
-[RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) · [Fuzz guide](../fuzz/README.md#running)
+[RustSec advisory](https://rustsec.org/advisories/RUSTSEC-2026-0620.html) · [Fuzz guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/fuzz/README.md#running)
 
 Agave adopted a CI exception based on its stable build configuration.
 TokenScope's maintainer approved a temporary exception for the stable host
@@ -171,7 +176,7 @@ also uses the same syscall and Arkworks paths and has extra Bincode consumers.
 | TUI activity log | 200 lines | `App::push_activity` | - |
 | Compute per instruction | Mollusk's compute budget | Mollusk | - |
 | Web batch shape | 32 calls, 16 setup calls, 64 checks | [`serve`](../crates/tokenscope-cli/src/serve.rs) | - |
-| Retained SBF instruction locations | Caller-supplied limit that applies after transient runtime trace allocation | [`Harness`](../crates/tokenscope-executor/src/harness.rs) | [Opt-in memo regression](roadmap.md#optional-sbf-instruction-locations) |
+| Retained SBF instruction locations | Caller-supplied limit that applies after transient runtime trace allocation | [`Harness`](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/crates/tokenscope-executor/src/harness.rs) | [Opt-in memo regression](roadmap.md#optional-sbf-instruction-locations) |
 
 Parsers are property-tested with arbitrary and mutated input, and fuzzed with libFuzzer
 (`fuzz/README.md`); that fuzzing found one real panic (fixed).

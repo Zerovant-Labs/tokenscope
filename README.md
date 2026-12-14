@@ -17,7 +17,7 @@ state, execution outcomes, and evidence for each applicable check.
 Use the pinned Rust and SBF tools to build from source, or extract a verified
 archive for your platform. Put `tokenscope` on `PATH` and make the demo ELFs
 available through `target/sbf-programs` or `TOKENSCOPE_PROGRAM_DIR`.
-[Toolchain prerequisites](docs/toolchain.md) · [Verified macOS source and archive installs](docs/release-candidate.md#local-macos-arm64-distribution)
+[Clean checkout and component pins](docs/repository-layout.md) · [Toolchain prerequisites](docs/toolchain.md) · [Verified macOS source and archive installs](docs/release-candidate.md#local-macos-arm64-distribution)
 
 ```sh
 tokenscope doctor
@@ -42,7 +42,7 @@ in the execution record. [Escrow walkthrough](docs/demo.md)
 | Reports and TUI | `report` renders saved campaigns as text, JSON, Markdown, JUnit, or SARIF. `tui` provides an interactive terminal view. |
 
 Run `tokenscope <command> --help` for flags and defaults.
-[Generic target guide](docs/guides/generic-targets.md) · [Artifact and exit-code reference](FORMAT.md)
+[Generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md) · [Artifact and exit-code reference](FORMAT.md)
 
 <a name="repository-layout"></a>
 <a name="solana-ecosystem-integration"></a>
@@ -53,10 +53,10 @@ Run `tokenscope <command> --help` for flags and defaults.
 
 The adapter provisions a target, the executor runs SBF and captures state,
 and the engine evaluates and reports the applicable invariants. The 12 Rust
-workspace crates separate execution, models, generation, reporting, and user
+crates span three repositories and separate execution, models, generation, reporting, and user
 interfaces. The registry has six core invariants and 13 with `--extended`.
 `INV-PRIV-001` is available through separate registration.
-[Architecture and crate responsibilities](docs/architecture.md) · [Invariant catalog](docs/invariants.md)
+[Architecture and crate responsibilities](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md) · [Invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md)
 
 <a name="execution-boundaries-and-security-model"></a>
 
@@ -71,7 +71,7 @@ privileges at the instruction and transaction level. Inspect the extension
 matrix and threat model for coverage and validator boundaries. Optional SBF
 instruction locations record observed PCs. Guided campaigns select inputs
 using declared prefixes or scenario dimensions.
-[Supported extensions](docs/supported-extensions.md) · [Threat model](docs/threat-model.md) · [Optional instruction locations](docs/roadmap.md#optional-sbf-instruction-locations)
+[Supported extensions](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md) · [Threat model](docs/threat-model.md) · [Optional instruction locations](docs/roadmap.md#optional-sbf-instruction-locations)
 
 <a name="the-demonstration"></a>
 <a name="live-demo-a-program-tokenscope-did-not-write"></a>
@@ -83,7 +83,7 @@ using declared prefixes or scenario dimensions.
 ## Demos and showcase
 
 - Compare the local escrow fixtures and inspect replay and report artifacts. [Local escrow demo](docs/demo.md)
-- Read the bundled Solana Foundation Anchor escrow demo and its controls. [Demo documentation](demo/README.md) · [CI demo](https://github.com/Zerovant-Labs/tokenscope/actions/workflows/live-demo.yml)
+- Read the bundled Solana Foundation Anchor escrow demo and its controls. [Demo documentation](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/demo/README.md) · [CI demo](https://github.com/Zerovant-Labs/tokenscope/actions/workflows/live-demo.yml)
 - View the original project showcase. [Video](assets/tokenscope-showcase.mp4) · [GitHub video](https://github.com/user-attachments/assets/9d5a5c23-4715-4365-a486-77e84d1d793d) · [Interface screenshots](docs/README.md#interface-screenshots) · [Hosted scanner](https://tokenscope.79-137-204-191.nip.io/)
 
 <a name="roadmap"></a>
@@ -92,10 +92,10 @@ using declared prefixes or scenario dimensions.
 
 ## Status and verification
 
-TokenScope is in local release-candidate verification. The hosted baseline
-`1f85c6a` passed **367 tests and 65 release checks** and retained a Linux
-archive. Its dependency audit failed. Final-candidate CI and disclosure
-remain open. [Hosted baseline](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970) · [Release handoff](docs/release-candidate.md)
+The original workspace baseline passed **373 default Rust tests**, nine
+opt-in executions, and **65 release checks**. The component migration
+records where those checks run and which revisions compose the product.
+[Migration and verification](docs/migration-status.md) · [Release handoff](docs/release-candidate.md)
 
 See the [roadmap](docs/roadmap.md) for the Level 1 and Level 2 gates and the
 later technical milestones. The [docs index](docs/README.md) links the
@@ -104,4 +104,4 @@ verification commands, contribution workflow, and security policy.
 ## License
 
 TokenScope is released under [Apache-2.0](LICENSE). The bundled Solana
-Foundation Anchor escrow example retains its [upstream MIT license](demo/escrow-anchor/LICENSE).
+Foundation Anchor escrow example retains its [upstream MIT license](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/demo/escrow-anchor/LICENSE).

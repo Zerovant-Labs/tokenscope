@@ -34,6 +34,8 @@ def main():
     args = parser.parse_args()
 
     repository = Path(__file__).resolve().parent.parent
+    manifest = repository / "integration/fixtures/SHA256SUMS"
+    pinned = {name: digest for digest, name in map(str.split, manifest.read_text().splitlines())}
     binary_name = "tokenscope.exe" if platform.system() == "Windows" else "tokenscope"
     inputs = [
         (binary_name, args.binary, 0o755),
@@ -59,7 +61,10 @@ def main():
                 with tarfile.open(fileobj=compressed, mode="w|") as archive:
                     for name, source, mode in inputs:
                         data = source.read_bytes()
-                        contents.append(f"{hashlib.sha256(data).hexdigest()}  {name}\n")
+                        digest = hashlib.sha256(data).hexdigest()
+                        if name.startswith("programs/") and digest != pinned[source.name]:
+                            parser.error(f"fixture differs from the pinned SHA-256: {source}")
+                        contents.append(f"{digest}  {name}\n")
                         add_member(archive, name, data, mode)
                     add_member(archive, "SHA256SUMS", "".join(contents).encode(), 0o644)
         with path.open("rb") as archive:

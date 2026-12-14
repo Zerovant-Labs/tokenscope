@@ -11,7 +11,7 @@ The supported escrow campaigns and registered generic batches run on the pinned
 Mollusk SVM. Local checks cover the fee-accounting failure and corrected control,
 CLI and TUI output, web batch states, JSON/JUnit/SARIF reporting, replay comparison,
 and corpus regressions. See the [artifact formats](../FORMAT.md),
-[supported extensions](supported-extensions.md), and [installation steps](toolchain.md).
+[supported extensions](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md), and [installation steps](toolchain.md).
 
 Release acceptance requires a successful hosted CI run on the candidate commit,
 a checksummed archive that passes `doctor` after extraction, and an active private
@@ -26,13 +26,13 @@ pending gates.
 The engine verifies a standalone transfer-hook target and a generic escrow
 vulnerable/control pair. Tests exercise action-to-observation correspondence,
 invariant applicability, deterministic shrinking, corpus compatibility, replay
-evidence, and serial/parallel equivalence. The [architecture](architecture.md)
-and [invariant catalog](invariants.md) describe the shared adapters and checks.
+evidence, and serial/parallel equivalence. The [architecture](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md)
+and [invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md) describe the shared adapters and checks.
 
 The synthetic share-ledger pair passes the local non-escrow acceptance checks
 against real SBF. Its [acceptance tests](../crates/tokenscope-cli/src/commands/share_ledger_acceptance.rs)
 use the CLI's bounded prefix generator and the shared engine, report, replay,
-minimization, and corpus APIs. The [generic target guide](guides/generic-targets.md)
+minimization, and corpus APIs. The [generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
 documents the verified local onboarding and spec relocation procedure. Hosted
 verification of the optional instruction-location check and final integration
 are pending.
@@ -55,7 +55,7 @@ Check the issued delta against the scenario input so equal but unchanged counter
 cannot satisfy the fixture test. The standalone batch `checks` field serves the
 batch executor. The acceptance campaign registers the Rust invariant in the test
 engine and retains that registration for replay and corpus checks, following the
-[transfer-hook acceptance example](../crates/tokenscope-core/tests/acceptance.rs).
+[transfer-hook acceptance example](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/crates/tokenscope-core/tests/acceptance.rs).
 
 | Case | Expected execution and property result |
 | --- | --- |
@@ -76,7 +76,7 @@ lifecycle results are recorded in the [development ledger](development-status.md
 ### Optional SBF instruction locations
 
 The executor's `sbf-coverage` feature can retain a bounded set of observed
-program counters keyed by program ID and ELF hash. The [memo regression](../crates/tokenscope-executor/tests/ext_memo_transfer.rs)
+program counters keyed by program ID and ELF hash. The [memo regression](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/crates/tokenscope-executor/tests/ext_memo_transfer.rs)
 checks determinism, Memo v1/v2 attribution, rejected execution, truncation,
 and an untraced control. The retention cap applies to the collected locations
 after Mollusk allocates its transient register traces.
@@ -94,7 +94,7 @@ command passed locally and awaits a hosted run on a candidate revision.
 | Privileges | Verified for fixtures | Local signer/writable enforcement, CPI privilege checks and atomic rollback are tested. The simulator does not perform live validator signature verification. |
 | Binary verification | Partial | Campaigns record identified loaded ELF SHA-256 digests and release archives include checksums. Source-to-deployed binary attestation is deferred. |
 | Upgrade authority | Partial | Scan reports decode supported loader upgrade authority metadata. Replay across upgrade histories is deferred. |
-| Compute regressions | Partial | Traces retain compute usage and a [local benchmark](benchmarks.md) records runtime and memory. An enforced regression budget awaits repeatable runner baselines. |
+| Compute regressions | Partial | Traces retain compute usage and a [local benchmark](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/benchmarks.md) records runtime and memory. An enforced regression budget awaits repeatable runner baselines. |
 | Historical runtime | Deferred | Verification uses one pinned runtime and dependency graph. Historical replay needs pinned feature sets and fixture evidence for each runtime. |
 | Distributed fuzzing | Deferred | Local campaigns have bounded workers and deterministic output. Distributed scheduling and corpus synchronization remain outside the current deployment. |
 

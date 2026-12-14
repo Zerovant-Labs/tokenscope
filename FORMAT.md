@@ -35,7 +35,7 @@ Finding fields include `schema_version`, `id`, `target`, `scenario_id`, `seed`, 
 
 The engine records a finding when an invariant is violated. A severity bucket
 and its rationale accompany the observed evidence. `suspected_vulnerability`
-requires human judgment. [Invariant reference](docs/invariants.md)
+requires human judgment. [Invariant reference](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md)
 
 ## Execution trace (`schema_version` 1, embedded in campaigns)
 
@@ -59,7 +59,7 @@ An observation can contain `value_flows[]`, `state_deltas[]`,
 `privilege_changes[]`, `invocations[]`, and `privilege_violations[]`. Empty
 lists are omitted. `instruction_count` defaults to 1 when omitted. Value flow
 quantities and deltas are signed `i128` JSON integers and may require a
-lossless parser. [Generic observation requirements](docs/invariants.md#generic-campaign-observations)
+lossless parser. [Generic observation requirements](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md#generic-campaign-observations)
 
 Campaign traces may include `has_applicable_verdicts`. `true` means at least one
 invariant verdict was held or violated. `false` means no verdict applied. Its
@@ -68,19 +68,24 @@ absence leaves applicability unknown, including for older campaign files.
 Escrow and generic adapter traces may include `provenance` with `program_elf_sha256` (a map keyed
 by base58 program ID), `scenario_config_sha256`, and
 `runtime_dependency_lock_sha256`. These identify loaded ELF bytes, serialized
-scenario configuration, and the workspace lockfile embedded in the producer.
+scenario configuration, and the composed producer's build-time Cargo lockfile.
 Generic traces may also record `adapter_config_sha256` for effective provisioning
 and resolved calls. Fingerprints cover identified target, companion, and
 Token-2022 ELF inputs. Other bundled programs may be absent.
-The lockfile hash identifies the dependency file used to build the producer.
-Compare compiler features and runtime settings separately. Provenance is
+The CLI embeds its product lockfile's SHA-256 at build time. The
+[component manifest](integration/components.toml) records that digest and
+the Framework, Scan, Web, and fixture revisions. A standalone Framework
+consumer can register its own build lock identity. An unconfigured
+consumer records `unavailable`. Compare compiler features and runtime
+settings separately. Provenance is
 optional on read and is independent of campaign, scenario, and finding IDs.
 
 To compare a scenario replay with an earlier campaign, use
 `tokenscope replay <scenario.json> --against <campaign.json>` and supply the
 same target spec and invariant options where applicable. This compares
 the first matching scenario's recorded provenance, outcome and set of violated
-invariant IDs. Ordinary replay accepts older scenarios. See the
+invariant IDs. Builds with changed provenance can still produce the same
+outcome and invariant IDs. Ordinary replay accepts older scenarios. See the
 [exit codes](#campaign-and-corpus-exit-codes) for comparison errors.
 
 
@@ -134,7 +139,7 @@ With `--strategy guided`, `--seed` selects the order of action prefixes and
 take priority and must use the same provisioning and already declared generic
 actions. Prefixes retain action order and never add new calls.
 
-The [generic target guide](docs/guides/generic-targets.md) walks through a local
+The [generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md) walks through a local
 spec, a declared batch check, saved-campaign replay, and corpus spec relocation.
 
 ## Run configuration (`tokenscope run --config`)
