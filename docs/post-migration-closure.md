@@ -31,7 +31,7 @@ bytes, scoped advisory exception, licenses and rollback ref are preserved.
 | --- | --- |
 | Current master hosted CI | VERIFIED at the exact SHA and runs above. |
 | Component version/update policy | Documented in [component updates](component-updates.md); no release tags or version bumps issued. |
-| Docker image and runtime | Automated verification in [closure workflow](../.github/workflows/post-migration.yml) and [container check](../scripts/check-container.py). Local Docker CLI has no running daemon, so an actual hosted run is required before marking this VERIFIED. |
+| Docker image and runtime | VERIFIED in [hosted job 151585652393](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49270045621/job/151585652393) at closure source `450b8c8f54fa2808bbc401085eccd5ae36ad3bcf`; the [container check](../scripts/check-container.py) passed against the built image. Local Docker CLI has no daemon; no local image execution is claimed. |
 | Evaluation source distribution | Implemented approved-public revision exporter, preserved source/license inventory and checksums; [distribution design](distribution-policy.md) records publication gates. Hosted credential-free assembly and no-network extracted build must pass. |
 | Private integration | DESIGN COMPLETE, PROVISIONING BLOCKED on owner-selected private environment and least-privilege App. No private authorization result is claimed. |
 | Visibility changes | NONE. Replacement public retrieval and actual private-CI arrangements must both be verified first. |
@@ -44,6 +44,12 @@ demonstration fixture is installed or deployed. The source build retains
 the product lockfile and compiles from its archive without private credentials
 or dependency network access. Full fixture regression evidence remains in
 the migration ledger and the existing CI; it is not replaced by these checks.
+
+The first credential-free archive assembly and all content checksums passed
+in run `49270045621`. Its isolated compile stopped before compilation because
+rustup attempted to provision Rust 1.99.0 on a read-only filesystem. The
+verification now explicitly prepares that exact toolchain before entering the
+no-network container. That failed attempt is not counted as a build pass.
 
 The [owner decision table](distribution-policy.md#visibility-gate-and-remaining-owner-decisions)
 defines the stopping point. Retain the approved artifacts and normal PR

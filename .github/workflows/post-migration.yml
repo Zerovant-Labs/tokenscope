@@ -79,13 +79,14 @@ jobs:
           cmp Cargo.lock "$GITHUB_WORKSPACE/Cargo.lock"
       - name: Compile the extracted evaluation edition with no network or credentials
         run: |
-          docker pull rust:1.99-slim-bookworm
+          docker build --tag tokenscope-evaluation-builder - <<'DOCKERFILE'
+          FROM rust:1.99-slim-bookworm
+          RUN rustup toolchain install 1.99.0 --profile minimal
+          DOCKERFILE
           docker run --rm --network=none --read-only --tmpfs /tmp:exec \
             --mount "type=bind,source=$RUNNER_TEMP/evaluation-install/tokenscope-evaluation,target=/src" \
-            --workdir /src --entrypoint /usr/bin/env rust:1.99-slim-bookworm \
-            -i PATH=/usr/local/cargo/bin:/usr/local/bin:/usr/bin:/bin HOME=/tmp/home \
-            CARGO_HOME=/tmp/cargo RUSTUP_HOME=/usr/local/rustup RUSTUP_TOOLCHAIN=1.99.0 \
-            sh -ec 'rustc --version; cargo build --frozen -p tokenscope-cli; target/debug/tokenscope --version; target/debug/tokenscope --help > /dev/null'
+            --workdir /src --entrypoint sh tokenscope-evaluation-builder -ec \
+            'export HOME=/tmp/home CARGO_HOME=/tmp/cargo RUSTUP_TOOLCHAIN=1.99.0; rustc --version; cargo build --frozen -p tokenscope-cli; target/debug/tokenscope --version; target/debug/tokenscope --help > /dev/null'
           cmp "$RUNNER_TEMP/evaluation-install/tokenscope-evaluation/Cargo.lock" Cargo.lock
       - name: Retain the verified source candidate for owner review
         uses: actions/upload-artifact@v4
