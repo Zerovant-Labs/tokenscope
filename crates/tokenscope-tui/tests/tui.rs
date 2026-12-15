@@ -443,7 +443,7 @@ fn help_documents_mode_trust_runtime_cancellation_limits_and_schema() {
         "Live mode starts a campaign",
         "--snapshot <screen>",
         "no network requests and opens no listener",
-        "Opening saved campaigns or reports is not implemented",
+        "A saved campaign opens read-only with `tokenscope tui --import`",
         "Runtime and features",
         "pinned Mollusk SVM",
         "fault injection (test-only): off",

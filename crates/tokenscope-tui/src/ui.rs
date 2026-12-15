@@ -685,7 +685,7 @@ fn operating_notes() -> Vec<Line<'static>> {
             "  Side effects happen only on a key: r, t, x run a campaign; p or Enter replays a case; e writes artifacts.",
         ),
         plain(
-            "  The corpus is read, never written. Opening saved campaigns or reports is not implemented.",
+            "  The corpus is read, never written. A saved campaign opens read-only with `tokenscope tui --import`.",
         ),
         plain(""),
         plain("Runtime and features"),
