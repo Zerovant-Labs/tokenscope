@@ -28,7 +28,8 @@ use tokenscope_model::{
     Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
 };
 use tokenscope_report::{
-    render_json, render_junit, render_markdown, render_sarif, render_text, write_artifacts,
+    render_json, render_junit, render_markdown, render_sarif, render_text, render_view_json,
+    write_artifacts,
 };
 use tokenscope_scenarios::{
     SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
@@ -38,7 +39,7 @@ use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
 use crate::{
     Command, CorpusCommand, EXIT_NOT_REPRODUCED, EXIT_OK, EXIT_SETUP, EXIT_USAGE, EXIT_VIOLATIONS,
-    Format,
+    Format, ViewFormat,
 };
 
 const DEFAULT_CORPUS: &str = "fixtures/corpus";
@@ -287,6 +288,16 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             format,
             out: out_path,
         } => report(&campaign_id, format, out_dir(out_path), out),
+        Command::View { path, kind, format } => {
+            let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
+            match format {
+                ViewFormat::Json => write!(out, "{}", render_view_json(&imported.view))?,
+                ViewFormat::Text => {
+                    write!(out, "{}", crate::evidence_view::render_text(&imported.view))?
+                }
+            }
+            Ok(EXIT_OK)
+        }
         Command::Tui {
             target,
             seed,

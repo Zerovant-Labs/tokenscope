@@ -1579,3 +1579,195 @@ fn saved_campaign_readers_reject_unknown_versions_and_other_artifact_kinds() {
     );
     assert!(wrong_kind.stdout.is_empty());
 }
+
+/// Reviewed Framework samples and the kind each one is viewed as.
+const VIEW_SAMPLES: [(&str, &str); 6] = [
+    ("campaign-v1.json", "campaign"),
+    ("legacy.json", "campaign"),
+    ("exact-amounts.json", "campaign"),
+    ("report-v1.json", "report"),
+    ("batch-v1.json", "batch"),
+    ("missing.json", "redacted-report"),
+];
+
+fn view(path: &Path, kind: &str, format: &str) -> Out {
+    tokenscope(&["view", s(path), "--kind", kind, "--format", format])
+}
+
+#[test]
+fn view_shows_every_saved_evidence_kind_read_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let work = dir.path().join("work");
+    fs::create_dir(&work).unwrap();
+    let out_dir = dir.path().join("out");
+    fs::create_dir(&out_dir).unwrap();
+    for (name, kind) in VIEW_SAMPLES {
+        let json = saved_evidence_sample(name);
+        let path = work.join(name);
+        fs::write(&path, &json).unwrap();
+        let text = tokenscope_env(
+            &["view", s(&path), "--kind", kind],
+            &[("TOKENSCOPE_OUT", s(&out_dir))],
+        );
+        assert_eq!(text.code, 0, "{name}: {}", text.stderr);
+        // Columns are aligned with spaces, so compare words.
+        let shown = &text.stdout.split_whitespace().collect::<Vec<_>>().join(" ");
+        match name {
+            // A held required property, with the position it covers.
+            "campaign-v1.json" => {
+                assert!(shown.contains("run 0 held"), "{shown}");
+                assert!(shown.contains("property 0 at step 0 held"), "{shown}");
+            }
+            // An archived campaign: applicability and required history stay unknown.
+            "legacy.json" => {
+                assert!(shown.contains("run 0 unavailable"), "{shown}");
+                assert!(shown.contains("verdicts unknown"), "{shown}");
+                assert!(shown.contains("required properties unknown"), "{shown}");
+            }
+            // Zero applicable verdicts is untested, and amounts stay exact past 2^53 and 2^127.
+            "exact-amounts.json" => {
+                assert!(shown.contains("run 0 untested"), "{shown}");
+                assert!(shown.contains("170141183460469231731687303715884105727"));
+                assert!(shown.contains("9007199254740993"), "{shown}");
+            }
+            // A report names its run but carries no trace: unavailable, never zero.
+            "report-v1.json" => {
+                assert!(shown.contains("compute units unavailable"), "{shown}");
+                assert!(shown.contains("execution unavailable"), "{shown}");
+            }
+            "batch-v1.json" => {
+                for expected in [
+                    "step 1 rejected",
+                    "step 2 unsupported",
+                    "step 3 untested",
+                    "step 5 unavailable",
+                    "observation missing",
+                    "seed absent",
+                ] {
+                    assert!(shown.contains(expected), "{expected}: {shown}");
+                }
+            }
+            "missing.json" => {
+                for expected in [
+                    "target redacted",
+                    "compute units redacted",
+                    "property 0 at step 1 missing",
+                    "run 1 untested",
+                ] {
+                    assert!(shown.contains(expected), "{expected}: {shown}");
+                }
+            }
+            _ => unreachable!(),
+        }
+        let json_view = view(&path, kind, "json");
+        assert_eq!(json_view.code, 0, "{name}: {}", json_view.stderr);
+        let projected: serde_json::Value = serde_json::from_str(&json_view.stdout).unwrap();
+        assert_eq!(projected["schema_version"], 1, "{name}");
+        assert_eq!(
+            projected["source"]["sha256"],
+            tokenscope_executor::sha256_hex(json.as_bytes()),
+            "{name}: the projection names the exact bytes it read"
+        );
+        // Viewing neither rewrites the saved file nor writes any artifact.
+        assert_eq!(fs::read_to_string(&path).unwrap(), json, "{name}");
+    }
+    assert_eq!(fs::read_dir(&work).unwrap().count(), VIEW_SAMPLES.len());
+    assert_eq!(fs::read_dir(&out_dir).unwrap().count(), 0);
+}
+
+#[test]
+fn view_run_status_matches_the_report_interpretation() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["campaign-v1.json", "legacy.json", "exact-amounts.json"] {
+        let json = saved_evidence_sample(name);
+        let out = dir.path().join(name);
+        let id = store_saved_campaign(&out, &json);
+        let report = tokenscope(&["report", &id, "--format", "json", "--out", s(&out)]);
+        assert_eq!(report.code, 0, "{name}: {}", report.stderr);
+        let report = Report::from_json(&report.stdout).unwrap();
+        let path = out.join(&id).join("campaign.json");
+        let projected = view(&path, "campaign", "json");
+        assert_eq!(projected.code, 0, "{name}: {}", projected.stderr);
+        let projected: serde_json::Value = serde_json::from_str(&projected.stdout).unwrap();
+        let runs = projected["runs"]["value"].as_array().unwrap();
+        assert_eq!(runs.len(), report.runs.len(), "{name}");
+        for (run, summary) in runs.iter().zip(&report.runs) {
+            assert_eq!(
+                run["status"].as_str().unwrap(),
+                summary.view_status().label(),
+                "{name}: the report and the view must interpret a run alike"
+            );
+        }
+    }
+}
+
+#[test]
+fn view_rejects_unreadable_unsupported_and_mismatched_files_without_side_effects() {
+    let dir = tempfile::tempdir().unwrap();
+    let out_dir = dir.path().join("out");
+    fs::create_dir(&out_dir).unwrap();
+    let campaign = saved_evidence_sample("campaign-v1.json");
+    let write = |name: &str, body: &str| {
+        let path = dir.path().join(name);
+        fs::write(&path, body).unwrap();
+        path
+    };
+    let mut newer: serde_json::Value = serde_json::from_str(&campaign).unwrap();
+    newer["schema_version"] = 2.into();
+    let oversized = dir.path().join("oversized.json");
+    fs::write(&oversized, vec![b' '; 32 * 1024 * 1024 + 1]).unwrap();
+    let cases = [
+        (
+            "unsupported schema",
+            write("newer.json", &newer.to_string()),
+            "campaign",
+        ),
+        (
+            "malformed",
+            write("malformed.json", "{\"schema_version\":"),
+            "campaign",
+        ),
+        ("empty", write("empty.json", ""), "campaign"),
+        (
+            "report as a campaign",
+            write("report.json", &saved_evidence_sample("report-v1.json")),
+            "campaign",
+        ),
+        (
+            "redacted as a campaign",
+            write("redacted.json", &saved_evidence_sample("missing.json")),
+            "campaign",
+        ),
+        (
+            "campaign as a trace",
+            write("campaign.json", &campaign),
+            "trace",
+        ),
+        ("oversized", oversized, "campaign"),
+        ("missing file", dir.path().join("absent.json"), "campaign"),
+        ("directory", dir.path().to_path_buf(), "campaign"),
+    ];
+    for (label, path, kind) in cases {
+        let out = tokenscope_env(
+            &["view", s(&path), "--kind", kind],
+            &[("TOKENSCOPE_OUT", s(&out_dir))],
+        );
+        assert_eq!(out.code, 2, "{label}: {}{}", out.stdout, out.stderr);
+        assert!(out.stdout.is_empty(), "{label}: {}", out.stdout);
+        assert!(out.stderr.contains("error:"), "{label}: {}", out.stderr);
+    }
+    assert_eq!(fs::read_dir(&out_dir).unwrap().count(), 0);
+    let unsupported = tokenscope(&["view", s(&dir.path().join("newer.json"))]);
+    assert!(
+        unsupported.stderr.contains("schema"),
+        "{}",
+        unsupported.stderr
+    );
+    let limit = tokenscope(&["view", s(&dir.path().join("oversized.json"))]);
+    assert!(limit.stderr.contains("limit"), "{}", limit.stderr);
+    assert_eq!(tokenscope(&["view"]).code, 2);
+    assert_eq!(
+        tokenscope(&["view", s(&dir.path().join("newer.json")), "--kind", "nope"]).code,
+        2
+    );
+}

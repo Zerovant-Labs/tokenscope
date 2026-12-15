@@ -3,9 +3,11 @@
 //!
 //! Exit codes: `0` success / no invariant violations; `1` invariant violations found;
 //! `2` invalid usage or input; `3` setup or environment error; `4` a failure or corpus case did
-//! not reproduce as expected.
+//! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
+//! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
 mod commands;
+mod evidence_view;
 mod serve;
 
 use std::{ffi::OsString, io::Write, path::PathBuf};
@@ -49,6 +51,30 @@ pub enum Format {
     Sarif,
     /// JUnit XML report for CI test result ingestion.
     Junit,
+}
+
+/// Kind of saved artifact to view. The kind is chosen explicitly and checked against the file.
+#[derive(Debug, Clone, Copy, ValueEnum, PartialEq, Eq)]
+pub enum ViewKind {
+    /// `campaign.json`.
+    Campaign,
+    /// A standalone execution trace.
+    Trace,
+    /// `report.json`.
+    Report,
+    /// A Framework redacted campaign report.
+    RedactedReport,
+    /// Saved generic SBF batch output.
+    Batch,
+}
+
+/// Output format of a saved-evidence view.
+#[derive(Debug, Clone, Copy, ValueEnum, PartialEq, Eq)]
+pub enum ViewFormat {
+    /// Human-readable text.
+    Text,
+    /// The versioned VIEW-1 display JSON.
+    Json,
 }
 
 /// Subcommands.
@@ -151,6 +177,18 @@ pub enum Command {
         /// Artifact directory the campaign was written to.
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    /// Show a saved artifact through the shared evidence projection. Read-only: nothing is run,
+    /// replayed or written, and unresolved fields stay visible as such.
+    View {
+        /// Saved artifact file (at most 32 MiB).
+        path: PathBuf,
+        /// Kind of artifact in the file.
+        #[arg(long, value_enum, default_value = "campaign")]
+        kind: ViewKind,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: ViewFormat,
     },
     /// Open the interactive terminal UI over a live campaign.
     Tui {
