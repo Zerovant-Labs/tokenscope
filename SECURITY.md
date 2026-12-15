@@ -22,9 +22,10 @@ channel.
   [GitHub security advisories](https://github.com/Zerovant-Labs/tokenscope/security/advisories)
 - On other hosts, use the host's private message or confidential issue feature.
 
-GitHub reported private vulnerability reporting disabled on 2026-12-09. The
-maintainer needs to enable it and confirm a monitored contact before the first
-public release. [Release handoff](docs/release-candidate.md#hosted-status-and-remaining-release-gates)
+GitHub reported private vulnerability reporting disabled on 2026-12-09 and
+again on 2026-12-15. The maintainer needs to enable it and confirm a monitored
+contact before the first public release. No release is published.
+[Release handoff](docs/release-candidate.md#hosted-status-and-remaining-release-gates)
 
 Include the version (`tokenscope --version`), command, and a minimal input file
 in the private report. Response times depend on maintainer availability.

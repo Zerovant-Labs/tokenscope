@@ -1,5 +1,148 @@
 # TokenScope release candidate
 
+Status as of 2026-12-15. This handoff keeps four kinds of evidence apart. Read
+each claim under its label.
+
+| Label | What it covers | State |
+| --- | --- | --- |
+| Current candidate evidence | Hosted workflow runs on product `main` at `8d5dbb2` with the component pins below | Verified, hosted only. No local build or test was run to prepare this refresh. |
+| Historical verification | The local candidate `0.1.0-a6a52e0`, the original workspace baseline and the migration cutover | Recorded at their own revisions. Not re-run. Superseded where marked. |
+| Planned capabilities | Contracts and tasks in the [execution plan](planning/README.md) | Not available. Nothing there is claimed as product behavior. |
+| Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
+
+**No release candidate has been selected.** `8d5dbb2` is the current verified
+baseline and the evidence a candidate would build on. The maintainer selects
+the release version, the tag and the revision. Documentation-only commits after
+`8d5dbb2` do not change the inputs the hosted runs tested. This record names
+the revision that each run covered.
+
+## Current baseline
+
+The product at `8d5dbb2` has package version `0.1.0` and composes the
+components pinned in [`integration/components.toml`](../integration/components.toml).
+
+| Input | Pinned value |
+| --- | --- |
+| Framework and fixture set | [`23cb3df`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/23cb3df2979ba32e4228f3223f372510533dfd6b) |
+| Scan | [`3a15ee1`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/3a15ee1763fb1b9deeea8cc3ba98ded84578932b) |
+| Web | [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) |
+| Embedded Web bundle SHA-256 | `39b160d8eb7c3f861a011b024ee61e4a2f31334c0c066b56a50b336839268b22` |
+| Product `Cargo.lock` SHA-256 | `d722e7ba0eea1df47807ed8411e9aa0b6740bfb9ae0204a06bf1d0f351f36924` |
+| Toolchain | Rust `1.99.0`, `cargo-build-sbf` `4.5.0`, Solana platform-tools `v1.58` |
+
+Framework, Scan and Web continue independent development. Their default
+branches can differ from these pins. Only a product pin update changes what the
+product contains, and this baseline includes no unadopted component work.
+[Component update policy](component-updates.md) · [Migration ledger](migration-status.md)
+
+## Current candidate evidence
+
+Hosted runs on `main` at
+[`8d5dbb2`](https://github.com/Zerovant-Labs/tokenscope/commit/8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533).
+Each run concluded `success`.
+
+| Workflow | Run | Covers |
+| --- | --- | --- |
+| CI | [49344127081](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081) | Formatting and strict Clippy, the workspace tests, the release build with the command and exit-code checks, archive and content checksum verification with `doctor` after extraction, terminal restoration, and the dependency audit. |
+| Live demo | [49344127207](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127207) | The Solana Foundation escrow example checked with `sbf-run` against its expected findings and clean controls. |
+| Security Audit and SARIF | [49344127078](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127078) | TokenScope run on its own demo programs, with the SARIF report uploaded to this repository's code scanning. It is not a dependency audit. |
+| Security Audit and SARIF, scheduled | [49434665144](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49434665144) | The same workflow on its weekly schedule, 2026-12-15, at the same revision. |
+
+The Docker and public-evaluation workflow runs only when its path filters
+match, so it did not run at `8d5dbb2`. Its latest run is
+[49322114222](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49322114222)
+at [`9933939`](https://github.com/Zerovant-Labs/tokenscope/commit/99339396d79cbbe2601b8a92f0a85b234a34a6ac).
+Between those two revisions only files under `docs/` changed
+(`git diff --name-only 9933939 8d5dbb2`). The Dockerfile, exporter, Rust, Web,
+fixture and dependency inputs are therefore the same. That evidence applies by
+identical inputs and was not executed again at `8d5dbb2`.
+[Closure evidence](post-migration-closure.md)
+
+The CI job keeps a Linux x86-64 archive as a GitHub Actions artifact. The
+Docker run keeps container and evaluation-source artifacts. These are review
+artifacts with limited retention. They are not releases.
+
+This evidence does not show:
+
+- A published release, or a selected version, tag or revision.
+- Hosted verification on macOS arm64. That platform has only the historical
+  local evidence below.
+- Service readiness or tenant isolation for any deployment. The
+  [HTTP v1 contract](http-contract.md) and the [threat model](threat-model.md)
+  describe the local provider.
+- The behavior of Framework or Scan work that the product has not adopted.
+
+## Current hosted evidence and audit qualification
+
+Job-level detail for the runs above, all at `8d5dbb2`. The facts come from
+GitHub's run metadata and logs on 2026-12-15.
+
+### Jobs
+
+| Job | Result | What the job did |
+| --- | --- | --- |
+| [CI lint](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847172533) | success | Formatting, strict Clippy, and strict Clippy with the test-only fault-injection feature. |
+| [CI test](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847172516) | success | Bootstrapped the pinned inputs and verified the embedded Web bundle. Ran the workspace tests: 47 passed across seven result sets. Ran the release build and the release checks: 65 of 65 passed. Packaged the archive, verified its sidecar and `SHA256SUMS`, and ran `doctor` after extraction, which reported the environment OK. Ran the terminal restoration check. |
+| [CI audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847171664) | success | The dependency audit, qualified below. |
+| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127207/job/151847172356) | success | Built the Solana Foundation escrow example and checked it with `sbf-run`. |
+| [Security Audit and SARIF](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127078/job/151847171977) | success | Built the demo programs, ran the audit campaign and uploaded the SARIF report. |
+| [Scheduled Security Audit and SARIF](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49434665144/job/152168388963) | success | The same job on its weekly schedule. |
+
+The workspace test count equals the 47 product tests the
+[migration ledger](migration-status.md#test-locations) assigns to this
+repository. The other 326 baseline tests belong to Framework and Scan.
+
+### Linux x86-64 archive
+
+The CI job retained the artifact
+`tokenscope-linux-x86_64-8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533` until
+2027-03-14. GitHub reports its artifact digest as
+`sha256:c99a6b223ff2d3b3eb55aa3de3877b393208ba4c340636cca3bba53d7da41025`.
+It is a review artifact. It is not a release asset.
+
+An independent download on 2026-12-15 checked the archive without running it.
+The sidecar matched the tarball SHA-256
+`a52033dfa77fcf54ba8ec4f003de375baaf4e242fbb63e02f57ab0bded309f2d`, the
+member paths were safe, and all six content checksums matched. That tarball
+digest equals the Linux digest the migration ledger records for the cutover
+revision. The binary is Linux x86-64 and was not executed on the macOS arm64
+review host. The job's own `doctor` run covers execution.
+
+| Content | SHA-256 |
+| --- | --- |
+| `tokenscope` | `d2426b8b1e77eab284082ff4fb79e537a3d6bce07e6024aa1668e96c9805f2ce` |
+| `programs/demo_escrow_vulnerable.so` | `fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d` |
+| `programs/demo_escrow_corrected.so` | `ab852f66af893c8b201d1f6b20298d782e46fb84fe7a6e72068743131df1e71d` |
+| `programs/demo_hook.so` | `a75ba188cfc63ee3c799126d48daff3813e5149c90a40089510d2640301c1dde` |
+| `programs/demo_forwarder.so` | `a6311399052c49bd6607f3041487a18430b43fc2b57437aa170aaae37ed1e602` |
+
+The job's `doctor` output reports the same four fixture digests and the bundled
+Token-2022 ELF digest `b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4`.
+
+### Dependency audit qualification
+
+**Passes with conditions.** The audit job exited 0. That means the host lockfile
+has no vulnerability outside the two exceptions below, under this policy and
+the advisory database as fetched during that run. It does not mean the graph
+has no advisory.
+
+| Item | State |
+| --- | --- |
+| Tool | `cargo-audit` 0.23.0 from `cargo install cargo-audit --locked`, which takes the latest version at run time. The job fetched the advisory database during the run and loaded 1,645 advisories. A later run can differ. |
+| Scope | The product `Cargo.lock` only, 516 crate dependencies. Framework CI audits its own host graph and four fixture lockfiles at its pin, and that job passed in [run 49261657804](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49261657804). The detached fuzz and Anchor demo lockfiles are in Framework, and no audit step in either CI workflow at these pins covers them. The [dependency review](dependency-review.md#local-audit-after-the-json-update) records their earlier local result, which still reports the Dalek advisory. |
+| Exception 1 | `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3, applied by the workflow guard only when the declared and active compiler are stable Rust 1.99.0, the lock has a single registry-sourced Dalek 4.1.3 entry, and no compiler override is set. The job printed the notice that the exception applied. It is maintainer-approved and temporary. Remove it when the pinned graph resolves a patched Dalek. The advisory is not resolved. [Rationale](dependency-review.md#dependency-audit) |
+| Exception 2 | `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5, from [`.cargo/audit.toml`](../.cargo/audit.toml), with its justification in the dependency review. |
+| Allowed warnings | Four unmaintained transitive packages with no patched release: `bincode` 1.3.3 (`RUSTSEC-2025-0141`), `derivative` 2.2.0 (`RUSTSEC-2024-0388`), `libsecp256k1` 0.7.2 (`RUSTSEC-2025-0161`) and `paste` 1.0.15 (`RUSTSEC-2024-0436`). [Owners and constraints](dependency-review.md#remaining-transitive-warnings) |
+| Recurrence | The audit job runs on pushes to `main` and on pull requests. It has no schedule, so an advisory published later is not seen until the next run. The scheduled workflow is the SARIF campaign, not a dependency audit. |
+
+Changing the compiler, the lockfile's Dalek entry or the exception conditions
+removes the exception, and the audit then fails on the Dalek advisory.
+
+## Historical local candidate
+
+> **Historical verification.** This paragraph is the original handoff text for a
+> pre-migration local candidate. It is not the current baseline.
+
 Local candidate `0.1.0-a6a52e0` uses source revision
 `a6a52e0bd48b0c24610994a31932bde9c3dbd05b`. The package version is `0.1.0`.
 The maintainer selects the public release version and tag.
@@ -11,8 +154,20 @@ The maintainer selects the public release version and tag.
 - The scan UI and CLI explain unscored comparisons and show informational notes. Generic batch output distinguishes configured checks from observed findings.
 - Updated `serde_json` to `1.0.157` in the host workspace, fuzz harness, and Anchor demo locks. The pinned runtime's remaining audit findings are recorded in the [dependency review](dependency-review.md).
 - The synthetic share-ledger fixture pair verifies the registered SBF campaign lifecycle locally, including reports, replay, minimization, corpus reuse, and serial and parallel agreement. The fixture sources and acceptance tests are for development. [Level 2 acceptance evidence](development-status.md#checkpoint-31--l2-a-shared-lifecycle)
+- The product is built from pinned Framework, Scan and Web revisions and a
+  digest-verified Web bundle. Commands, schema versions and exit codes are
+  unchanged. [Migration ledger](migration-status.md)
+
+> These notes were drafted at `a6a52e0`. They were not re-reviewed against
+> `8d5dbb2`, and no release has been published.
 
 ## Local macOS arm64 distribution
+
+> **Historical local verification** at candidate `a6a52e0`, before the
+> migration. It was not re-run at `8d5dbb2`. The archive digest and local path
+> describe that candidate only, and the archive was not published. At the
+> current baseline, build the fixtures first with
+> `python3 scripts/bootstrap-components.py`, which fills `target/sbf-programs`.
 
 The source install and archive use Rust `1.99.0`, `cargo-build-sbf` `4.5.0`,
 and Solana platform-tools `v1.58`. The archive uses the existing packager's
@@ -54,9 +209,23 @@ contents and run `doctor` from the extracted directory.
 
 ## Hosted status and remaining release gates
 
+State on 2026-12-15 for the current baseline.
+
+| Gate | State |
+| --- | --- |
+| Release version, tag and publication | GitHub lists no release. A `v0.1.0` tag already exists. It is an annotated tag on [`6ab5128`](https://github.com/Zerovant-Labs/tokenscope/commit/6ab5128e9763c93671c63ad10418e69ef1e1aaaf), dated 2026-11-21, which predates the migration and every revision in this handoff. It identifies none of the evidence above. The [update policy](component-updates.md#versions-and-immutable-inputs) says never to move an existing tag, so choosing the version, tag and revision is a maintainer decision. |
+| Private vulnerability reporting | The [GitHub API](https://api.github.com/repos/Zerovant-Labs/tokenscope/private-vulnerability-reporting) returned `{"enabled":false}` on 2026-12-09 and again on 2026-12-15. The maintainer needs to enable it, confirm a monitored contact, and record the confirmed channel in the [security policy](../SECURITY.md). [GitHub configuration instructions](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) |
+| Hosted verification | Passing at `8d5dbb2` for Linux x86-64, as the table above shows. No hosted archive exists for macOS arm64. |
+| Dependency disposition | The hosted audit of the host lockfile passed at `8d5dbb2` under the maintainer-approved scoped exception for `RUSTSEC-2026-0620`, with four allowed warnings. The Dalek advisory is not resolved in the pinned graph. [Audit qualification](#current-hosted-evidence-and-audit-qualification) · [Dependency review](dependency-review.md#dependency-audit) |
+| Distribution and private integration | Durable anonymous distribution, private CI provisioning and any visibility change stay owner gates. [Distribution policy](distribution-policy.md#visibility-gate-and-remaining-owner-decisions) |
+
+### Historical hosted status (superseded)
+
+Recorded on 2026-12-09 for candidate `a6a52e0`. The current gates above replace
+these rows. They remain so that the earlier record stays readable.
+
 | Gate | Evidence or required decision |
 | --- | --- |
-| Private vulnerability reporting | The repository's [public GitHub API](https://api.github.com/repos/Zerovant-Labs/tokenscope/private-vulnerability-reporting) returned `{"enabled":false}` on 2026-12-09. The maintainer needs to enable it, confirm a monitored security contact, and record the confirmed channel in the [security policy](../SECURITY.md). [GitHub configuration instructions](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) |
 | Hosted verification | GitHub's default branch is at [`1f85c6a`](https://github.com/Zerovant-Labs/tokenscope/commit/1f85c6a7f08eaeb3d7512eab26dff85e41ed2ab7). Its [CI run](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970) retained a Linux x86-64 package and failed the dependency audit. The workflow API returned no push or pull-request runs for `a6a52e0`. Final-candidate CI and Linux distribution verification are pending. |
 | Dependency disposition | The final audit with RustSec database revision [`94bf588`](https://github.com/RustSec/advisory-db/commit/94bf588e60c2b4779286058de56a44d65725d6ec) reports Dalek `RUSTSEC-2026-0620` in the host, detached fuzz, and Anchor demo locks. The four lightweight fixture locks passed. The source install reported yanked `serde`, `serde_core`, and `serde_derive` at `1.0.229`. The Dalek disposition and install warnings remain open. [Dependency review](dependency-review.md) |
 | Publication | The [GitHub Releases API](https://api.github.com/repos/Zerovant-Labs/tokenscope/releases) returned an empty list. Publication and the release version and tag remain maintainer decisions after the integration checks. |
