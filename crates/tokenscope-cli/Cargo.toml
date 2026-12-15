@@ -19,15 +19,15 @@ log = "0.4"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-executor = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-scan = { git = "https://github.com/Zerovant-Labs/tokenscope-scan.git", rev = "3a15ee1763fb1b9deeea8cc3ba98ded84578932b" }
-tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
-tokenscope-shrinker = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "23cb3df2979ba32e4228f3223f372510533dfd6b" }
+tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-executor = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-scan = { git = "https://github.com/Zerovant-Labs/tokenscope-scan.git", rev = "ca429554cfc4ffd270457cdb3877fe0850f3baea" }
+tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
+tokenscope-shrinker = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58" }
 tokenscope-tui = { path = "../tokenscope-tui" }
 
 [features]
