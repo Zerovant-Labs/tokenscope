@@ -1,12 +1,15 @@
-# Already-public source revisions approved for the evaluation export.
-# Updating a component pin does not authorize exporting a new private revision.
+# Exact public source revisions approved for the evaluation export. The exporter
+# requires each to equal the integration manifest pin. There are no ranges or
+# wildcards. Updating a pin never approves a revision: see
+# docs/decisions/m04-evaluation-export-approval.md for the owner decision and
+# the previously approved revisions to restore on revert.
 policy_version = 1
 
 [framework]
-rev = "23cb3df2979ba32e4228f3223f372510533dfd6b"
+rev = "df4d6e09471a72a64b0621bd55d1bf4a126cff58"
 
 [scan]
-rev = "3a15ee1763fb1b9deeea8cc3ba98ded84578932b"
+rev = "ca429554cfc4ffd270457cdb3877fe0850f3baea"
 
 [web]
 rev = "11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8"
