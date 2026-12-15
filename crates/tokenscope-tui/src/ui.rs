@@ -9,7 +9,8 @@ use ratatui::{
 };
 use tokenscope_invariants::Verdict;
 use tokenscope_model::{
-    Action, MintExtension, OutcomeClass, RunRecord, Severity, Snapshot, StepStatus, Totals,
+    Action, MintExtension, OutcomeClass, RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus,
+    Totals,
 };
 use tokenscope_report::render_finding_text;
 
@@ -654,10 +655,78 @@ fn reports(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(para(lines, "Reports and reproduction", app.scroll), area);
 }
 
+/// Help sections that describe how this view behaves today: mode, trust boundary, runtime,
+/// cancellation, limits and schema handling. Each line states current behavior only.
+fn operating_notes() -> Vec<Line<'static>> {
+    vec![
+        plain(""),
+        plain("Mode and trust boundary"),
+        plain(
+            "  Live mode starts a campaign on a worker thread and shows its results as they arrive.",
+        ),
+        plain(
+            "  `tokenscope tui --snapshot <screen>` runs the same campaign headlessly and prints one screen.",
+        ),
+        plain(
+            "  This view makes no network requests and opens no listener. Runs use the program dir.",
+        ),
+        plain(
+            "  Side effects happen only on a key: r, t, x run a campaign; p or Enter replays a case; e writes artifacts.",
+        ),
+        plain(
+            "  The corpus is read, never written. Opening saved campaigns or reports is not implemented.",
+        ),
+        plain(""),
+        plain("Runtime and features"),
+        plain(format!(
+            "  tokenscope-tui {} on the pinned Mollusk SVM; see docs/toolchain.md and Cargo.lock for versions",
+            env!("CARGO_PKG_VERSION")
+        )),
+        plain(format!(
+            "  fault injection (test-only): {}",
+            if cfg!(feature = "fault-injection") {
+                "compiled in"
+            } else {
+                "off"
+            }
+        )),
+        plain(""),
+        plain("Cancellation"),
+        plain(
+            "  There is no cancel key. q or Ctrl-C quits; SIGTERM and SIGHUP also exit and restore the terminal.",
+        ),
+        plain(
+            "  r, t and x start a new run and drop the old one. The old worker stops after its current scenario.",
+        ),
+        plain(
+            "  A scenario in progress is not interrupted. Export is refused until the campaign finishes.",
+        ),
+        plain(""),
+        plain("Resource limits"),
+        plain(
+            "  Generated scenarios: at most 10,000, checked when `tokenscope tui` starts. One target at a time.",
+        ),
+        plain(
+            "  The activity log keeps the last 200 lines. Compute per instruction follows Mollusk's budget.",
+        ),
+        plain("  The TUI sets no wall-clock, memory or output limit on a run."),
+        plain(""),
+        plain("Schema compatibility"),
+        plain(format!(
+            "  Exported artifacts carry schema_version {SCHEMA_VERSION}; readers reject any other version."
+        )),
+        plain("  Missing optional fields in older schema-v1 files stay unknown. See FORMAT.md."),
+    ]
+}
+
 fn help(frame: &mut Frame, app: &App, area: Rect) {
     let o = &app.opts;
     let inv_ids: Vec<_> = app.invariant_catalog().into_iter().map(|d| d.id).collect();
-    let lines = vec![
+    let program_dir = o.program_dir.as_ref().map_or_else(
+        || "default (TOKENSCOPE_PROGRAM_DIR, else target/sbf-programs)".to_string(),
+        |d| d.display().to_string(),
+    );
+    let mut lines = vec![
         plain("Settings"),
         kv("  target", o.target.clone()),
         kv(
@@ -675,6 +744,7 @@ fn help(frame: &mut Frame, app: &App, area: Rect) {
         ),
         kv("  output dir", o.out_dir.display().to_string()),
         kv("  corpus dir", o.corpus_dir.display().to_string()),
+        kv("  program dir", program_dir),
         plain(""),
         plain("Capabilities (verified by executable tests)"),
         plain(
@@ -712,5 +782,6 @@ fn help(frame: &mut Frame, app: &App, area: Rect) {
         ),
         plain("  ?  help     q or Ctrl-C  quit"),
     ];
+    lines.extend(operating_notes());
     frame.render_widget(para(lines, "Configuration and help", app.scroll), area);
 }
