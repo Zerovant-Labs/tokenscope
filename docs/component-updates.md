@@ -68,3 +68,23 @@ A future private product update and an older public evaluation snapshot may
 therefore have different pins. Keep each snapshot's original lockfile,
 source manifest, provenance and checksums together. Do not rewrite either
 snapshot to make their build identities appear equal.
+
+## Adoption ledger
+
+Each row is one M04 batch. Previous pins stay recorded so a normal revert
+restores them.
+
+| Batch | Framework and fixtures | Scan | Web | `Cargo.lock` SHA-256 | Previous pins |
+| --- | --- | --- | --- | --- | --- |
+| M04-2 (TS-R2-7CB93BB6-P01) | [`df4d6e0`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/df4d6e09471a72a64b0621bd55d1bf4a126cff58) | [`ca42955`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/ca429554cfc4ffd270457cdb3877fe0850f3baea), merge of Scan PR 10 (COMPOSE-1) | unchanged, [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) | `d83d50d0…db6e3` | Framework `23cb3df`, Scan `3a15ee1`, lock `d722e7ba…6924` |
+
+The three fixture checksum manifests are byte-identical at `df4d6e0`, so their
+pinned digests did not change. Every `tokenscope-*` Framework package in the
+lock resolves to the single `df4d6e0` source, and `tokenscope-scan` depends on
+that same identity. The Web bundle and its digest are untouched.
+
+**Evaluation export.** `integration/evaluation-sources.toml` still approves
+only `23cb3df`, `3a15ee1` and `11f9bc5`. The exporter therefore fails closed
+for this composition. That is the designed behavior, not a regression. A new
+public export needs a separate owner review of redistribution rights and the
+source boundary, approved in its own PR.
