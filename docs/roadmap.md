@@ -1,9 +1,12 @@
 # TokenScope roadmap
 
 The [development ledger](development-status.md) records commands, results, and
-the baseline for each milestone. The newest release changes have local evidence.
-GitHub Actions has yet to run on those changes, and the disclosure route requires
-maintainer verification.
+the baseline for each milestone. The Level 1 and Level 2 local evidence is
+historical and predates the component migration. Hosted workflows have since
+passed on product `main` at `8d5dbb2` with the pinned components, and no release
+is published. The private disclosure route is still unconfirmed. The
+[release handoff](release-candidate.md) separates current, historical and
+planned evidence.
 
 ## Level 1 — Developer utility
 
@@ -16,9 +19,12 @@ and corpus regressions. See the [artifact formats](../FORMAT.md),
 Release acceptance requires a successful hosted CI run on the candidate commit,
 a checksummed archive that passes `doctor` after extraction, and an active private
 disclosure channel with a named maintainer responsible for it. The source and
-archive installations passed locally. The hosted baseline retained a Linux
-package and failed its dependency audit. Private vulnerability reporting is
-disabled. See the [release handoff](release-candidate.md) for the evidence and
+archive installations passed locally at the historical candidate `a6a52e0`.
+At the current baseline `8d5dbb2`, hosted CI passed, including the dependency
+audit under a scoped exception, and its job verified a Linux x86-64 archive and
+ran `doctor` after extraction. No candidate is selected or published. Private
+vulnerability reporting remains disabled, so the disclosure condition is not
+met. See the [release handoff](release-candidate.md) for the evidence and
 pending gates.
 
 ## Level 2 — Reusable framework
@@ -33,9 +39,10 @@ The synthetic share-ledger pair passes the local non-escrow acceptance checks
 against real SBF. Its [acceptance tests](../crates/tokenscope-cli/src/commands/share_ledger_acceptance.rs)
 use the CLI's bounded prefix generator and the shared engine, report, replay,
 minimization, and corpus APIs. The [generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
-documents the verified local onboarding and spec relocation procedure. Hosted
-verification of the optional instruction-location check and final integration
-are pending.
+documents the verified local onboarding and spec relocation procedure. The
+share-ledger acceptance tests run in product CI, and they passed at `8d5dbb2`.
+The optional instruction-location check runs in Framework CI, as described
+below.
 
 ### Non-escrow fixture contract
 
@@ -82,9 +89,9 @@ and an untraced control. The retention cap applies to the collected locations
 after Mollusk allocates its transient register traces.
 
 Guided campaigns explore scenario inputs using declared prefixes or input-space
-dimensions. Observed PCs are execution evidence. The [CI workflow](../.github/workflows/ci.yml)
-adds a separate feature-enabled memo test step after the default suite. Its
-command passed locally and awaits a hosted run on a candidate revision.
+dimensions. Observed PCs are execution evidence. Framework's [CI workflow](https://github.com/Zerovant-Labs/tokenscope-framework/blob/23cb3df2979ba32e4228f3223f372510533dfd6b/.github/workflows/ci.yml)
+at the pinned revision adds a separate feature-enabled memo test step. Its
+[hosted run](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49261657804) passed. The product CI does not run this step.
 
 ## Original advanced items
 

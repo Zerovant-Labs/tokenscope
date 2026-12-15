@@ -93,8 +93,15 @@ using declared prefixes or scenario dimensions.
 ## Status and verification
 
 The original workspace baseline passed **373 default Rust tests**, nine
-opt-in executions, and **65 release checks**. The component migration
-records where those checks run and which revisions compose the product.
+opt-in executions, and **65 release checks**. That is historical evidence. The
+component migration records where those checks run and which revisions compose
+the product. Hosted CI, the demo workflow and the audit workflow passed on
+`main` at `8d5dbb2` with the pinned components. Framework and Scan continue
+independent development, and the product uses only its pinned revisions. No
+release is published and no release candidate is selected. The release handoff
+separates local, hosted and published evidence. It does not describe the
+deployment behind the hosted scanner link above, which this repository does not
+record.
 [Migration and verification](docs/migration-status.md) · [Release handoff](docs/release-candidate.md)
 
 See the [roadmap](docs/roadmap.md) for the Level 1 and Level 2 gates and the

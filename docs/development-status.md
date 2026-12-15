@@ -5,17 +5,39 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Level 1.** Candidate `a6a52e0` passed local workspace, release, and macOS
-  arm64 distribution checks. The hosted follow-up matched the Dalek failure
-  and removed four host audit warnings with compatible lockfile updates. The
-  maintainer approved the temporary stable host audit exception. The updated
-  locks and CI policy need hosted candidate verification, and the private
-  disclosure channel remains unconfirmed.
+- **Level 1.** Historical: candidate `a6a52e0` passed local workspace, release,
+  and macOS arm64 distribution checks before the migration. The hosted
+  follow-up matched the Dalek failure and removed four host audit warnings
+  with compatible lockfile updates. The maintainer approved the temporary
+  stable host audit exception. Current: hosted CI, the demo workflow and the
+  audit workflow passed on `main` at `8d5dbb2` with the pinned components,
+  including the dependency audit under that exception and a verified Linux
+  x86-64 archive. No candidate is selected and no release is published. The
+  private disclosure channel remains unconfirmed.
   [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
-- **Level 2.** The final local candidate passed the synthetic share-ledger
-  lifecycle, escrow controls, and the optional instruction-location regression.
-  The generic onboarding guide covers the verified workflows. Hosted verification
-  remains pending. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+- **Level 2.** Historical: the final local candidate passed the synthetic
+  share-ledger lifecycle, escrow controls, and the optional instruction-location
+  regression. The generic onboarding guide covers the verified workflows.
+  Current: the share-ledger acceptance tests passed in product CI at `8d5dbb2`,
+  and the instruction-location regression passed in Framework CI at the pinned
+  revision. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+
+## Checkpoint 48 — R07 current release handoff
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533` |
+| Working tree at start | Clean isolated worktree. The primary checkout holds untracked `token-AGENTS.md` and `TokenScope_Repository_Work_Checklist.md`, left in place. |
+| Active scope and ownership | master-release owns `docs/release-candidate.md`, `docs/roadmap.md`, this ledger, `README.md` and `SECURITY.md`. |
+| Acceptance criterion | Refresh the release handoff against the recorded baseline. Distinguish local verification, hosted success and actual publication. |
+| Limits | Documentation only. No build, test, push, tag, release or setting change. Aggregate token usage was unavailable. |
+| Status | `VERIFIED` by static review. Hosted facts come from GitHub at the dates recorded in the handoff. |
+
+- Reorganized the release handoff into current candidate evidence, historical verification, planned capabilities and publication. Kept the original candidate paragraph, draft notes, macOS arm64 procedure and the 2026-12-09 hosted table, each labelled historical or superseded. Kept the headings that other documents link to.
+- Recorded the pinned inputs from `integration/components.toml`. Recorded the hosted runs on `main` at `8d5dbb2` and that the Docker and evaluation evidence at `9933939` applies by identical inputs, with only `docs/` files changed between the two.
+- Recorded that GitHub lists no release, that a `v0.1.0` tag from 2026-11-21 predates every revision in the handoff, and that private vulnerability reporting was still disabled on 2026-12-15. Selecting the version, tag and revision stays a maintainer decision.
+- Updated the roadmap, README and security policy to the same record. Preserved the Level 3–5 documentation-only gates and every historical checkpoint.
+- Did not run the local build or tests, and did not adopt any Framework or Scan change. Both continue independent development.
 
 ## Checkpoint 47 — L1-A approved stable host audit exception
 
