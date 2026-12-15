@@ -429,3 +429,67 @@ fn extended_mode_and_profiles_suite_render_13_invariants_and_extensions() {
     assert!(inv_app.invariant_sel < 6);
     assert_eq!(inv_app.pending, Some(Command::Rerun));
 }
+
+#[test]
+fn help_documents_mode_trust_runtime_cancellation_limits_and_schema() {
+    // Needs no fixtures: the help screen renders from options alone.
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = App::new(opts(VULN, dir.path().to_path_buf()));
+    app.screen = Screen::Help;
+    let h = render_to_string(&app, 170, 120);
+    for needle in [
+        "program dir: default (TOKENSCOPE_PROGRAM_DIR, else target/sbf-programs)",
+        "Mode and trust boundary",
+        "Live mode starts a campaign",
+        "--snapshot <screen>",
+        "no network requests and opens no listener",
+        "Opening saved campaigns or reports is not implemented",
+        "Runtime and features",
+        "pinned Mollusk SVM",
+        "fault injection (test-only): off",
+        "There is no cancel key",
+        "A scenario in progress is not interrupted",
+        "Export is refused until the campaign finishes",
+        "at most 10,000",
+        "sets no wall-clock, memory or output limit",
+        "Schema compatibility",
+        "stay unknown",
+    ] {
+        assert!(h.contains(needle), "missing {needle:?}\n{h}");
+    }
+    assert!(
+        h.contains(&format!(
+            "schema_version {}",
+            tokenscope_model::SCHEMA_VERSION
+        )),
+        "{h}"
+    );
+    // The documented shortcuts and limitations are still present.
+    assert!(h.contains("Shortcuts") && h.contains("not proof of exploitability"));
+}
+
+#[test]
+fn help_sections_are_reachable_by_scrolling_a_small_terminal() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = App::new(opts(VULN, dir.path().to_path_buf()));
+    app.screen = Screen::Help;
+    let top = render_to_string(&app, 140, 30);
+    assert!(
+        top.contains("Settings") && !top.contains("Schema compatibility"),
+        "{top}"
+    );
+    app.scroll = 40;
+    let bottom = render_to_string(&app, 140, 30);
+    assert!(bottom.contains("Schema compatibility"), "{bottom}");
+}
+
+#[test]
+fn documented_absence_of_a_cancel_key_matches_key_handling() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = App::new(opts(VULN, dir.path().to_path_buf()));
+    for c in ['c', 'a', 'C'] {
+        press(&mut app, KeyCode::Char(c));
+        assert!(!app.should_quit, "{c} must not quit");
+        assert!(app.pending.is_none(), "{c} must not request a side effect");
+    }
+}
