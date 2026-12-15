@@ -367,7 +367,11 @@ mod tests {
 
     use tokenscope_model::trace::evidence_sha256;
 
-    use super::run;
+    use std::io::Write as _;
+
+    use clap::Parser as _;
+
+    use super::{Cli, EXIT_USAGE, commands};
 
     /// SHA-256 of the Framework VIEW-1 sample manifest recorded in COMPOSE-1.
     const MANIFEST_SHA256: &str =
@@ -404,11 +408,25 @@ mod tests {
         String::from_utf8(bytes).unwrap()
     }
 
+    /// Parse and dispatch without `run`, which sets the process-wide build-lock digest and would
+    /// leak into other unit tests that expect it unset.
     fn tokenscope(args: &[&str]) -> (i32, String, String) {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let mut full = vec!["tokenscope"];
         full.extend_from_slice(args);
-        let code = run(full, &mut out, &mut err);
+        let code = match Cli::try_parse_from(full) {
+            Err(error) => {
+                err.extend_from_slice(error.to_string().as_bytes());
+                EXIT_USAGE
+            }
+            Ok(cli) => match commands::dispatch(cli.command, &mut out) {
+                Ok(code) => code,
+                Err(error) => {
+                    let _ = writeln!(err, "error: {error}");
+                    error.exit_code()
+                }
+            },
+        };
         (
             code,
             String::from_utf8(out).unwrap(),
