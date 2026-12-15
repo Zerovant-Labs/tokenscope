@@ -80,6 +80,24 @@ consumer records `unavailable`. Compare compiler features and runtime
 settings separately. Provenance is
 optional on read and is independent of campaign, scenario, and finding IDs.
 
+A trace may also include these optional v1 fields. Each is absent from older
+artifacts and leaves its subject unknown when absent. The Framework owns their
+meaning. This file names only the persisted fields.
+
+- `environment`: PROVENANCE-1 v1 identity of the producing adapter, runtime and
+  host, with explicit availability for fields the producer could not establish.
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/crates/tokenscope-model/src/trace.rs)
+- `resources`: observed wall time, CPU time, peak memory and output size, each with an
+  availability state. It is a measurement record, not a limit or a verdict.
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/crates/tokenscope-model/src/trace.rs)
+- `required_property_evidence`: PROPERTY-1 v1 record of the properties a
+  versioned declaration required for this trace. It carries `producer_namespace`,
+  `profile_id`, `profile_version`, `observation_sha256` and `properties[]`.
+  Each required position is a zero-based index into `steps[]`, even when a step's own
+  `index` differs. An absent record leaves required-property history unknown. It does
+  not change the meaning of `has_applicable_verdicts`.
+  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/property-evidence.md)
+
 To compare a scenario replay with an earlier campaign, use
 `tokenscope replay <scenario.json> --against <campaign.json>` and supply the
 same target spec and invariant options where applicable. This compares
@@ -99,6 +117,15 @@ bytes of SHA-256 in lowercase hex over `target|seed` followed by `|<scenario_id>
 for each run in order. Campaigns omit timestamps. Compare provenance and
 outcomes when checking reproducibility of an execution.
 
+Saved summaries and findings keep the meaning they had when written. A
+run's classification says how the run ended. It is independent of whether a
+declared property set was fully evidenced. Completeness is scoped to a
+versioned requirement declaration and counts its positions as `required`,
+`observed`, `held`, `violated`, `inapplicable`, `excluded`, `missing` and
+`unknown`. Do not merge these states into one pass or fail. A campaign with no
+declaration, or only findings, supplies no required-property numerator or
+denominator.
+
 ## Report (`report.json`, `schema_version` 1)
 
 The JSON report contains `{schema_version, tokenscope_version, campaign_id, target, seed, totals, runs[], findings[]}`.
@@ -116,6 +143,39 @@ errors are JUnit errors, violated invariants are failures, and unexpected execut
 rejections without an invariant violation are skipped. Passing JUnit cases carry
 the applicability detail in `system-out`.
 
+
+## Framework-defined artifacts and projections
+
+The product writes only the artifacts above, at `schema_version` 1. The following
+are defined and versioned by the Framework at the revision in the
+[component manifest](integration/components.toml). The product does not write them.
+Each is a separate document or a derived view. None changes a v1 artifact above, and
+none needs a migration of one. Keep the original bytes to read an artifact with its
+original reader.
+
+| Name | Persisted shape | Reader checks | Specification |
+| --- | --- | --- | --- |
+| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/property-evidence.md) |
+| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/evidence-redaction.md) |
+| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/portable-evidence.md) |
+| Compatibility profile and assessment | PROFILE-1 v1 declaration | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/compatibility-profile.md) |
+| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/fixtures/saved-evidence/manifest.json) |
+| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/saved-comparison.md) |
+
+A VIEW-1 projection is computed from the saved bytes and never replaces them. It
+names the source by SHA-256 and positions by zero-based source index. It keeps
+`observed`, `absent`, `missing`, `unknown`, `redacted` and `unavailable` apart and
+writes quantities as exact signed base-10 strings with their unit and scale, never as
+floating point. A reader must not treat a field it cannot resolve as zero or false. The
+VIEW-1 version is independent of the artifact `schema_version`.
+
+Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
+RPC call or replay and writes no file.
+
+[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/ca429554cfc4ffd270457cdb3877fe0850f3baea/docs/scanner.md)
+responses keep the SCAN-V1 contract. The Scan revision adds a library interface
+that checks saved evidence against a compatibility profile and writes no new
+product artifact.
 
 ## Corpus case (`fixtures/corpus/<id>.json`, `schema_version` 1)
 
@@ -193,3 +253,11 @@ input for each distinct scenario associated with a finding.
 Changes that older readers cannot parse require a new `schema_version`.
 Readers reject versions they do not know. Optional v1 fields documented above
 may be absent from older artifacts.
+A reader also rejects a document whose declared `kind` differs from the reader's,
+and a document that omits `schema_version`. Only legacy generic batch output has
+no version. A newer Framework contract, such as PROPERTY-1, PROFILE-1 or VIEW-1,
+adds optional fields or separate documents instead of changing `schema_version`.
+The product pins one Framework revision, so an artifact written at an earlier pin
+stays readable and its fields are never rewritten. The product's
+[compatibility tests](crates/tokenscope-cli/tests/cli.rs) read the reviewed
+Framework samples with and without the optional evidence.
