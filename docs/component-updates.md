@@ -57,7 +57,7 @@ in both provider and consumer before the product adopts them.
 ## Public export approval is separate
 
 [`integration/evaluation-sources.toml`](../integration/evaluation-sources.toml)
-allows only the already-public migration component revisions. A dependency
+allows only the exact public component revisions an owner approved. A dependency
 update alone must not authorize publishing new private source. If the
 component pin changes, the current evaluation exporter fails closed until
 an owner separately reviews redistribution rights and the source boundary,
@@ -83,8 +83,9 @@ pinned digests did not change. Every `tokenscope-*` Framework package in the
 lock resolves to the single `df4d6e0` source, and `tokenscope-scan` depends on
 that same identity. The Web bundle and its digest are untouched.
 
-**Evaluation export.** `integration/evaluation-sources.toml` still approves
-only `23cb3df`, `3a15ee1` and `11f9bc5`. The exporter therefore fails closed
-for this composition. That is the designed behavior, not a regression. A new
-public export needs a separate owner review of redistribution rights and the
-source boundary, approved in its own PR.
+**Evaluation export.** `integration/evaluation-sources.toml` approves
+`df4d6e0`, `ca42955` and `11f9bc5` by the owner decision in
+[M04 · Evaluation export approval](decisions/m04-evaluation-export-approval.md).
+Before it, the exporter failed closed for this composition, as designed. The
+allowlist holds one revision per component, so the older pair is no longer
+exportable from `main`. Its snapshot stays valid with its own lockfile.
