@@ -126,3 +126,37 @@ Responses include `X-Content-Type-Options: nosniff`, wildcard CORS with
 use `Cache-Control: no-store`. The service embeds the UI for startup and
 page delivery without a network request. The page's optional font stylesheet
 and API actions can make network requests.
+
+## Contract tests
+
+[`crates/tokenscope-cli/tests/http-contract.rs`](../crates/tokenscope-cli/tests/http-contract.rs)
+starts the real binary on a loopback port and checks what a caller sees. It is
+the master-side record of this contract. The Web component keeps the consumer
+tests. Requests are synthetic. Every RPC endpoint points at a closed loopback
+port, so nothing reaches a network and no execution runs.
+
+| Area | What the tests check |
+| --- | --- |
+| Page and liveness | `/` and `/index.html` equal the embedded page byte for byte. `/health` returns exactly `ok`, `service` and `version`. |
+| Headers | `nosniff` and wildcard CORS on every response, `no-store` on API responses, the exact `OPTIONS` answer on any path. |
+| Scan | The documented statuses and error bodies, application statuses inside a `200`, and the plain-text route. |
+| Report shape | The report carries exactly the documented keys. It round-trips through the pinned Scan crate's `ScanReport` with no field added or lost. |
+| Execution route | A spec with no program ID, a spec naming companion programs, one over the batch limits and one that fails at the unreachable RPC are all refused with `400` and nothing executes. |
+| Errors | `404`, `405`, `413` and malformed framing, each with an error body. |
+| Access denial | `401`, `403` for origin and for disabled execution, `429` with `Retry-After`, public mode, and the startup refusals with exit code `3`. No test output contains the token. |
+| Defaults | With no policy set, a hostile `Origin`, no token and forty requests are all accepted, as in version 1. |
+
+Run them with `cargo test -p tokenscope-cli --test http-contract`. A deliberate
+break of the `401` message and the `nosniff` header failed exactly the two tests
+that cover them.
+
+**Scanner samples.** Scan's SCAN-V1 sample pack and its contract tests (SC03 and
+SC04) are component evidence at the Scan revision that produced them. The
+product pins an earlier Scan revision, so those samples are not compared against
+this provider yet. The tests above round-trip real provider output through the
+pinned `ScanReport`, which is composed evidence for the pinned revision only.
+Comparing the pack needs the Scan pin to move, which only M04 does.
+
+**Not covered.** TLS, a proxy in front, several instances, load, a real RPC
+endpoint, a real program execution through HTTP, and the Web consumer. No new
+read-only contract exists to test.
