@@ -121,12 +121,21 @@ These were not measured. Do not rely on them.
 4. The provider integration that reports which limit fired.
 5. Owner acceptance under the [isolation procedure](workload-isolation.md#acceptance-procedure).
 
+## Isolation measurements
+
+V18 measured cancellation, access denial, artifact separation and recovery
+against the real provider. See [measured isolation behavior](workload-isolation.md#measured-isolation-behavior).
+It found two gaps that matter for limits: disconnecting a client does not cancel
+the work it started, and the only way to stop saturated work is to terminate the
+provider.
+
 ## Running the checks
 
 ```sh
 python3 scripts/check-service-limits.py                      # the limiter and benign fixtures
 python3 scripts/check-service-limits.py --binary target/release/tokenscope   # and the provider
 python3 scripts/check-service-limits.py --json evidence.json # keep the measurements
+python3 scripts/check-service-isolation.py --binary target/release/tokenscope   # V18
 ```
 
 The script writes nothing except the file named by `--json`. It exits `1` if any
@@ -144,4 +153,5 @@ The harness measures from outside, which is the boundary the policy requires.
 ## POLICY-1 handoff
 
 Producer `tokenscope:O11` supplies this policy to `tokenscope:E19`,
-`tokenscope:O22` and `tokenscope:V18`. Owner acceptance is pending.
+`tokenscope:O22` and `tokenscope:V18`. Producer `tokenscope:V18` supplies HANDOFF-1
+to `tokenscope:O22`. Owner acceptance is pending.

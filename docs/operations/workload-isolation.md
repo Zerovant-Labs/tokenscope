@@ -85,6 +85,9 @@ on a separately authorized environment and the owner decisions below.
 - Numeric limits for requirement 6, set from the hostile-test measurements.
 - The implementation of requirements 1, 8, 10 and 11.
 - Independent acceptance under the procedure above.
+- The two measured gaps: no cancellation of in-flight work, and no separation of
+  tenants that share an output directory.
+- The same checks on the deployment platform. They have run on one macOS host.
 
 ## Network policy
 
@@ -144,9 +147,61 @@ Linux test and not a hostile workload test. It did not exercise
 `POST /api/sbf-run`. The container baseline above stays the only recorded
 container evidence.
 
+## Measured isolation behavior
+
+V18. [`scripts/check-service-isolation.py`](../../scripts/check-service-isolation.py)
+measures how the real provider and CLI behave, on loopback, with synthetic
+requests and benign workloads. RPC endpoints point at local sockets, so nothing
+leaves the machine and no program is executed. Each check is `PASS` (the
+requirement held), `GAP` (a known requirement is not met by the product as built)
+or `FAIL` (something unexpectedly broke). `SKIP` means a check could not run, and
+it counts as not accepted.
+
+Run on 2026-12-15 against the product built at `b212f32`, on one Darwin arm64
+host, three times. The three runs gave identical results: **26 PASS, 2 GAP,
+0 FAIL, 0 SKIP**, with no process left running afterward.
+
+| Group | Measured | Result |
+| --- | --- | --- |
+| Resource enforcement | CPU, wall time, memory, output and open-file limits on benign fixtures, and the provider under 600 benign requests. See [workload limits](workload-limits.md#measured-on-one-host). | All held on this host. |
+| Access denial | Anonymous and wrong tokens `401`, unlisted origins `403`, the request over budget `429` with `Retry-After`, execution disabled `403`, public mode with no execution and no wildcard CORS, and a refused unsafe configuration with exit `3` and no secret in the output. | All held. |
+| Cancellation | With all eight workers held by a hung upstream, `SIGTERM` stopped the provider in 0.004 s with the port closed and no survivors. | Held. |
+| Cancellation | Three seconds after every client disconnected, the provider was still saturated. | **GAP** |
+| Artifacts | 300 benign requests created no files in the provider's working or temporary directory. Two runs into separate output directories wrote 30 files each, all inside those directories. | Held. |
+| Artifacts | A second run with different program bytes into the **same** output directory replaced the first run's `campaign.json` with exit `0`. | **GAP** |
+| Recovery | A `SIGKILL`ed provider left nothing running. A replacement started on the same port in 0.03 s. The access policy survived the restart. A provider killed while saturated was replaced cleanly. | All held. |
+
+### The two gaps
+
+- **Disconnecting does not cancel work.** A request keeps its worker until its
+  upstream call ends, which can take about a minute. Only terminating the whole
+  provider stops it. A hosted service needs cancellation, or a per-request
+  deadline enforced outside the provider.
+- **Tenants collide in a shared output directory.** Campaign IDs derive from the
+  inputs, not from the build or the caller. Two callers that run the same
+  scenario name the same directory, and the later run replaces the earlier one
+  silently. Give every tenant its own output directory, and treat an ID as an
+  identifier of inputs, never of a tenant.
+
+### Properties to know
+
+- Quota counters live in memory. After a restart every caller has a fresh budget,
+  so a caller must not be able to cause a restart.
+- Stopping the provider is prompt, but nothing finishes in-flight work first.
+
+### What this does not show
+
+This is not a service-launch acceptance. It was run on one macOS host, with benign
+fixtures, against a provider that executes no program. Not verified: Linux,
+containers and cgroup limits, hostile workloads, any execution of a program through
+the provider, per-tenant quotas, and the real network policy. Acceptance needs the
+two gaps closed or accepted by the owner, and the same checks passing on the
+deployment platform.
+
 ## POLICY-1 handoff
 
-Producer `tokenscope:O10` supplies the isolation policy to `tokenscope:E19`,
+Producer `tokenscope:V18` supplies the measurements above to `tokenscope:O22`
+under HANDOFF-1. Producer `tokenscope:O10` supplies the isolation policy to `tokenscope:E19`,
 `tokenscope:O22` and `tokenscope:V18`. Producer `tokenscope:O12` supplies the
 network, filesystem and artifact policy to `tokenscope:O22` and
 `tokenscope:V18`. Owner acceptance is pending for both. Reverting the
