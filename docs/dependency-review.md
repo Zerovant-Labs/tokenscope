@@ -187,3 +187,123 @@ Setup problems stop before invariant checks. Reports distinguish execution
 failures, expected rejections, applicable verdicts, and missing evidence.
 The release checks exercise documented command exit codes and terminal
 restoration. [Format and exit codes](../FORMAT.md) · [Verification commands](README.md#verification-commands)
+
+## Supply-chain governance
+
+O21 under planning revision TS-R2-7CB93BB6-P01, dated 2026-12-15 at product base
+`dd26cbe`. It consolidates the dependency evidence from the product, Framework
+and Scan, lists each residual risk, and sets the review and expiry rules for
+exceptions. It changes no lockfile, pin or policy. The sections above stay as the
+historical record.
+
+### What ships and what is only evidence
+
+The shipped graph is the **composed product lock**. Framework and Scan compile
+into the product through that lock at the pins. Their own locks describe their
+standalone graphs. A component review is evidence for the next adoption, not a
+description of what ships today. Every component review below was made against a
+component revision after the product's pin (Framework `23cb3df`, Scan `3a15ee1`).
+
+| Graph | Owner | Ships | Audit state |
+| --- | --- | --- | --- |
+| Product host lock, `Cargo.lock` SHA-256 `d722e7ba…6924`, 516 packages | Master | Yes. 457 components ship and 12 are build-time ([SBOM](release-candidate.md#supply-chain-evidence)). | The CI audit job [passed at `dd26cbe`](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49484449279/job/152335628190) with 1,650 advisories loaded: the scoped Dalek exception applied, `crypto-bigint` ignored by configuration, four allowed warnings. |
+| Framework host lock | Framework | Through the product lock | [R10 and R13 reviews](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md). Plain audit reports Dalek and the same four warnings. |
+| Framework fixture locks: escrow, hook, forwarder, share-ledger | Framework | The escrow, hook and forwarder ELFs ship in the archive. Share-ledger does not. | Audited by Framework's on-chain step. Earlier local audits here exited 0 with no findings. |
+| Framework detached locks: fuzz, Anchor demo | Framework | No | [R12](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md#r12--detached-dependency-scopes) reviews each lock digest. Anchor also reports `ecdsa` 0.17.0 (`RUSTSEC-2026-0675`). |
+| Scan standalone lock, SHA-256 `7cc12017…a124` | Scan | Through the product lock | [SC05](https://github.com/Zerovant-Labs/tokenscope-scan/blob/2217ec6b/docs/scanner.md#scan-dependency-advisory-review): exit 1, two vulnerability records, four warnings, no exceptions applied. |
+| Installers and tools: `cargo-build-sbf`, platform-tools, `cargo-audit` | The operator | No | Installer warnings stay with the tool version and the install event. |
+
+The product lock holds `ecdsa` 0.16.9, so the Anchor-only `RUSTSEC-2026-0675`
+does not apply to what ships. It would apply if an adoption moved the product to a
+graph with `ecdsa` 0.17.0.
+
+### The evidence and its standing
+
+| Evidence | Immutable reference | Standing |
+| --- | --- | --- |
+| Framework R10, R12 and R13 receipts | [Framework PR 11](https://github.com/Zerovant-Labs/tokenscope-framework/pull/11), merged `d5047b8d` | Component-level. Each receipt records owner review as pending. Not adopted. |
+| Framework E14 provenance contract | [Framework PR 8](https://github.com/Zerovant-Labs/tokenscope-framework/pull/8), merged `3b7e0395` | A contract reference for R15 only. Not adopted. The product's provenance record does not use it. |
+| Scan SC05 receipt | [Scan PR 6](https://github.com/Zerovant-Labs/tokenscope-scan/pull/6), merged `2217ec6b`, checkpoint `90e0a5ed` | Component-level. Owner review pending. Not adopted. |
+| Build evidence | [Supply-chain evidence](release-candidate.md#supply-chain-evidence) | Generated and unsigned. No attestation. |
+
+The product pins are unchanged, and nothing here adopts a component change.
+Adoption is one change at a time through M04.
+
+### R08 to R15 register
+
+| Item | State | Evidence and what remains |
+| --- | --- | --- |
+| R08 JSON remediation | Done | `serde_json` 1.0.157 in the product lock. |
+| R09 stable host policy | Done | The scoped Dalek exception passes in CI at `dd26cbe`. It is a scoped exception, not removal of the advisory. |
+| R10 upstream remediation | Partial | Both patched ranges conflict with locked upstream edges (Framework R10). Track the upstream releases below. |
+| R11 share-ledger audit | Done | Covered by Framework's hosted audit, [run 49263376311](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49263376311). |
+| R12 detached locks | Component evidence | Framework reviewed six locks by digest. Product adoption waits for M04. |
+| R13 unmaintained warnings | Component evidence | Framework lists owner, scope and trigger for the four warnings. The product's four match. |
+| R14 supported platforms | Done | [Supported platforms](toolchain.md#supported-platforms). |
+| R15 build evidence | Generated evidence only | SBOM and provenance exist. **No signing or attestation was performed.** |
+
+### Residual dependency risk
+
+None of these is removed. They are open until the dependency owner ships a
+compatible fix.
+
+| Advisory | Package and path | Fix and blocker | Product standing |
+| --- | --- | --- | --- |
+| `RUSTSEC-2026-0620` | `curve25519-dalek` 4.1.3 via `solana-address` and `solana-curve25519` | Fixed in 5.1.0. The locked Solana manifests require 4.1. | Scoped exception in the CI step. It applies only to stable Rust 1.99.0 with a single registry Dalek 4.1.3. The affected backend is an x86-64 AVX-512 path. Scan lists operation reachability as unverified. |
+| `RUSTSEC-2026-0387` | `crypto-bigint` 0.5.5 via `elliptic-curve`, `k256` and the secp256k1 syscall | Fixed in 0.7.6, recommended 0.7.9. `k256` 0.13 requires 0.5. | Ignored in [`.cargo/audit.toml`](../.cargo/audit.toml) for every audit. Scan lists reachability as unverified. |
+| `RUSTSEC-2025-0141`, `RUSTSEC-2024-0388`, `RUSTSEC-2025-0161`, `RUSTSEC-2024-0436` | `bincode` 1.3.3, `derivative` 2.2.0, `libsecp256k1` 0.7.2, `paste` 1.0.15 | No patched release. Upstream migrations. | Allowed warnings. Still reported on every audit. |
+
+Whether this residual risk is acceptable for a release is an owner decision (R05).
+This document records the risk. It does not accept it.
+
+### Exceptions: scope, review and expiry
+
+An exception is a time-limited, scoped permission for one advisory. It is never a
+statement that the advisory is resolved.
+
+| Exception | Scope condition | Enforced by | Expires when |
+| --- | --- | --- | --- |
+| Dalek, `RUSTSEC-2026-0620` | Declared and active compiler is stable Rust 1.99.0, one registry Dalek 4.1.3 entry, no compiler override | The CI guard. If any condition fails, the default audit runs and fails. | A condition fails, a compatible patched Dalek resolves in the pinned graph, or the review date passes. |
+| `crypto-bigint`, `RUSTSEC-2026-0387` | The pinned runtime graph through `k256` 0.13 | [`.cargo/audit.toml`](../.cargo/audit.toml) only. Nothing enforces its scope or expiry. | A patched compatible version resolves, the secp256k1 usage changes, or the review date passes. |
+
+Rules:
+
+1. Each exception records its advisory, scope, rationale, owner, review trigger
+   and review date. A missing field makes it expired.
+2. Review at each change to `Cargo.lock` or the toolchain, before each release
+   candidate is selected, and on the review date.
+3. The calendar review is manual. CI enforces only the Dalek scope conditions.
+   Nothing fails the build on a date.
+4. The proposed cadence is 90 days from owner approval, so a first review by
+   2027-03-15. **This is a proposal for the owner to accept or change.** No date
+   is in force.
+5. Renewal needs a new recorded rationale. Silence never renews an exception.
+6. A new advisory, or a changed classification, expires any exception it
+   touches until reviewed.
+
+### Periodic review
+
+For each review, record the date, the product commit and `Cargo.lock` digest, the
+`cargo-audit` version and advisory database revision, and the full result with
+warnings and exit status. Attribute each finding with `cargo tree --locked -i`.
+Compare against the component locks in the table above, and update the register.
+The CI audit job runs on pushes and pull requests only. No schedule re-audits an
+unchanged lock, so an advisory published later is not seen until the next run.
+
+### Open decisions and gaps
+
+- Accept or reject the residual risk for a release (R05).
+- Accept or change the proposed review cadence and set the actual dates.
+- Decide whether to sign and attest builds, and where to publish the proof.
+- Schedule a periodic audit. Neither this change nor the CI workflow does.
+- GitHub reports Dependabot security updates and secret scanning as `disabled`
+  for this repository as of 2026-12-15. Enabling them is an owner setting.
+- Track the upstream fixes: Dalek 5.1.0 and the Solana manifests that pin 4.1,
+  `crypto-bigint` 0.7.x and `k256`, and the Agave and Arkworks migrations behind
+  the four warnings.
+
+## POLICY-1 handoff
+
+Producer `tokenscope:O21` hands this review to the repository lead for
+acceptance, and to M04 when a composed input changes. Owner acceptance is
+pending.

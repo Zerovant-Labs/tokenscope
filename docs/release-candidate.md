@@ -139,6 +139,91 @@ has no advisory.
 Changing the compiler, the lockfile's Dalek entry or the exception conditions
 removes the exception, and the audit then fails on the Dalek advisory.
 
+## Supply-chain evidence
+
+R15. The packaging script writes two generated evidence files beside every
+archive, each with a checksum sidecar. The archive and its sidecar are
+byte-identical to what the packager produced before. These files describe the
+build. They do not vouch for it.
+
+| Kind | What exists | State |
+| --- | --- | --- |
+| Generated evidence | A CycloneDX 1.5 SBOM and a build provenance record, written by [`scripts/package-release.py`](../scripts/package-release.py). | Produced by the CI test job on every run and kept with the archive as an Actions artifact. |
+| Independent checks | `sha256sum -c` on all three sidecars, and a cross-check in the same job that reads `Cargo.lock` directly instead of the packager's path. | Runs in the CI test job. It checks consistency. It is the same job, not a third party. |
+| Trusted attestation | **None.** Nothing signs the archive, the SBOM or the provenance. The provenance says `generated, unsigned` and carries `attestation: null`. | Not performed. It needs an owner decision on a signing identity and on publishing to a public transparency log, which cannot be undone. |
+| Residual dependency risk | The advisories and exceptions in the [dependency review](dependency-review.md#dependency-audit). | Open. An SBOM lists components. It does not assess them. |
+| Release publication | None. | No release exists. These files are not release assets. |
+
+### What the files contain
+
+- **SBOM** (`*.sbom.cdx.json`). The locked dependency graph of `tokenscope-cli`
+  for the host platform. Each component has its name, version, package URL,
+  declared license, the registry checksum from `Cargo.lock` and whether it ships
+  (`required`) or is build-time only (`excluded`). Git dependencies carry their
+  repository and full revision. It has no timestamp or serial number, so the same
+  inputs give the same bytes.
+- **Provenance** (`*.provenance.json`). The source revision and whether tracked
+  files were modified, the `Cargo.lock` digest and the component pins from
+  [`components.toml`](../integration/components.toml), each input's SHA-256, the
+  archive and SBOM digests, and the build environment: platform, compiler,
+  `cargo`, `cargo-build-sbf` and the CI run identifiers when run in CI.
+
+### What the files do not show
+
+- The SBOM comes from `Cargo.lock` and `cargo metadata`. It does not inspect the
+  shipped binary.
+- The four demo ELFs are built from Framework fixture sources with their own
+  locks. Their dependencies are not in this SBOM. The embedded Web page is pinned
+  by digest and has no entry.
+- The compiler, `cargo-build-sbf` and platform-tools are recorded as build
+  environment facts. They are not components.
+- `locked_build` is declared by the workflow. The record cannot prove it.
+- The build environment is self-reported. A different builder could report
+  anything. That is why the provenance is generated evidence and not an
+  attestation.
+- The provenance does not use Framework's PROVENANCE-1 environment record (E14),
+  which is merged in Framework and not adopted. The product pin predates it.
+
+### Pinned dependencies
+
+The packager refuses to run when any package in `Cargo.lock` comes from a
+source other than the crates.io registry or a git URL with a full 40-character
+revision, when a registry package has no locked checksum, or when the `Cargo.lock`
+digest differs from `cargo_lock_sha256` in the integration manifest. The CI
+cross-check repeats the pinning test from `Cargo.lock`.
+
+### Verify a bundle
+
+From the directory holding the archive and its evidence:
+
+```sh
+sha256sum -c *.sha256      # shasum -a 256 -c on macOS
+```
+
+That proves the files are the ones the sidecars name. The consistency checks the
+CI job runs are in the "Verify packaged CLI and fixture checksums" step of
+[`ci.yml`](../.github/workflows/ci.yml). They compare the provenance with
+`Cargo.lock`, the SBOM with `Cargo.lock`, and the recorded revision with the
+build. Nothing here replaces reviewing the dependencies themselves.
+
+### Observed on 2026-12-15
+
+Local, macOS arm64, a debug binary and a tree with the packager modified, at
+product base `dd26cbe`. This is a check of the tooling, not release evidence.
+
+- `Cargo.lock` lists 516 packages. The SBOM has 469 components: 457 ship and 12
+  are build-time. 459 carry a registry checksum, nine are git dependencies on
+  Framework and Scan revisions, and six declare no license.
+- Every component and hash matched `Cargo.lock`. The SBOM, the provenance and the
+  archive were byte-identical across two runs.
+- The archive and its sidecar were byte-identical to the previous packager's
+  output for the same inputs.
+- The CI cross-check passed on untouched output. It failed on a wrong revision, on
+  a tampered SBOM hash and on a provenance file claiming a signature.
+
+Packaging now needs `cargo` and `rustc` on the path, and `git` when available.
+A missing tool stops it with an error instead of skipping the evidence.
+
 ## Historical local candidate
 
 > **Historical verification.** This paragraph is the original handoff text for a
