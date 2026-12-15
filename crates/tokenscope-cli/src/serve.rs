@@ -170,6 +170,10 @@ const ENV_ALLOW_ORIGINS: &str = "TOKENSCOPE_SERVE_ALLOW_ORIGINS";
 const ENV_TOKEN: &str = "TOKENSCOPE_SERVE_TOKEN";
 /// Environment variable: maximum `/api/*` requests per peer address per minute.
 const ENV_RATE_LIMIT: &str = "TOKENSCOPE_SERVE_RATE_LIMIT";
+/// Environment variable: `local` (default, HTTP v1 behavior) or `public` (restricted).
+const ENV_MODE: &str = "TOKENSCOPE_SERVE_MODE";
+/// Environment variable: `on` or `off`. Defaults to `on` in local mode and `off` in public mode.
+const ENV_EXECUTION: &str = "TOKENSCOPE_SERVE_EXECUTION";
 const MIN_TOKEN_BYTES: usize = 16;
 const RATE_WINDOW: Duration = Duration::from_secs(60);
 const MAX_TRACKED_PEERS: usize = 4096;
@@ -190,6 +194,10 @@ pub(crate) struct AccessPolicy {
     origins: OriginPolicy,
     token: Option<String>,
     rate_per_minute: Option<u32>,
+    /// Public mode: execution stays off and startup demands a token and a rate limit.
+    public: bool,
+    /// Whether `POST /api/sbf-run`, the execution route, is served.
+    execution: bool,
 }
 
 impl Default for AccessPolicy {
@@ -198,8 +206,20 @@ impl Default for AccessPolicy {
             origins: OriginPolicy::Any,
             token: None,
             rate_per_minute: None,
+            public: false,
+            execution: true,
         }
     }
+}
+
+/// Raw policy settings before validation.
+#[derive(Default)]
+struct Settings<'a> {
+    origins: Option<&'a str>,
+    token: Option<&'a str>,
+    rate: Option<&'a str>,
+    mode: Option<&'a str>,
+    execution: Option<&'a str>,
 }
 
 // The token must never reach a log or a panic message.
@@ -209,6 +229,8 @@ impl fmt::Debug for AccessPolicy {
             .field("origins", &self.origins)
             .field("token", &self.token.as_ref().map(|_| "<redacted>"))
             .field("rate_per_minute", &self.rate_per_minute)
+            .field("public", &self.public)
+            .field("execution", &self.execution)
             .finish()
     }
 }
@@ -235,19 +257,61 @@ fn valid_origin(origin: &str) -> bool {
 
 impl AccessPolicy {
     pub(crate) fn from_env() -> Result<Self, String> {
-        Self::from_values(
-            env_value(ENV_ALLOW_ORIGINS).as_deref(),
-            env_value(ENV_TOKEN).as_deref(),
-            env_value(ENV_RATE_LIMIT).as_deref(),
-        )
+        Self::from_settings(&Settings {
+            origins: env_value(ENV_ALLOW_ORIGINS).as_deref(),
+            token: env_value(ENV_TOKEN).as_deref(),
+            rate: env_value(ENV_RATE_LIMIT).as_deref(),
+            mode: env_value(ENV_MODE).as_deref(),
+            execution: env_value(ENV_EXECUTION).as_deref(),
+        })
     }
 
+    #[cfg(test)]
     fn from_values(
         origins: Option<&str>,
         token: Option<&str>,
         rate: Option<&str>,
     ) -> Result<Self, String> {
+        Self::from_settings(&Settings {
+            origins,
+            token,
+            rate,
+            ..Settings::default()
+        })
+    }
+
+    fn from_settings(settings: &Settings<'_>) -> Result<Self, String> {
+        let Settings {
+            origins,
+            token,
+            rate,
+            mode,
+            execution,
+        } = *settings;
+        let public = match mode {
+            None => false,
+            Some(m) if m.eq_ignore_ascii_case("local") => false,
+            Some(m) if m.eq_ignore_ascii_case("public") => true,
+            Some(_) => return Err(format!("{ENV_MODE} must be `local` or `public`")),
+        };
+        let execution = match execution {
+            None => !public,
+            Some(v) if v.eq_ignore_ascii_case("on") => true,
+            Some(v) if v.eq_ignore_ascii_case("off") => false,
+            Some(_) => return Err(format!("{ENV_EXECUTION} must be `on` or `off`")),
+        };
+        if public && execution {
+            return Err(format!(
+                "{ENV_MODE}=public cannot enable execution; hosted execution is not enabled by this service"
+            ));
+        }
+        if public && origins.is_some_and(|l| l.split(',').any(|o| o.trim() == "*")) {
+            return Err(format!(
+                "{ENV_MODE}=public needs an explicit origin list, not `*`"
+            ));
+        }
         let origins = match origins {
+            None if public => OriginPolicy::List(Vec::new()),
             None => OriginPolicy::Any,
             Some(list) => {
                 let items: Vec<String> = list
@@ -292,15 +356,49 @@ impl AccessPolicy {
                 }
             },
         };
+        if public && token.is_none() {
+            return Err(format!("{ENV_MODE}=public requires {ENV_TOKEN}"));
+        }
+        if public && rate_per_minute.is_none() {
+            return Err(format!("{ENV_MODE}=public requires {ENV_RATE_LIMIT}"));
+        }
         Ok(Self {
             origins,
             token,
             rate_per_minute,
+            public,
+            execution,
         })
     }
 
     fn is_default(&self) -> bool {
-        self.origins == OriginPolicy::Any && self.token.is_none() && self.rate_per_minute.is_none()
+        self.origins == OriginPolicy::Any
+            && self.token.is_none()
+            && self.rate_per_minute.is_none()
+            && !self.public
+            && self.execution
+    }
+
+    /// A warning for a deployment that listens beyond loopback without the restrictions A05
+    /// requires. It never refuses to start, so the v1 container default keeps working.
+    fn exposure_warning(&self, bind: IpAddr) -> Option<String> {
+        if bind.is_loopback() || self.public {
+            return None;
+        }
+        let mut gaps = Vec::new();
+        if self.token.is_none() {
+            gaps.push("no token is required");
+        }
+        if self.execution {
+            gaps.push("execution is enabled");
+        }
+        if gaps.is_empty() {
+            return None;
+        }
+        Some(format!(
+            "warning: listening on {bind}, not loopback: {}. See docs/decisions/service-boundary.md",
+            gaps.join(" and ")
+        ))
     }
 
     /// A one-line description for the startup banner. It never includes the token.
@@ -318,7 +416,17 @@ impl AccessPolicy {
             || "no rate limit".to_string(),
             |n| format!("{n} requests/min per peer"),
         );
-        format!("{origins}; {token}; {rate}")
+        let mode = if self.public {
+            "public mode"
+        } else {
+            "local mode"
+        };
+        let execution = if self.execution {
+            "execution on"
+        } else {
+            "execution off"
+        };
+        format!("{mode}; {execution}; {origins}; {token}; {rate}")
     }
 
     fn origin_allowed(&self, origin: &str, host: Option<&str>) -> bool {
@@ -460,6 +568,11 @@ pub(crate) fn run(addr: &str, out: &mut dyn Write) -> Result<i32, CliError> {
     )?;
     if !policy.is_default() {
         writeln!(out, "access policy: {}", policy.summary())?;
+    }
+    if let Ok(bound) = listener.local_addr()
+        && let Some(warning) = policy.exposure_warning(bound.ip())
+    {
+        writeln!(out, "{warning}")?;
     }
     out.flush()?;
     let shared = Arc::new(Shared {
@@ -658,6 +771,13 @@ fn route_with_policy(
                         "authentication required",
                     )
                     .with_header("WWW-Authenticate", "Bearer");
+                }
+                if path == "/api/sbf-run" && !policy.execution {
+                    break 'routed HttpResponse::error_json(
+                        403,
+                        "Forbidden",
+                        "execution is disabled by deployment policy",
+                    );
                 }
             }
         }
@@ -1573,5 +1693,214 @@ mod tests {
         // The third request in the window is still counted, and the fourth is refused.
         assert!(ask("").starts_with("HTTP/1.1 401 Unauthorized"));
         assert!(ask("").starts_with("HTTP/1.1 429 Too Many Requests"));
+    }
+
+    // ---- deployment mode and execution switch (M03) ----
+
+    fn settings(
+        mode: Option<&str>,
+        execution: Option<&str>,
+        token: Option<&str>,
+        rate: Option<&str>,
+        origins: Option<&str>,
+    ) -> Result<AccessPolicy, String> {
+        AccessPolicy::from_settings(&Settings {
+            origins,
+            token,
+            rate,
+            mode,
+            execution,
+        })
+    }
+
+    fn shared_with(policy: AccessPolicy) -> Shared {
+        Shared {
+            policy,
+            limiter: RateLimiter::default(),
+        }
+    }
+
+    const CONTAINER_CHECK_BODY: &[u8] = br#"{"config":{"target_id":"x","elf_path":"/etc/passwd"}}"#;
+
+    #[test]
+    fn local_defaults_preserve_the_http_v1_execution_route_behavior() {
+        let policy = AccessPolicy::default();
+        assert!(policy.is_default() && policy.execution && !policy.public);
+        assert!(settings(None, None, None, None, None).unwrap().is_default());
+        assert!(
+            settings(Some("LOCAL"), Some("ON"), None, None, None)
+                .unwrap()
+                .is_default()
+        );
+
+        // The shapes the container check relies on stay `400` with an error body.
+        let sh = Shared::default();
+        let mut post = request("POST", "/api/sbf-run");
+        post.body = CONTAINER_CHECK_BODY.to_vec();
+        let resp = call(&sh, "127.0.0.1", &post);
+        assert_eq!(resp.status, 400);
+        assert!(
+            serde_json::from_slice::<serde_json::Value>(&resp.body).unwrap()["error"].is_string()
+        );
+        assert_eq!(
+            call(&sh, "127.0.0.1", &request("POST", "/health")).status,
+            405
+        );
+        assert_eq!(
+            call(&sh, "127.0.0.1", &request("GET", "/missing")).status,
+            404
+        );
+    }
+
+    #[test]
+    fn mode_and_execution_values_are_validated_at_startup() {
+        for (mode, exec) in [
+            (Some("hosted"), None),
+            (Some(""), None),
+            (None, Some("maybe")),
+            (None, Some("1")),
+            (None, Some("")),
+        ] {
+            // An empty value counts as unset in the environment, so these are direct values.
+            assert!(
+                settings(mode, exec, None, None, None).is_err(),
+                "{mode:?} {exec:?}"
+            );
+        }
+        let off = settings(None, Some("off"), None, None, None).unwrap();
+        assert!(!off.execution && !off.public && !off.is_default());
+
+        let token = Some(TOKEN);
+        let rate = Some("10");
+        let ok = settings(Some("PUBLIC"), None, token, rate, None).unwrap();
+        assert!(ok.public && !ok.execution);
+        assert!(ok.summary().contains("public mode") && ok.summary().contains("execution off"));
+        assert!(!ok.summary().contains(TOKEN));
+
+        let hosted = settings(Some("public"), Some("on"), token, rate, None).unwrap_err();
+        assert!(
+            hosted.contains("hosted execution is not enabled"),
+            "{hosted}"
+        );
+        assert!(
+            settings(Some("public"), None, None, rate, None)
+                .unwrap_err()
+                .contains("requires TOKENSCOPE_SERVE_TOKEN")
+        );
+        assert!(
+            settings(Some("public"), None, token, None, None)
+                .unwrap_err()
+                .contains("requires TOKENSCOPE_SERVE_RATE_LIMIT")
+        );
+        for wildcard in ["*", "https://a.example, *"] {
+            assert!(
+                settings(Some("public"), None, token, rate, Some(wildcard)).is_err(),
+                "{wildcard}"
+            );
+        }
+        assert!(
+            settings(
+                Some("public"),
+                None,
+                token,
+                rate,
+                Some("https://app.example")
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn disabled_execution_denies_the_route_before_parsing_and_leaves_others_alone() {
+        let sh = shared_with(settings(None, Some("off"), None, None, None).unwrap());
+        for (method, body) in [
+            ("POST", &b"not json"[..]),
+            ("POST", CONTAINER_CHECK_BODY),
+            ("POST", b""),
+            ("GET", b""),
+        ] {
+            let mut req = request(method, "/api/sbf-run");
+            req.body = body.to_vec();
+            let resp = call(&sh, "10.0.0.1", &req);
+            assert_eq!(resp.status, 403, "{method}");
+            let v: serde_json::Value = serde_json::from_slice(&resp.body).unwrap();
+            assert_eq!(v["error"], "execution is disabled by deployment policy");
+        }
+        assert_eq!(call(&sh, "10.0.0.1", &request("GET", SCAN)).status, 200);
+        assert_eq!(
+            call(&sh, "10.0.0.1", &request("GET", "/health")).status,
+            200
+        );
+        assert_eq!(call(&sh, "10.0.0.1", &request("GET", "/")).status, 200);
+        assert_eq!(
+            call(&sh, "10.0.0.1", &request("OPTIONS", "/api/sbf-run")).status,
+            204
+        );
+    }
+
+    #[test]
+    fn public_mode_denies_execution_origins_and_anonymous_callers() {
+        let sh =
+            shared_with(settings(Some("public"), None, Some(TOKEN), Some("100"), None).unwrap());
+        let bearer = format!("Bearer {TOKEN}");
+        let mut run = request("POST", "/api/sbf-run");
+        run.body = CONTAINER_CHECK_BODY.to_vec();
+
+        // Authentication comes first, so an anonymous caller learns nothing about the route.
+        assert_eq!(call(&sh, "10.0.0.1", &run).status, 401);
+        let authed = with_auth(run, &bearer);
+        assert_eq!(call(&sh, "10.0.0.1", &authed).status, 403);
+
+        // Browsers: same-origin only. Others are denied, and none gets a wildcard.
+        let evil = with_auth(
+            with_origin(request("GET", SCAN), "https://evil.example"),
+            &bearer,
+        );
+        assert_eq!(call(&sh, "10.0.0.1", &evil).status, 403);
+        let mut same = with_auth(
+            with_origin(request("GET", SCAN), "https://scan.example"),
+            &bearer,
+        );
+        same.host = Some("scan.example".into());
+        let resp = call(&sh, "10.0.0.1", &same);
+        assert_eq!(resp.status, 200);
+        assert!(!wire(&resp).contains("Access-Control-Allow-Origin: *"));
+        let page = call(&sh, "10.0.0.1", &request("GET", "/"));
+        assert_eq!(page.status, 200);
+        assert!(!wire(&page).contains("Access-Control-Allow-Origin: *"));
+        let health = call(&sh, "10.0.0.1", &request("GET", "/health"));
+        assert!(!wire(&health).contains("Access-Control-Allow-Origin: *"));
+    }
+
+    #[test]
+    fn exposure_warning_names_each_missing_restriction() {
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        let default = AccessPolicy::default();
+        assert!(default.exposure_warning(ip("127.0.0.1")).is_none());
+        assert!(default.exposure_warning(ip("::1")).is_none());
+        let both = default.exposure_warning(ip("0.0.0.0")).unwrap();
+        assert!(
+            both.contains("no token is required") && both.contains("execution is enabled"),
+            "{both}"
+        );
+        assert!(default.exposure_warning(ip("::")).is_some());
+
+        let tokened = settings(None, None, Some(TOKEN), None, None).unwrap();
+        let only_exec = tokened.exposure_warning(ip("10.1.2.3")).unwrap();
+        assert!(
+            only_exec.contains("execution is enabled") && !only_exec.contains("no token"),
+            "{only_exec}"
+        );
+        let no_exec = settings(None, Some("off"), None, None, None).unwrap();
+        let only_token = no_exec.exposure_warning(ip("10.1.2.3")).unwrap();
+        assert!(
+            only_token.contains("no token is required")
+                && !only_token.contains("execution is enabled")
+        );
+        let closed = settings(None, Some("off"), Some(TOKEN), None, None).unwrap();
+        assert!(closed.exposure_warning(ip("10.1.2.3")).is_none());
+        let public = settings(Some("public"), None, Some(TOKEN), Some("5"), None).unwrap();
+        assert!(public.exposure_warning(ip("0.0.0.0")).is_none());
+        assert!(!both.contains(TOKEN));
     }
 }

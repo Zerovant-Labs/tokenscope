@@ -1,0 +1,118 @@
+# Interface reference
+
+The interfaces the TokenScope product provides at product base `b517bb3`,
+for master-14 / D04 under planning revision TS-R2-7CB93BB6-P01. The command list
+and exit codes come from `tokenscope --help` and the source. It lists only what
+exists. Anything planned appears in [Not available](#not-available) and nowhere
+else.
+
+## Command line
+
+`tokenscope <command>`. Run `tokenscope <command> --help` for the flags.
+
+| Command | Purpose | Effects and trust notes |
+| --- | --- | --- |
+| `doctor` | Verify the environment: the demo programs, the bundled Token-2022 program and a real execution. | Reads the program directory. Runs a local execution. |
+| `inspect` | Show a target's configuration, accounts, instructions and invariants. | Read-only. |
+| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. |
+| `replay` | Re-run one scenario file. | Executes locally. `--against` compares a saved campaign. |
+| `minimize` | Minimize a finding's scenario while its invariant stays violated. | Executes locally. Writes the result. |
+| `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. |
+| `tui` | Open the interactive terminal UI over a live campaign. | Executes locally. Writes only on the export key. [Local boundary](../decisions/local-application-boundary.md) |
+| `corpus` | Manage the regression corpus: list, add, replay. | `add` writes a case. `replay` executes locally. |
+| `sbf-run` | Run a target-agnostic SBF batch spec. | Executes the spec's program locally. |
+| `sbf-session` | Run a persistent newline-delimited JSON-RPC worker over standard input and output. | Executes locally. No network listener. |
+| `scan` | Scan a deployed program by ID or explorer link. | Read-only RPC to the configured endpoints. Runs the program in the local SVM. |
+| `serve` | Run the HTTP API and the embedded scanner page. | Opens a listener. See the HTTP interface. |
+| `completion` | Print a shell completion script. | Prints only. |
+
+`tokenscope --version` prints the version. `serve` takes one option, `--bind`,
+which defaults to `127.0.0.1:8080`.
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success. |
+| `1` | Invariant violations found. |
+| `2` | Invalid usage or input. |
+| `3` | Setup or environment error. |
+| `4` | Expected behavior did not reproduce. |
+
+Per-command detail is in [FORMAT.md](../../FORMAT.md#campaign-and-corpus-exit-codes).
+
+## Environment variables
+
+| Variable | Read by | Effect | Secret |
+| --- | --- | --- | --- |
+| `TOKENSCOPE_OUT` | Commands that write artifacts | Default output directory when `--out` is absent. Falls back to `tokenscope-out`. | No |
+| `TOKENSCOPE_PROGRAM_DIR` | Execution commands and `doctor` | Directory of the demo program ELFs. Falls back to a `target/sbf-programs` directory found from the working directory upward. | No |
+| `TOKENSCOPE_RPC_MAINNET`, `TOKENSCOPE_RPC_DEVNET`, `TOKENSCOPE_RPC_TESTNET` | `scan`, `serve` | RPC endpoint per cluster. Default to the public Solana endpoints. | **Yes**, when the URL carries a key |
+| `TOKENSCOPE_SERVE_TOKEN` | `serve` | Bearer token for `/api/*`. | **Yes** |
+| `TOKENSCOPE_SERVE_ALLOW_ORIGINS` | `serve` | Browser origin allowlist. | No |
+| `TOKENSCOPE_SERVE_RATE_LIMIT` | `serve` | Requests per minute per peer for `/api/*`. | No |
+| `TOKENSCOPE_SERVE_MODE` | `serve` | `local` or `public`. | No |
+| `TOKENSCOPE_SERVE_EXECUTION` | `serve` | `on` or `off` for `POST /api/sbf-run`. | No |
+| `RUST_LOG` | Every command | When unset, TokenScope installs a logger that discards runtime log output. When set, it installs none and the runtime's own logging applies. | No |
+| `TOKENSCOPE_TUI_FAULT` | `tui`, in a build with the test-only `fault-injection` feature | Injects a failure to test terminal restoration. Absent from normal builds. | No |
+
+Pass secrets through the environment, never as arguments. See
+[secret management](../operations/secret-management.md).
+
+## HTTP interface
+
+`tokenscope serve` provides HTTP contract v1 with unversioned routes. The
+[HTTP contract](../http-contract.md) is the reference for every route, status
+code and header.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /`, `GET /index.html` | The embedded scanner page. |
+| `GET /health` | Liveness only. |
+| `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
+| `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
+| `OPTIONS` | `204` for any path. |
+
+The browser consumer's reference is the Web component's
+[HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8/docs/http-contract-v1.md)
+and its [synthetic fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8/tests/http-v1.json),
+at the revision the product pins. The product owns the provider. Web owns the
+consumer.
+
+## Data models
+
+| Model | Reference |
+| --- | --- |
+| Scenarios, findings, traces, campaigns, reports and corpus cases, schema version 1 | [FORMAT.md](../../FORMAT.md). Framework owns the semantics. |
+| JSON, text, Markdown, JUnit and SARIF report projections | [FORMAT.md](../../FORMAT.md) |
+| `ScanReport`, carried by `/api/scan` | The Scan component. The [HTTP contract](../http-contract.md) lists the fields. |
+| `GenericBatchSpec`, the body of `POST /api/sbf-run` | The Framework generic target guide. |
+
+## Trust boundaries
+
+The CLI and the TUI run locally for a trusted operator. The provider is a local
+tool and assumes a trusted caller unless it is deployed under the controls in
+the [service access policy](../operations/service-access.md), the
+[workload isolation policy](../operations/workload-isolation.md) and the
+[service boundary](../decisions/service-boundary.md). The
+[threat model](../threat-model.md) states what the results mean.
+
+## Not available
+
+These do not exist at this revision. Do not build on them.
+
+| Interface | State |
+| --- | --- |
+| A readiness endpoint, metrics or an uptime signal | Not implemented. `/health` is liveness only. |
+| Versioned HTTP routes | Not implemented. The routes carry no version prefix. |
+| A new read-only route for saved evidence or profiles | None exists. Any addition needs master acceptance and a versioned fixture first. |
+| Import of saved evidence in the CLI or TUI | Not implemented. It waits for accepted Framework samples. |
+| Hosted execution | Not enabled. |
+| Customer persistence, accounts or per-customer authorization | None. The provider holds no customer data. |
+| Request logging or an audit trail | None in the provider. |
+
+## Handoff
+
+Producer `tokenscope:D04` supplies this reference to `tokenscope:V17` under
+HTTP-1. It adds no route and changes no behavior. Reverting the file withdraws
+it.
