@@ -1,0 +1,93 @@
+# Readiness specification for the TokenScope HTTP provider.
+# SPECIFICATION ONLY. No deployment applies this file and no monitoring system is
+# provisioned. Only the checks marked `exists: true` can be run today.
+# Human-readable form: docs/operations/service-readiness.md
+version: 1
+planning_revision: TS-R2-7CB93BB6-P01
+status: specification-only
+production_readiness_claimed: false
+
+liveness:
+  path: /health
+  exists: true
+  authenticated: false
+  healthy: 200
+  limits:
+    - does not check RPC reachability
+    - returns 503 while all workers are busy, so saturation looks like downtime
+    - the shed 503 advertises a body length and delivers no body; key on the status code
+  interpretation:
+    connection_refused_or_timeout: process down or unreachable
+    status_503: process up and saturated
+
+local_checks:
+  - id: R1
+    question: started with a valid policy
+    how: start the provider; invalid TOKENSCOPE_SERVE_* values exit 3 with a secret-free message
+    exists: true
+  - id: R2
+    question: process alive
+    how: GET /health
+    healthy: 200
+    exists: true
+  - id: R3
+    question: embedded page is the pinned bundle
+    how: SHA-256 of GET / equals bundle_sha256 in integration/components.toml
+    exists: true
+  - id: R4
+    question: router answers without RPC
+    how: GET /api/scan?input=not-an-address
+    healthy: 200 with status invalid_input
+    uses_quota: true
+    needs_token_when_configured: true
+    exists: true
+  - id: R5
+    question: each configured RPC endpoint reachable
+    how: GET /api/scan?input=11111111111111111111111111111111&cluster=<cluster>
+    healthy: 200 with a status other than rpc_error
+    needs_egress: true
+    uses_quota: true
+    holds_worker_for_the_call: true
+    exists: true
+  - id: R6
+    question: spare capacity
+    how: R2 and R4 do not return 503
+    exists: true
+  - id: R7
+    question: effective policy matches the deployment spec
+    how: read the `access policy:` banner line; it never shows a secret
+    exists: true
+
+local_readiness:
+  ready_when: R1 to R6 pass and R7 matches
+  meaning: local readiness only; not isolation, authorization or production readiness
+
+protected_readiness:
+  exists: false
+  proposed_path_prefix: /api/        # existing token, origin and quota policy applies
+  status: proposed, not part of HTTP v1
+  requires: master acceptance and a versioned fixture before any consumer relies on it
+  response_must_not_contain: [version, hostname, filesystem path, endpoint URL, secret]
+  reports: overall ready flag and pass or fail per check id
+
+metrics:
+  exported_today: none
+  available_from_platform: [container cpu, memory, process count, restarts]
+  available_from_proxy: [request count by status, request latency]
+  proposed_provider_metrics:   # none implemented
+    - requests_total by route and status
+    - request_duration
+    - active_workers against a limit of 8
+    - shed_total
+    - denied_total by reason (401, 403 origin, 403 execution, 429)
+    - rpc_errors_total by cluster
+    - execution_enabled
+    - build_info
+    - uptime_seconds
+
+uptime:
+  definition: share of time the readiness probes pass, measured from outside the service
+  probes_running: false
+  measured: none
+  availability_target: null   # owner decision; none is claimed
+  probe_interval: null        # owner decision
