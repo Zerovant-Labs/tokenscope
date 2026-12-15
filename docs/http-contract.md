@@ -33,7 +33,7 @@ since version 1.
 | `413` | A request over the 1 MiB framing and body limit. |
 | `429` | A configured rate limit was exceeded. |
 | `500` | A staging or serialization failure. |
-| `503` | More than eight concurrent worker connections. |
+| `503` | More than eight concurrent worker connections. A small bounded responder sends it with its body. When its queue of 64 is full, the connection is closed with no reply. |
 
 `401`, `403` for origin or execution, and `429` occur only when an
 [access policy](#optional-access-policy) is configured.

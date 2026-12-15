@@ -24,10 +24,13 @@ says. Two limits were verified on 2026-12-15 against the product build at
 | RPC endpoint unreachable | `200` | A scan of a valid address returned `200` with status `rpc_error`. A monitor that reads only `/health` calls the service healthy while its main function fails. |
 | All eight workers busy | `503` | The page returned `503` too. Capacity shedding runs before routing, so a busy service looks down to a liveness probe. |
 
-When the provider sheds a request it answers before reading it. In three of three
-attempts the `503` advertised `Content-Length: 43` and delivered no body, so
-clients and monitors must key on the status code. This is a provider defect
-outside this task's file claim. It is recorded as an open item below.
+The shed `503` used to lose its body. The provider answered before reading the
+request and closed the socket, which reset the connection and discarded the
+reply. Three of three probes saw `Content-Length: 43` and no body. A small
+bounded responder now reads the request, replies, stops sending and drains a
+limited amount before closing, so the whole response arrives. Under a flood the
+responder queue holds 64 connections, and a connection beyond that is closed with
+no reply. Monitors should still key on the status code.
 
 Read a probe result this way: a refused connection or a timeout means the
 process is down or unreachable. A `503` means it is up and saturated.
@@ -139,7 +142,6 @@ private system. Name the owner who accepted any change to a threshold or policy.
 
 ## Open items
 
-- The shed `503` loses its body. Fixing it is a provider change.
 - No readiness endpoint, metrics, request log or audit trail exist in the
   provider.
 - Thresholds, severities, probe interval, notification channel, on-call roles and
