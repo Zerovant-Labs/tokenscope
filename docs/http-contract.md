@@ -58,12 +58,45 @@ When a control is set, `/api/*` requests, including unknown paths, can receive:
 | --- | --- | --- |
 | `401` | Missing or wrong bearer token | `{"error":"authentication required"}` and `WWW-Authenticate: Bearer` |
 | `403` | `Origin` header not in the allowlist and not the page's own origin | `{"error":"origin not allowed"}` |
+| `403` | `POST /api/sbf-run`, or any method on it, while execution is disabled | `{"error":"execution is disabled by deployment policy"}` |
 | `429` | More than the configured requests per minute from one peer address | `{"error":"rate limit exceeded"}` and `Retry-After` in seconds |
 
 The page, `GET /health` and `OPTIONS` never require a token. With an origin
 allowlist, `Access-Control-Allow-Origin` echoes the caller's origin with
 `Vary: Origin` for a listed or same-origin caller and is omitted for others, and
 `Access-Control-Allow-Headers` adds `Authorization`.
+
+## Local defaults and deployment restrictions
+
+The defaults describe a trusted local caller, and they are unchanged: bind
+`127.0.0.1:8080`, wildcard CORS, no token, no rate limit, and `POST /api/sbf-run`
+served. The container image binds `0.0.0.0:8080` inside the container with the
+same defaults.
+
+Two controls restrict a deployment. Neither adds a route or changes a shape.
+
+| Variable | Effect |
+| --- | --- |
+| `TOKENSCOPE_SERVE_EXECUTION` | `on` or `off`. `off` answers every non-`OPTIONS` request to `/api/sbf-run` with `403`, after the rate, origin and token checks and before the body is read. Defaults to `on`, or to `off` in public mode. |
+| `TOKENSCOPE_SERVE_MODE` | `local` (default) or `public`. Public mode keeps execution off, defaults CORS to the page's own origin and never sends a wildcard. |
+
+Public mode refuses to start, with exit code `3` and a message that never shows
+a secret, unless all of these hold:
+
+- `TOKENSCOPE_SERVE_TOKEN` is set.
+- `TOKENSCOPE_SERVE_RATE_LIMIT` is set.
+- `TOKENSCOPE_SERVE_ALLOW_ORIGINS` is unset or an explicit list without `*`.
+- `TOKENSCOPE_SERVE_EXECUTION` is unset or `off`. The service enables no hosted
+  execution.
+
+An invalid value for any `TOKENSCOPE_SERVE_*` variable also refuses to start.
+When the provider listens on a non-loopback address outside public mode, its
+startup banner adds a warning that names what is missing: no token, execution
+enabled, or both. It still starts, so the container default keeps working. Public
+mode is the deployment restriction, not a production-readiness claim. Customer
+authorization, TLS, isolation and the other
+[service boundary](decisions/service-boundary.md) requirements remain with the
+deployment.
 
 Responses include `X-Content-Type-Options: nosniff`, wildcard CORS with
 `GET, POST, OPTIONS` and `Content-Type` as the allowed header. API responses
