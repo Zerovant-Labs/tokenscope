@@ -15,7 +15,7 @@ liveness:
   limits:
     - does not check RPC reachability
     - returns 503 while all workers are busy, so saturation looks like downtime
-    - the shed 503 advertises a body length and delivers no body; key on the status code
+    - under a flood the shed-reply queue (64) overflows and further connections are closed with no reply; key on the status code
   interpretation:
     connection_refused_or_timeout: process down or unreachable
     status_503: process up and saturated

@@ -4,12 +4,13 @@ use std::{
     collections::HashMap,
     fmt,
     io::{self, Read, Write},
-    net::{IpAddr, Ipv4Addr, TcpListener, TcpStream},
+    net::{IpAddr, Ipv4Addr, Shutdown, TcpListener, TcpStream},
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicU64, Ordering},
+        mpsc,
     },
     time::{Duration, Instant},
 };
@@ -30,6 +31,12 @@ const MAX_ACTIVE_WORKERS: usize = 8;
 const IO_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const IO_WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 static SBF_RUN_TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Connections waiting for the overload reply. A full queue drops the connection.
+const SHED_QUEUE: usize = 64;
+const SHED_WORKERS: usize = 2;
+/// Total time one shed connection may hold a responder, and the most request bytes it reads.
+const SHED_DEADLINE: Duration = Duration::from_millis(500);
+const SHED_READ_LIMIT: usize = 64 * 1024;
 
 struct ScopedTempElf(PathBuf);
 
@@ -526,6 +533,91 @@ struct Request {
     body: Vec<u8>,
 }
 
+/// Answers connections the worker gate refused. Replying on the accept loop is not an option,
+/// because reading the request there would let one idle client stall every accept.
+struct Shedder {
+    queue: mpsc::SyncSender<TcpStream>,
+}
+
+impl Shedder {
+    fn start() -> Self {
+        let (queue, pending) = mpsc::sync_channel::<TcpStream>(SHED_QUEUE);
+        let pending = Arc::new(Mutex::new(pending));
+        for _ in 0..SHED_WORKERS {
+            let pending = Arc::clone(&pending);
+            std::thread::spawn(move || {
+                loop {
+                    let next = {
+                        let Ok(guard) = pending.lock() else { return };
+                        guard.recv()
+                    };
+                    match next {
+                        Ok(stream) => shed_response(stream),
+                        Err(_) => return,
+                    }
+                }
+            });
+        }
+        Self { queue }
+    }
+
+    /// Queue a refused connection. When the queue is full the connection is dropped.
+    fn offer(&self, stream: TcpStream) {
+        let _ = self.queue.try_send(stream);
+    }
+}
+
+/// Send the overload `503` without losing it. Closing a socket that still holds unread request
+/// bytes makes the operating system reset the connection, and the peer can then discard the
+/// response it was sent. So read the request, reply, stop sending, and drain a bounded amount.
+fn shed_response(mut stream: TcpStream) {
+    let deadline = Instant::now() + SHED_DEADLINE;
+    let _ = stream.set_write_timeout(Some(IO_WRITE_TIMEOUT));
+    let mut seen = Vec::new();
+    let mut declared_body = None;
+    let mut chunk = [0u8; 4096];
+    let mut replied = false;
+    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+        let _ = stream.set_read_timeout(Some(left.max(Duration::from_millis(1))));
+        match stream.read(&mut chunk) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => seen.extend_from_slice(&chunk[..n]),
+        }
+        if declared_body.is_none()
+            && let Some(end) = find_header_end(&seen)
+        {
+            let head = String::from_utf8_lossy(&seen[..end]).to_ascii_lowercase();
+            let length = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length:"))
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            declared_body = Some(end + 4 + length.min(SHED_READ_LIMIT));
+            replied = HttpResponse::error_json(
+                503,
+                "Service Unavailable",
+                "scanner busy; retry in a moment",
+            )
+            .write_to(&mut stream)
+            .is_ok();
+            let _ = stream.shutdown(Shutdown::Write);
+        }
+        if seen.len() >= SHED_READ_LIMIT || declared_body.is_some_and(|total| seen.len() >= total) {
+            break;
+        }
+    }
+    if !replied {
+        // No complete request head arrived in time. Reply anyway, then close.
+        let _ = HttpResponse::error_json(
+            503,
+            "Service Unavailable",
+            "scanner busy; retry in a moment",
+        )
+        .write_to(&mut stream);
+        let _ = stream.shutdown(Shutdown::Write);
+    }
+}
+
 struct WorkerPermit {
     state: Arc<(Mutex<usize>, Condvar)>,
 }
@@ -588,17 +680,13 @@ where
     F: Fn() -> Arc<dyn AccountSource + Send + Sync> + Send + Sync,
 {
     let gate = Arc::new((Mutex::new(0usize), Condvar::new()));
+    let shedder = Shedder::start();
     for incoming in listener.incoming() {
         let Ok(mut stream) = incoming else {
             continue;
         };
         let Some(permit) = WorkerPermit::try_acquire(&gate) else {
-            let _ = HttpResponse::error_json(
-                503,
-                "Service Unavailable",
-                "scanner busy; retry in a moment",
-            )
-            .write_to(&mut stream);
+            shedder.offer(stream);
             continue;
         };
         let source = make_source();
@@ -1902,5 +1990,198 @@ mod tests {
         let public = settings(Some("public"), None, Some(TOKEN), Some("5"), None).unwrap();
         assert!(public.exposure_warning(ip("0.0.0.0")).is_none());
         assert!(!both.contains(TOKEN));
+    }
+
+    // ---- overload response framing ----
+
+    use std::sync::atomic::AtomicUsize;
+
+    /// An account source that blocks inside the RPC call until released, so a test can hold every
+    /// worker busy.
+    struct HeldRpc {
+        entered: Arc<AtomicUsize>,
+        release: Arc<(Mutex<bool>, Condvar)>,
+    }
+
+    impl AccountSource for HeldRpc {
+        fn get_account(
+            &self,
+            _cluster: Cluster,
+            _address: &str,
+        ) -> Result<Option<RpcAccount>, RpcError> {
+            self.entered.fetch_add(1, Ordering::SeqCst);
+            let (lock, wake) = &*self.release;
+            let mut open = lock.lock().unwrap();
+            while !*open {
+                open = wake.wait(open).unwrap();
+            }
+            Ok(None)
+        }
+    }
+
+    #[test]
+    fn a_shed_overload_response_arrives_whole_even_when_the_request_has_a_body() {
+        let entered = Arc::new(AtomicUsize::new(0));
+        let release = Arc::new((Mutex::new(false), Condvar::new()));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (held_by, release_by) = (Arc::clone(&entered), Arc::clone(&release));
+        std::thread::spawn(move || {
+            serve_loop_with(listener, Arc::new(Shared::default()), move || {
+                Arc::new(HeldRpc {
+                    entered: Arc::clone(&held_by),
+                    release: Arc::clone(&release_by),
+                })
+            });
+        });
+
+        // Hold every worker inside the RPC call.
+        let mut held = Vec::new();
+        for _ in 0..MAX_ACTIVE_WORKERS {
+            let mut conn = TcpStream::connect(addr).unwrap();
+            conn.write_all(
+                b"GET /api/scan?input=11111111111111111111111111111111&cluster=devnet HTTP/1.1\r\nHost: x\r\n\r\n",
+            )
+            .unwrap();
+            held.push(conn);
+        }
+        let start = Instant::now();
+        while entered.load(Ordering::SeqCst) < MAX_ACTIVE_WORKERS {
+            assert!(
+                start.elapsed() < Duration::from_secs(10),
+                "workers never became busy"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+
+        // Every further request is shed. Its response must still arrive in full.
+        let body = vec![b'x'; 4096];
+        for attempt in 0..20 {
+            let mut conn = TcpStream::connect(addr).unwrap();
+            conn.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let head = format!(
+                "POST /api/scan HTTP/1.1\r\nHost: x\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            );
+            // The server may already have answered, so a write error is not a failure.
+            let _ = conn.write_all(head.as_bytes());
+            let _ = conn.write_all(&body);
+            let mut bytes = Vec::new();
+            conn.read_to_end(&mut bytes).unwrap_or_else(|e| {
+                panic!("attempt {attempt}: connection reset before the response arrived: {e}")
+            });
+            let split = bytes
+                .windows(4)
+                .position(|w| w == b"\r\n\r\n")
+                .unwrap_or_else(|| panic!("attempt {attempt}: no complete response head"));
+            let text = std::str::from_utf8(&bytes[..split]).unwrap();
+            assert!(
+                text.starts_with("HTTP/1.1 503 Service Unavailable"),
+                "attempt {attempt}: {text}"
+            );
+            let declared: usize = text
+                .lines()
+                .find_map(|l| l.strip_prefix("Content-Length: "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            let payload = &bytes[split + 4..];
+            assert_eq!(
+                payload.len(),
+                declared,
+                "attempt {attempt}: the body is missing or truncated"
+            );
+            let v: serde_json::Value = serde_json::from_slice(payload).unwrap();
+            assert_eq!(v["error"], "scanner busy; retry in a moment");
+        }
+
+        let (lock, wake) = &*release;
+        *lock.lock().unwrap() = true;
+        wake.notify_all();
+        drop(held);
+    }
+
+    #[test]
+    fn idle_shed_connections_get_a_bounded_reply_and_never_stall_the_accept_loop() {
+        let entered = Arc::new(AtomicUsize::new(0));
+        let release = Arc::new((Mutex::new(false), Condvar::new()));
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (held_by, release_by) = (Arc::clone(&entered), Arc::clone(&release));
+        std::thread::spawn(move || {
+            serve_loop_with(listener, Arc::new(Shared::default()), move || {
+                Arc::new(HeldRpc {
+                    entered: Arc::clone(&held_by),
+                    release: Arc::clone(&release_by),
+                })
+            });
+        });
+        let mut held = Vec::new();
+        for _ in 0..MAX_ACTIVE_WORKERS {
+            let mut conn = TcpStream::connect(addr).unwrap();
+            conn.write_all(
+                b"GET /api/scan?input=11111111111111111111111111111111&cluster=devnet HTTP/1.1\r\nHost: x\r\n\r\n",
+            )
+            .unwrap();
+            held.push(conn);
+        }
+        let start = Instant::now();
+        while entered.load(Ordering::SeqCst) < MAX_ACTIVE_WORKERS {
+            assert!(
+                start.elapsed() < Duration::from_secs(10),
+                "workers never became busy"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+
+        // Clients that connect and send nothing. They must not block the accept loop.
+        let idle: Vec<_> = (0..6).map(|_| TcpStream::connect(addr).unwrap()).collect();
+
+        // The accept loop is free: a new connection is still taken and answered promptly.
+        let mut probe = TcpStream::connect(addr).unwrap();
+        probe
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        probe
+            .write_all(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n")
+            .unwrap();
+        let begun = Instant::now();
+        let mut reply = String::new();
+        probe.read_to_string(&mut reply).unwrap();
+        assert!(reply.starts_with("HTTP/1.1 503"), "{reply}");
+        assert!(
+            begun.elapsed() < Duration::from_secs(3),
+            "the reply was not bounded"
+        );
+
+        // Each idle client still gets a whole reply after the deadline, then a clean close.
+        for mut conn in idle {
+            conn.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+            let mut bytes = String::new();
+            conn.read_to_string(&mut bytes).unwrap();
+            assert!(
+                bytes.starts_with("HTTP/1.1 503") && bytes.contains("scanner busy"),
+                "{bytes}"
+            );
+        }
+
+        // Once workers are free, normal service resumes.
+        let (lock, wake) = &*release;
+        *lock.lock().unwrap() = true;
+        wake.notify_all();
+        drop(held);
+        let resumed = (0..40).any(|_| {
+            std::thread::sleep(Duration::from_millis(50));
+            let mut conn = TcpStream::connect(addr).unwrap();
+            conn.write_all(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n")
+                .unwrap();
+            let mut text = String::new();
+            conn.read_to_string(&mut text).unwrap();
+            text.starts_with("HTTP/1.1 200")
+        });
+        assert!(
+            resumed,
+            "service did not resume after the workers were released"
+        );
     }
 }
