@@ -1,0 +1,64 @@
+# Resource-limit policy for a separately authorized workload environment.
+# POLICY AND VERIFICATION ONLY. No deployment applies this file. No workload
+# environment is authorized, and hosted execution is disabled.
+# Human-readable form: docs/operations/workload-limits.md
+version: 1
+planning_revision: TS-R2-7CB93BB6-P01
+status: policy-and-verification-only
+hosted_execution: disabled
+deployment_accepted: false
+enforcement_boundary: outside the workload   # launcher, supervisor or container runtime
+
+existing_limits:                               # shape limits, not resource limits
+  request_bytes: 1048576
+  worker_connections: 8
+  read_timeout_seconds: 10
+  write_timeout_seconds: 30
+  batch: {calls: 32, setup_calls: 16, checks: 64}
+  generated_scenarios: 10000
+  rpc_call: {attempts: 3, timeout_seconds_each: 20}
+  not_limited: [cpu_time, memory, output_volume, wall_time_per_request]
+
+limits:
+  cpu_seconds:
+    enforced_by: kernel CPU limit set before exec; container CPU quota
+    deployment_value: null                     # owner decision
+    verified: {platform: darwin-arm64, mechanism: rlimit, test_value: 1, measured: "stopped at 1.009 to 1.014 s CPU"}
+  wall_seconds:
+    enforced_by: supervisor deadline killing the process group
+    deployment_value: null
+    verified: {platform: darwin-arm64, mechanism: supervisor, test_value: 1.0, measured: "killed at 1.05 to 1.08 s"}
+  memory_bytes:
+    enforced_by: container memory limit on Linux; polled resident size elsewhere
+    deployment_value: null
+    verified: {platform: darwin-arm64, mechanism: "supervisor poll (this kernel refused to set RLIMIT_AS, RLIMIT_DATA and RLIMIT_RSS)", test_value: 67108864, measured: "peak 77 to 85 MiB, overshoot 13 to 21 MiB"}
+  output_bytes:
+    enforced_by: supervisor counting bytes as each read arrives
+    deployment_value: null
+    verified: {platform: darwin-arm64, mechanism: supervisor, test_value: 262144, measured: "320 KiB, overshoot 64 KiB"}
+  open_files:
+    enforced_by: kernel descriptor limit set before exec
+    deployment_value: null
+    verified: {platform: darwin-arm64, mechanism: rlimit, test_value: 64, measured: "61 opened"}
+  processes_and_temp_space:
+    enforced_by: container process and temporary-filesystem limits
+    deployment_value: null
+    verified: false
+
+on_limit: kill the process group, discard staged files, report which limit fired   # harness only; no provider code
+
+verification:
+  script: scripts/check-service-limits.py
+  fixtures: benign snippets that try to exceed an allowance
+  host: {system: Darwin, machine: arm64, python: "3.14.2", cpus: 8, date: "2026-12-15"}
+  repeated_runs: 8
+  all_passed: true
+  provider_under_load: {requests: 600, served: 600, peak_mib: 7, cpu_seconds: 0.057}
+  not_verified:
+    - linux
+    - cgroups and containers
+    - process count and temporary space
+    - hostile workloads
+    - execution of a program through the provider
+    - per-tenant quotas
+    - other operating systems
