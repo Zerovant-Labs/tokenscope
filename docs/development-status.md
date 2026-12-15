@@ -22,6 +22,22 @@ Nothing is reported as verified without evidence recorded here.
   and the instruction-location regression passed in Framework CI at the pinned
   revision. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
 
+## Checkpoint 49 — D02 current release evidence
+
+| Field | Value |
+|---|---|
+| Baseline SHA | `8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533` |
+| Working tree at start | Clean isolated worktree with the R07 commit. The primary checkout holds untracked `token-AGENTS.md` and `TokenScope_Repository_Work_Checklist.md`, left in place. |
+| Active scope and ownership | master-release owns `docs/release-candidate.md` and this ledger. |
+| Acceptance criterion | Record current hosted success and qualify the dependency audit. |
+| Limits | Documentation only. No build, test, push, tag, release or setting change. The retained archive was downloaded into an isolated empty directory and checked, never executed. Aggregate token usage was unavailable. |
+| Status | `VERIFIED` for the recorded hosted facts and the archive checksums. The audit passes with conditions. |
+
+- Recorded job-level results for CI, the live demo and the SARIF workflow at `8d5dbb2`, including 47 workspace tests, 65 of 65 release checks, and `doctor` after extraction in the job.
+- Downloaded the retained Linux x86-64 artifact independently. The sidecar and all six content checksums matched, and the tarball digest equals the one the migration ledger records for the cutover. The binary was not run on the macOS arm64 host.
+- Qualified the dependency audit. It passes under the scoped Dalek exception and the existing `crypto-bigint` exception, with four allowed warnings. It covers only the product `Cargo.lock`, and it has no schedule. No audit step in either CI workflow at the pins covers the detached fuzz and Anchor demo locks.
+- Kept every historical checkpoint unchanged. Framework and Scan work in progress was not read for adoption or changed.
+
 ## Checkpoint 48 — R07 current release handoff
 
 | Field | Value |

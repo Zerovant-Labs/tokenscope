@@ -72,6 +72,72 @@ This evidence does not show:
   describe the local provider.
 - The behavior of Framework or Scan work that the product has not adopted.
 
+## Current hosted evidence and audit qualification
+
+Job-level detail for the runs above, all at `8d5dbb2`. The facts come from
+GitHub's run metadata and logs on 2026-12-15.
+
+### Jobs
+
+| Job | Result | What the job did |
+| --- | --- | --- |
+| [CI lint](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847172533) | success | Formatting, strict Clippy, and strict Clippy with the test-only fault-injection feature. |
+| [CI test](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847172516) | success | Bootstrapped the pinned inputs and verified the embedded Web bundle. Ran the workspace tests: 47 passed across seven result sets. Ran the release build and the release checks: 65 of 65 passed. Packaged the archive, verified its sidecar and `SHA256SUMS`, and ran `doctor` after extraction, which reported the environment OK. Ran the terminal restoration check. |
+| [CI audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847171664) | success | The dependency audit, qualified below. |
+| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127207/job/151847172356) | success | Built the Solana Foundation escrow example and checked it with `sbf-run`. |
+| [Security Audit and SARIF](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127078/job/151847171977) | success | Built the demo programs, ran the audit campaign and uploaded the SARIF report. |
+| [Scheduled Security Audit and SARIF](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49434665144/job/152168388963) | success | The same job on its weekly schedule. |
+
+The workspace test count equals the 47 product tests the
+[migration ledger](migration-status.md#test-locations) assigns to this
+repository. The other 326 baseline tests belong to Framework and Scan.
+
+### Linux x86-64 archive
+
+The CI job retained the artifact
+`tokenscope-linux-x86_64-8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533` until
+2027-03-14. GitHub reports its artifact digest as
+`sha256:c99a6b223ff2d3b3eb55aa3de3877b393208ba4c340636cca3bba53d7da41025`.
+It is a review artifact. It is not a release asset.
+
+An independent download on 2026-12-15 checked the archive without running it.
+The sidecar matched the tarball SHA-256
+`a52033dfa77fcf54ba8ec4f003de375baaf4e242fbb63e02f57ab0bded309f2d`, the
+member paths were safe, and all six content checksums matched. That tarball
+digest equals the Linux digest the migration ledger records for the cutover
+revision. The binary is Linux x86-64 and was not executed on the macOS arm64
+review host. The job's own `doctor` run covers execution.
+
+| Content | SHA-256 |
+| --- | --- |
+| `tokenscope` | `d2426b8b1e77eab284082ff4fb79e537a3d6bce07e6024aa1668e96c9805f2ce` |
+| `programs/demo_escrow_vulnerable.so` | `fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d` |
+| `programs/demo_escrow_corrected.so` | `ab852f66af893c8b201d1f6b20298d782e46fb84fe7a6e72068743131df1e71d` |
+| `programs/demo_hook.so` | `a75ba188cfc63ee3c799126d48daff3813e5149c90a40089510d2640301c1dde` |
+| `programs/demo_forwarder.so` | `a6311399052c49bd6607f3041487a18430b43fc2b57437aa170aaae37ed1e602` |
+
+The job's `doctor` output reports the same four fixture digests and the bundled
+Token-2022 ELF digest `b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4`.
+
+### Dependency audit qualification
+
+**Passes with conditions.** The audit job exited 0. That means the host lockfile
+has no vulnerability outside the two exceptions below, under this policy and
+the advisory database as fetched during that run. It does not mean the graph
+has no advisory.
+
+| Item | State |
+| --- | --- |
+| Tool | `cargo-audit` 0.23.0 from `cargo install cargo-audit --locked`, which takes the latest version at run time. The job fetched the advisory database during the run and loaded 1,645 advisories. A later run can differ. |
+| Scope | The product `Cargo.lock` only, 516 crate dependencies. Framework CI audits its own host graph and four fixture lockfiles at its pin, and that job passed in [run 49261657804](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49261657804). The detached fuzz and Anchor demo lockfiles are in Framework, and no audit step in either CI workflow at these pins covers them. The [dependency review](dependency-review.md#local-audit-after-the-json-update) records their earlier local result, which still reports the Dalek advisory. |
+| Exception 1 | `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3, applied by the workflow guard only when the declared and active compiler are stable Rust 1.99.0, the lock has a single registry-sourced Dalek 4.1.3 entry, and no compiler override is set. The job printed the notice that the exception applied. It is maintainer-approved and temporary. Remove it when the pinned graph resolves a patched Dalek. The advisory is not resolved. [Rationale](dependency-review.md#dependency-audit) |
+| Exception 2 | `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5, from [`.cargo/audit.toml`](../.cargo/audit.toml), with its justification in the dependency review. |
+| Allowed warnings | Four unmaintained transitive packages with no patched release: `bincode` 1.3.3 (`RUSTSEC-2025-0141`), `derivative` 2.2.0 (`RUSTSEC-2024-0388`), `libsecp256k1` 0.7.2 (`RUSTSEC-2025-0161`) and `paste` 1.0.15 (`RUSTSEC-2024-0436`). [Owners and constraints](dependency-review.md#remaining-transitive-warnings) |
+| Recurrence | The audit job runs on pushes to `main` and on pull requests. It has no schedule, so an advisory published later is not seen until the next run. The scheduled workflow is the SARIF campaign, not a dependency audit. |
+
+Changing the compiler, the lockfile's Dalek entry or the exception conditions
+removes the exception, and the audit then fails on the Dalek advisory.
+
 ## Historical local candidate
 
 > **Historical verification.** This paragraph is the original handoff text for a
@@ -150,7 +216,7 @@ State on 2026-12-15 for the current baseline.
 | Release version, tag and publication | GitHub lists no release. A `v0.1.0` tag already exists. It is an annotated tag on [`6ab5128`](https://github.com/Zerovant-Labs/tokenscope/commit/6ab5128e9763c93671c63ad10418e69ef1e1aaaf), dated 2026-11-21, which predates the migration and every revision in this handoff. It identifies none of the evidence above. The [update policy](component-updates.md#versions-and-immutable-inputs) says never to move an existing tag, so choosing the version, tag and revision is a maintainer decision. |
 | Private vulnerability reporting | The [GitHub API](https://api.github.com/repos/Zerovant-Labs/tokenscope/private-vulnerability-reporting) returned `{"enabled":false}` on 2026-12-09 and again on 2026-12-15. The maintainer needs to enable it, confirm a monitored contact, and record the confirmed channel in the [security policy](../SECURITY.md). [GitHub configuration instructions](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository) |
 | Hosted verification | Passing at `8d5dbb2` for Linux x86-64, as the table above shows. No hosted archive exists for macOS arm64. |
-| Dependency disposition | The hosted audit of the host lockfile passed at `8d5dbb2` under the maintainer-approved scoped exception for `RUSTSEC-2026-0620`, with four allowed warnings. The Dalek advisory is not resolved in the pinned graph. [Dependency review](dependency-review.md#dependency-audit) |
+| Dependency disposition | The hosted audit of the host lockfile passed at `8d5dbb2` under the maintainer-approved scoped exception for `RUSTSEC-2026-0620`, with four allowed warnings. The Dalek advisory is not resolved in the pinned graph. [Audit qualification](#current-hosted-evidence-and-audit-qualification) · [Dependency review](dependency-review.md#dependency-audit) |
 | Distribution and private integration | Durable anonymous distribution, private CI provisioning and any visibility change stay owner gates. [Distribution policy](distribution-policy.md#visibility-gate-and-remaining-owner-decisions) |
 
 ### Historical hosted status (superseded)
