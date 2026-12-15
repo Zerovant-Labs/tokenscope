@@ -211,3 +211,126 @@ with its owner.
 | Property evidence and applicability catalog (PROPERTY-1) | Proposed Framework contract. Not available. |
 | Saved-evidence projection and local import (VIEW-1) | The [local boundary decision](../decisions/local-application-boundary.md) exists. Import waits for accepted Framework samples. |
 | Customer evidence and engagement service (CUSTOMER-1) | Proposed. Waits for owner policy and the Web service design. |
+
+## Engagement methodology
+
+This is the sequence for an authorized engagement. Each step names its
+controls and the evidence it leaves. Later procedures that other tasks own are
+marked pending and are not described here.
+
+### 1. Scope
+
+Complete and approve a [scope record](#scope-record-template) before any work.
+Controls: authority, exact revision and digest, approved environment, listed
+activities and the reviewer disposition. Evidence: the approved record, held in
+the private system.
+
+### 2. Intake and preparation
+
+- Receive the target artifacts through the channel named in the record.
+- Compare each artifact digest with the record. A mismatch is a stop condition.
+- Record the product revision, the component pins and the pinned runtime and
+  SBF tool versions. Use the [verified toolchain](../toolchain.md).
+- Run `tokenscope doctor` in the assessment environment. Treat a failure as a
+  stop condition until it is explained.
+
+### 3. Execution controls
+
+- Work only in the permitted activities and environment. Make no live-cluster
+  transactions and make read-only RPC requests only for listed clusters and
+  program IDs.
+- Run target bytecode in a disposable environment with no network and no
+  secrets. The product executes target code in-process and does not isolate it.
+  The [service boundary](../decisions/service-boundary.md) sets the
+  containment a shared service would need.
+- Record the seed, spec, configuration and options for every run.
+- Keep deliberately faulty fixtures in local tests. Never deploy them.
+- Do not use the public hosted scanner or a shared deployment for engagement
+  work.
+
+### 4. Evidence handling
+
+- Keep saved campaigns, traces, reports and corpus cases unmodified. They are
+  [schema v1](../../FORMAT.md) artifacts.
+- Record the SHA-256 of each artifact in an evidence manifest with its run
+  options, tool revision and the record it belongs to.
+- Hold artifacts, the manifest and reviewer notes in the approved private
+  system under the retention in the record.
+- Redact before sharing, and record what was redacted. Do not put customer
+  evidence, target code or findings in this repository, in public CI or in a
+  public code-scanning upload. Public examples use synthetic data only.
+
+### 5. Triage and review
+
+For each result the assessor and reviewer check, in order:
+
+1. Setup succeeded and the run reached its checks.
+2. The property was applicable. A pass without an applicable verdict is
+   execution evidence only.
+3. The case reproduces by replay against the same ELF and spec, and minimizes
+   to a shorter case with the same finding.
+4. The violation is a defect in the target and not an over-strict property, a
+   fixture problem or a provisioning gap. [Threat model](../threat-model.md#where-results-can-be-wrong)
+5. The severity rationale is the reviewer's and rests on the evidence. The
+   tool's severity bucket is an input to it. Exploitability needs separate
+   evidence.
+
+Reports and messages do not say a program is secure, safe, audited or
+guaranteed. They state the revision, the properties, the inputs and the limits.
+
+### 6. Report approval
+
+A report names the scope record, target revision and digests, TokenScope
+revision, methodology version, properties evaluated, results (held, violated,
+inapplicable, unknown and unsupported), limitations, reviewer and report
+version. The reviewer approves it before delivery. Secure delivery and
+integrity verification are a pending procedure. Until it exists, deliver only
+through the channel agreed in the record.
+
+### 7. Remediation and retest
+
+The authorizing party owns every correction. A retest is a new assessment of a
+new revision. It needs a new or amended scope record and a new disposition.
+
+- Compare the new run with the saved evidence for the same target and
+  configuration. Use `replay --against` only when the ELF and spec match.
+  Otherwise report the provenance mismatch and treat the result as new.
+- Record one disposition per finding: resolved for the revision and properties
+  tested, not reproduced, unresolved or not retested. None of these is a clean
+  bill for the program.
+- The detailed retest procedure is pending.
+
+### 8. Disclosure
+
+- Findings and the engagement itself are confidential to the authorizing party.
+  TokenScope does not disclose them, or the customer's identity, without
+  written agreement. A public statement about results needs the customer's
+  approval and a reviewer check.
+- Do not take an issue found in someone else's program, outside the scope
+  record, further than the stop conditions allow. Follow that project's
+  disclosure process.
+- Vulnerabilities in TokenScope itself follow the [security policy](../../SECURITY.md).
+  The confirmed private reporting channel and response owner, and the response
+  and disclosure policy, are owner decisions that remain open at this
+  revision. This methodology defines no channel beyond the one each scope
+  record agrees.
+
+### Records and where they live
+
+| Record | Location |
+| --- | --- |
+| Completed scope record, agreements and contacts | Approved private system |
+| Saved artifacts, evidence manifest and reviewer notes | Approved private system |
+| Delivered report | Authorizing party and the approved private system |
+| This methodology and the scope template | This repository |
+| Redacted policy or acceptance receipts | This repository, once the owner clears them |
+
+### Open decisions and pending procedures
+
+| Item | State |
+| --- | --- |
+| Terms, privacy and service review | Owner decision with professional review. This document is not legal terms. |
+| Private vulnerability reporting channel and response owner | Owner decision, open. |
+| Response and disclosure policy | Owner decision, open. |
+| Triage, report delivery and retest procedures | Pending. This section sets their requirements only. |
+| Customer evidence and engagement service | Proposed. Waits for owner policy and the Web service design. |
