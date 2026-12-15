@@ -4,7 +4,43 @@
 
 The [release handoff](release-candidate.md) records the verified macOS arm64
 source install and archive and links the hosted Linux x86-64 evidence. Use a
-distribution matching your host operating system and architecture.
+distribution matching your host operating system and architecture, and check
+the [supported platforms](#supported-platforms) first.
+
+## Supported platforms
+
+A platform is listed as supported only when this repository records install
+evidence for it: the revision, the procedure and the result. Evidence does not
+carry across platforms or revisions. Listing a platform makes no commitment
+about releases or support response. The maintainer selects releases.
+
+| Platform | Source build and fixtures | Release archive | Install evidence | Status |
+| --- | --- | --- | --- | --- |
+| Linux x86-64 (Ubuntu 24.04 GitHub-hosted runner) | Release build with the locked graph and the pinned Rust, `cargo-build-sbf` and platform-tools, with fixtures from `scripts/bootstrap-components.py` | `tokenscope-linux-x86_64.tar.gz`: sidecar, `SHA256SUMS` and `doctor` after extraction | Product `8d5dbb2`, [CI run 49344127081](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081), [test job](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49344127081/job/151847172516). The tarball SHA-256 is `a52033dfa77fcf54ba8ec4f003de375baaf4e242fbb63e02f57ab0bded309f2d`. Its checksums were re-verified on an independent download without running it. [Details](release-candidate.md#current-hosted-evidence-and-audit-qualification) | **Verified, hosted, current baseline.** Distribution coverage is the runner image only. The minimum glibc is not measured. |
+| macOS arm64 | `cargo install --path crates/tokenscope-cli --locked --offline` and fixtures built with `platform-tools-osx-aarch64.tar.bz2` | `tokenscope-darwin-arm64.tar.gz`: sidecar, six content checksums and `doctor` after extraction | Local, on the maintainer's host. Candidate `a6a52e0` before the migration: archive SHA-256 `09d3719557e79755b8dd4874f21630b03648c3bddf8691297fd196efe99cb502`. Migration product verification, before the cutover merge: 65 release checks, archive and content checksums and extracted `doctor`, with archive SHA-256 `f987e61b58e3bf8c8d34938025334147ba1c86c6cf7010d45dc1dd0bff4ab017`. The [migration ledger](migration-status.md#product-verification) records it. | **Verified, local and historical.** Not re-run at the current baseline. No hosted macOS run exists. |
+
+### Unverified platforms
+
+These have no install evidence. The archive names, the platform-tools asset and
+the verification script in this document do not cover them. The script exits
+for any host other than the two above.
+
+| Platform | Note |
+| --- | --- |
+| macOS x86-64 | Unverified. |
+| Linux arm64 | Unverified. |
+| Other Linux distributions, musl and older glibc | Unverified. The archive was built and run on the Ubuntu 24.04 runner only. |
+| Windows | Unverified. The packager has a `.exe` name branch only. No build, archive or `doctor` run is recorded. |
+| BSD and other Unix hosts | Unverified. |
+
+The container image for `serve` is a separate artifact. Its hosted check covers
+the HTTP provider on Linux x86-64 and is not CLI platform evidence.
+[Closure evidence](post-migration-closure.md)
+
+The evidence above comes from the build environments themselves. It is not a
+clean-machine installation by an independent party. That check, and any
+published installation instructions per platform, remain pending tasks (R19 and
+V11). Changing a platform's status needs new evidence recorded here.
 
 ## Prerequisites
 

@@ -66,7 +66,8 @@ This evidence does not show:
 
 - A published release, or a selected version, tag or revision.
 - Hosted verification on macOS arm64. That platform has only the historical
-  local evidence below.
+  local evidence below. The [supported platforms](toolchain.md#supported-platforms)
+  table lists each platform's evidence and the unverified ones.
 - Service readiness or tenant isolation for any deployment. The
   [HTTP v1 contract](http-contract.md) and the [threat model](threat-model.md)
   describe the local provider.
