@@ -493,3 +493,158 @@ fn documented_absence_of_a_cancel_key_matches_key_handling() {
         assert!(app.pending.is_none(), "{c} must not request a side effect");
     }
 }
+
+// ---- Read-only import of saved campaigns (TUI10) ----
+
+use tokenscope_model::{
+    ModelError,
+    evidence_view::{EvidenceKind, ImportedEvidence},
+    trace::evidence_sha256,
+};
+use tokenscope_report::import_evidence;
+
+/// SHA-256 of the Framework VIEW-1 sample manifest recorded in COMPOSE-1.
+const SAVED_EVIDENCE_MANIFEST_SHA256: &str =
+    "37f9a8d5a5adf3492dd6b53cb6a7089c9821e0043d0b5c69fcc33a9c0bc22733";
+
+/// One reviewed sample from the pinned Framework checkout, after checking the manifest digest
+/// and the sample's own digest.
+fn saved_sample(name: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let components = std::fs::read_to_string(root.join("integration/components.toml")).unwrap();
+    let revision = components
+        .split("[framework]")
+        .nth(1)
+        .and_then(|section| section.lines().find_map(|l| l.strip_prefix("rev = \"")))
+        .and_then(|line| line.strip_suffix('"'))
+        .expect("framework revision in the integration manifest");
+    let dir = root
+        .join("target/components/framework")
+        .join(revision)
+        .join("fixtures/saved-evidence");
+    let manifest =
+        std::fs::read(dir.join("manifest.json")).expect("bootstrap the pinned Framework samples");
+    assert_eq!(evidence_sha256(&manifest), SAVED_EVIDENCE_MANIFEST_SHA256);
+    let manifest: serde_json::Value = serde_json::from_slice(&manifest).unwrap();
+    let expected = manifest["samples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|sample| sample["path"] == name)
+        .unwrap_or_else(|| panic!("{name} is not in the sample manifest"))["sha256"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let bytes = std::fs::read(dir.join(name)).unwrap();
+    assert_eq!(evidence_sha256(&bytes), expected);
+    String::from_utf8(bytes).unwrap()
+}
+
+fn saved_app(name: &str) -> App {
+    let imported = import_evidence(EvidenceKind::Campaign, &saved_sample(name)).unwrap();
+    App::from_saved(imported).unwrap()
+}
+
+#[test]
+fn saved_campaigns_import_and_render_every_screen_without_running() {
+    // An escrow control with a held property, an archived v1 campaign and generic observations.
+    for (name, runs) in [
+        ("campaign-v1.json", 1),
+        ("legacy.json", 3),
+        ("exact-amounts.json", 1),
+    ] {
+        let mut app = saved_app(name);
+        assert!(app.is_read_only(), "{name}");
+        assert!(!app.running, "{name}");
+        assert_eq!(app.runs.len(), runs, "{name}");
+        assert_eq!(app.total, runs, "{name}");
+        assert!(app.pending.is_none(), "{name}");
+        let id = app.campaign.as_ref().unwrap().id.clone();
+        assert!(app.status.contains("read-only"), "{name}: {}", app.status);
+        for screen in Screen::ALL {
+            app.screen = screen;
+            let shown = render_to_string(&app, 140, 40);
+            assert!(shown.contains(screen.title()), "{name} {screen:?}");
+        }
+        app.screen = Screen::Dashboard;
+        assert!(render_to_string(&app, 140, 40).contains(&id), "{name}");
+    }
+    let legacy = saved_app("legacy.json");
+    assert_eq!(legacy.findings().len(), 4);
+}
+
+#[test]
+fn a_saved_view_never_requests_a_run_export_or_replay() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = saved_app("legacy.json");
+    app.opts.out_dir = dir.path().to_path_buf();
+    let (target, runs, extended) = (app.opts.target.clone(), app.runs.len(), app.opts.extended);
+    for screen in Screen::ALL {
+        app.screen = screen;
+        for code in ['r', 't', 'x', 'e', 'p'] {
+            press(&mut app, KeyCode::Char(code));
+            assert!(app.pending.is_none(), "{screen:?} {code}");
+            assert!(app.status.contains("read-only") || code == 'p', "{code}");
+        }
+        press(&mut app, KeyCode::Enter);
+        assert!(app.pending.is_none(), "{screen:?} enter");
+    }
+    assert_eq!(app.opts.target, target, "t must not switch the target");
+    assert_eq!(app.opts.extended, extended, "x must not change the mode");
+    assert_eq!(app.runs.len(), runs);
+    assert!(!app.running);
+
+    // Even a command queued by other code is refused, and nothing is written.
+    for cmd in [
+        Command::Rerun,
+        Command::Export,
+        Command::ReplayCase("anything".into()),
+    ] {
+        assert!(execute(&mut app, cmd).is_none());
+        assert!(app.status.contains("read-only"));
+    }
+    assert!(app.artifacts.is_none());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+
+    // Navigation and quitting still work.
+    app.screen = Screen::Scenarios;
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.selected, 1);
+    press(&mut app, KeyCode::Char('q'));
+    assert!(app.should_quit);
+}
+
+#[test]
+fn saved_import_rejects_unsupported_malformed_oversized_and_other_kinds() {
+    let campaign = saved_sample("campaign-v1.json");
+    let mut newer: serde_json::Value = serde_json::from_str(&campaign).unwrap();
+    newer["schema_version"] = 2.into();
+    let error = |input: &str| import_evidence(EvidenceKind::Campaign, input).unwrap_err();
+    assert!(matches!(
+        error(&newer.to_string()),
+        ModelError::UnsupportedSchema { found: 2, .. }
+    ));
+    assert!(matches!(
+        error("{\"schema_version\":"),
+        ModelError::Malformed(_)
+    ));
+    assert!(matches!(error(""), ModelError::Malformed(_)));
+    let oversized = " ".repeat(32 * 1024 * 1024 + 1);
+    assert!(error(&oversized).to_string().contains("32 MiB"));
+    // A redacted report is not a campaign, and a report cannot be shown as one either.
+    assert!(import_evidence(EvidenceKind::Campaign, &saved_sample("missing.json")).is_err());
+
+    let report: ImportedEvidence =
+        import_evidence(EvidenceKind::Report, &saved_sample("report-v1.json")).unwrap();
+    assert!(App::from_saved(report).is_err());
+    let batch = import_evidence(EvidenceKind::Batch, &saved_sample("batch-v1.json")).unwrap();
+    assert!(App::from_saved(batch).is_err());
+}
+
+#[test]
+fn saved_snapshot_renders_without_a_corpus_or_programs() {
+    let app = saved_app("exact-amounts.json");
+    assert!(app.corpus_cases.is_empty());
+    let shown = tokenscope_tui::snapshot_saved(app, Screen::Findings, 120, 30);
+    assert!(shown.contains("Findings"));
+}

@@ -308,7 +308,11 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             out: out_path,
             corpus,
             snapshot,
+            import,
         } => {
+            if let Some(path) = import {
+                return tui_saved(&path, snapshot, out);
+            }
             let opts = tokenscope_tui::Options {
                 target,
                 seed,
@@ -1026,6 +1030,30 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             Ok(EXIT_OK)
         }
     }
+}
+
+/// Display a trusted saved campaign. The file is read and validated, never executed.
+fn tui_saved(path: &Path, snapshot: Option<String>, out: &mut dyn Write) -> Result<i32> {
+    use tokenscope_tui::Screen;
+    let imported = crate::evidence_view::load(path, crate::ViewKind::Campaign).map_err(usage)?;
+    let app = tokenscope_tui::App::from_saved(imported)
+        .map_err(|error| usage(format!("{}: {error}", path.display())))?;
+    match snapshot {
+        Some(name) => {
+            let screen =
+                Screen::parse(&name).ok_or_else(|| usage(format!("unknown screen `{name}`")))?;
+            write!(
+                out,
+                "{}",
+                tokenscope_tui::snapshot_saved(app, screen, 140, 40)
+            )?;
+        }
+        None => {
+            tokenscope_tui::run_interactive_saved(app)
+                .map_err(|e| CliError::Setup(format!("terminal error: {e}")))?;
+        }
+    }
+    Ok(EXIT_OK)
 }
 
 fn tui(
