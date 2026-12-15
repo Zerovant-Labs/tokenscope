@@ -1,0 +1,92 @@
+# Alert definitions for the TokenScope HTTP provider.
+# SPECIFICATION ONLY. No alert is configured and no notification channel exists.
+# Every threshold, duration and severity is an owner decision and is left null
+# because none has been measured or approved.
+# Runbook: docs/operations/service-readiness.md#incident-runbook
+version: 1
+planning_revision: TS-R2-7CB93BB6-P01
+status: specification-only
+configured: false
+
+alerts:
+  - id: provider-unreachable
+    signal: liveness probe gets a refused connection or a timeout
+    source: external probe
+    for: null
+    severity: null
+    first_response: runbook, provider not responding
+
+  - id: provider-saturated
+    signal: liveness or router probe returns 503
+    source: external probe
+    note: the process is up; do not report it as down
+    capacity_limit: 8 workers
+    for: null
+    severity: null
+    first_response: runbook, saturated
+
+  - id: rpc-failing
+    signal: RPC probe returns status rpc_error
+    source: external probe
+    per_cluster: true
+    for: null
+    severity: null
+    first_response: runbook, RPC failing
+
+  - id: denials-rising
+    signal: 401, 403 or 429 responses above a normal rate
+    source: reverse proxy access log
+    breakdown: [401, 403 origin, 403 execution, 429]
+    threshold: null
+    for: null
+    severity: null
+    first_response: runbook, denials rising
+
+  - id: execution-state-unexpected
+    signal: the effective policy shows execution on where the deployment spec says off
+    source: startup banner or deployment inspection
+    severity: null
+    first_response: runbook, execution enabled where it must not be
+    note: block ingress first
+
+  - id: provider-restarting
+    signal: container restarts above a normal rate
+    source: platform
+    threshold: null
+    for: null
+    severity: null
+    first_response: runbook, provider not responding
+
+  - id: cpu-high
+    signal: container CPU above a limit
+    source: platform
+    threshold: null
+    for: null
+    severity: null
+
+  - id: memory-high
+    signal: container memory above a limit
+    source: platform
+    threshold: null
+    for: null
+    severity: null
+
+  - id: temp-space-high
+    signal: private temporary filesystem usage above a limit
+    source: platform
+    threshold: null
+    for: null
+    severity: null
+    note: relevant only where the execution route is served
+
+  - id: page-digest-mismatch
+    signal: SHA-256 of GET / differs from bundle_sha256 in the integration manifest
+    source: external probe
+    severity: null
+    first_response: stop traffic, redeploy the pinned image
+
+  - id: probe-itself-failing
+    signal: the monitoring probes stop reporting
+    source: monitoring system
+    severity: null
+    note: silence must not read as health
