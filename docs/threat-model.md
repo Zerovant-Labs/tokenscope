@@ -74,6 +74,15 @@ confidential transfers and full TokenMetadata account contents.
 - The PTY regression checks terminal restoration on supported exits and
   signals. [Verification commands](README.md#verification-commands)
 
+## Workload isolation
+
+A workload that runs target bytecode for anyone other than the operator needs
+its own sandbox. The provider has none. Its container check is a baseline for
+starting under restrictions, not evidence that a hostile workload is contained.
+The [workload isolation policy](operations/workload-isolation.md) states the
+requirements and the acceptance procedure. No workload environment is
+authorized.
+
 See the [dependency review](dependency-review.md) for resource limits and
 audit dispositions, the [service boundary](decisions/service-boundary.md) for
 local and hosted exposure, and the [security policy](../SECURITY.md) for

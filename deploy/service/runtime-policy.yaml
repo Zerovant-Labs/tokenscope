@@ -1,0 +1,57 @@
+# Declarative runtime policy for a separately authorized workload environment.
+# POLICY ONLY. No deployment applies this file, and no such environment is
+# authorized, provisioned or enabled. Human-readable form:
+# docs/operations/workload-isolation.md
+version: 1
+planning_revision: TS-R2-7CB93BB6-P01
+status: policy-only
+hosted_execution: disabled
+
+baseline:
+  # What scripts/check-container.py applies when it starts the provider image.
+  source: scripts/check-container.py
+  verified_for: provider container only (benign requests, no target execution)
+  run_flags:
+    - --network=none
+    - --read-only
+    - --tmpfs=/tmp
+    - --user=65532:65532
+    - --cap-drop=ALL
+    - --security-opt=no-new-privileges
+
+isolation:
+  sandbox_per_workload: required        # not implemented
+  disposable: required                  # not implemented
+  run_in_provider_process: forbidden
+  user: non-root
+  capabilities: none
+  no_new_privileges: true
+  root_filesystem: read-only
+  temporary_directory: private
+  host_mounts: none
+  container_runtime_socket: forbidden
+  credentials_in_sandbox: forbidden
+
+limits:
+  # Owner decision. Set each value from hostile-fixture measurements.
+  wall_clock_seconds: null
+  memory_bytes: null
+  processes: null
+  cpu: null
+  output_bytes: null
+  on_limit: defined result and sandbox teardown   # not implemented
+
+scope:
+  bytecode_restricted_to_engagement_programs: required   # not implemented
+  third_party_or_customer_programs_in_tests: forbidden
+
+acceptance:
+  record: POLICY-1 receipt with exact image or host revision
+  steps:
+    - record values against this file
+    - run scripts/check-container.py on the exact image
+    - run hostile tests with owned synthetic fixtures
+    - confirm limits trip and teardown completes
+    - independent second re-run
+    - owner decision
+  not_sufficient: [liveness, container smoke check]
