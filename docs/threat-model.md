@@ -36,6 +36,7 @@ supported layouts and reachable paths. [Execution modes](https://github.com/Zero
 | Replay uses different bytes or provisioning | Supply the matching spec and ELF. Saved-campaign replay compares provenance, outcome, and invariant IDs. |
 | A case is minimized to a different path | Compare the resulting observation and finding. The minimizer re-executes candidates against the same invariant predicate. |
 | The explored inputs miss an important behavior | Assess the scenario and property scope. Guided generation uses input-space dimensions or declared prefixes. |
+| An untrusted caller reaches `tokenscope serve` | The provider has no authentication, and `POST /api/sbf-run` executes fetched bytecode in the server process. Use it for a trusted local caller. Follow the [service boundary](decisions/service-boundary.md) for any wider exposure. |
 | An observed violation is presented as an exploit | Treat a finding as evidence for the evaluated property and observed state. Exploitability requires separate evidence. |
 
 [Artifact and replay contracts](../FORMAT.md) · [Generic target controls](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
@@ -57,6 +58,13 @@ confidential transfers and full TokenMetadata account contents.
   executable by program ID and stages its bytes. It discards supplied ELF
   paths and rejects companion program declarations. Web request and
   batch limits apply separately from the local CLI limits.
+- The same handler then executes the staged bytecode in the server process
+  against the caller's batch spec. The provider has no authentication, TLS,
+  per-caller quota, route switch, wall-clock or memory limit, or request log.
+  Treat `tokenscope serve` as a local tool for a trusted caller. Do not expose
+  it to untrusted callers. The [service boundary](decisions/service-boundary.md)
+  sets the authorization, containment and readiness requirements for any
+  deployment beyond the local machine.
 - Workspace lints forbid `unsafe` in first-party host code. The native
   fixtures use Pinocchio entrypoints under the fixture lint policy.
 - Deliberately faulty escrow and synthetic share-ledger variants belong in
@@ -67,4 +75,6 @@ confidential transfers and full TokenMetadata account contents.
   signals. [Verification commands](README.md#verification-commands)
 
 See the [dependency review](dependency-review.md) for resource limits and
-audit dispositions, and the [security policy](../SECURITY.md) for disclosure.
+audit dispositions, the [service boundary](decisions/service-boundary.md) for
+local and hosted exposure, and the [security policy](../SECURITY.md) for
+disclosure.
