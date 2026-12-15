@@ -15,6 +15,29 @@ their own [schema versions](../FORMAT.md).
 | `POST /api/sbf-run` | JSON `GenericBatchSpec` with a nonempty `config.program_id` and optional top-level `cluster` | `200` with `ok: true`, `cluster`, `program_id`, `output` and `sarif` |
 | `OPTIONS` | Any path | `204` with an empty body |
 
+For every command, environment variable and trust boundary, see the
+[interface reference](reference/interfaces.md). No read-only route has been added
+since version 1.
+
+## Status codes
+
+| Status | Cause |
+| --- | --- |
+| `200` | The request succeeded. A scan can still report an application status such as `not_found` in the body. |
+| `204` | `OPTIONS`. |
+| `400` | Invalid framing, missing or invalid scan input, an invalid cluster hint, invalid request JSON or a rejected batch. |
+| `401` | A configured bearer token is missing or wrong. |
+| `403` | A browser origin is not allowed, or execution is disabled. |
+| `404` | An unknown path. |
+| `405` | An unsupported method on a known path. |
+| `413` | A request over the 1 MiB framing and body limit. |
+| `429` | A configured rate limit was exceeded. |
+| `500` | A staging or serialization failure. |
+| `503` | More than eight concurrent worker connections. |
+
+`401`, `403` for origin or execution, and `429` occur only when an
+[access policy](#optional-access-policy) is configured.
+
 Scan input is a Solana address or a supported explorer URL. Supported
 cluster hints include `mainnet`, `devnet` and `testnet`. For the GET
 routes, `profile_only=1` and case-insensitive `profile_only=true` select
