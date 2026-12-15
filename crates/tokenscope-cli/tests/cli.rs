@@ -1446,3 +1446,136 @@ fn scan_and_serve_cli_surface_and_input_validation() {
     assert_eq!(sh.code, 0);
     assert!(sh.stdout.contains("--bind"), "{}", sh.stdout);
 }
+
+/// SHA-256 of the Framework VIEW-1 sample manifest recorded in COMPOSE-1.
+const SAVED_EVIDENCE_MANIFEST_SHA256: &str =
+    "37f9a8d5a5adf3492dd6b53cb6a7089c9821e0043d0b5c69fcc33a9c0bc22733";
+
+/// Read one reviewed saved-evidence sample from the pinned Framework checkout, after
+/// checking the manifest digest and the sample's own digest.
+fn saved_evidence_sample(name: &str) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let components = fs::read_to_string(root.join("integration/components.toml")).unwrap();
+    let revision = components
+        .split("[framework]")
+        .nth(1)
+        .and_then(|section| {
+            section
+                .lines()
+                .find_map(|line| line.strip_prefix("rev = \""))
+        })
+        .and_then(|line| line.strip_suffix('"'))
+        .expect("framework revision in the integration manifest");
+    let dir = root
+        .join("target/components/framework")
+        .join(revision)
+        .join("fixtures/saved-evidence");
+    let manifest =
+        fs::read(dir.join("manifest.json")).expect("bootstrap the pinned Framework samples");
+    assert_eq!(
+        tokenscope_executor::sha256_hex(&manifest),
+        SAVED_EVIDENCE_MANIFEST_SHA256
+    );
+    let manifest: serde_json::Value = serde_json::from_slice(&manifest).unwrap();
+    let expected = manifest["samples"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|sample| sample["path"] == name)
+        .unwrap_or_else(|| panic!("{name} is not in the sample manifest"))["sha256"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let bytes = fs::read(dir.join(name)).unwrap();
+    assert_eq!(tokenscope_executor::sha256_hex(&bytes), expected);
+    String::from_utf8(bytes).unwrap()
+}
+
+/// Store a saved campaign where `report` looks for it and return its ID.
+fn store_saved_campaign(out: &Path, json: &str) -> String {
+    let id = serde_json::from_str::<serde_json::Value>(json).unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    fs::create_dir_all(out.join(&id)).unwrap();
+    fs::write(out.join(&id).join("campaign.json"), json).unwrap();
+    id
+}
+
+#[test]
+fn reports_read_saved_campaigns_with_and_without_adopted_optional_evidence() {
+    let dir = tempfile::tempdir().unwrap();
+    // (sample, run count, `has_applicable_verdicts` of each run in the report)
+    let cases: [(&str, &[Option<bool>]); 3] = [
+        // PROPERTY-1 `required_property_evidence`, execution provenance and the flag.
+        ("campaign-v1.json", &[Some(true)]),
+        // An archived v1 campaign whose runs carry none of them: applicability stays unknown.
+        ("legacy.json", &[None, None, None]),
+        // Generic observations that record zero applicable verdicts: false, not unknown.
+        ("exact-amounts.json", &[Some(false)]),
+    ];
+    for (name, flags) in cases {
+        let json = saved_evidence_sample(name);
+        let out = dir.path().join(name.trim_end_matches(".json"));
+        let id = store_saved_campaign(&out, &json);
+        let report = tokenscope(&["report", &id, "--format", "json", "--out", s(&out)]);
+        assert_eq!(report.code, 0, "{name}: {}{}", report.stdout, report.stderr);
+        let report: serde_json::Value = serde_json::from_str(&report.stdout).unwrap();
+        assert_eq!(report["schema_version"], 1, "{name}");
+        assert_eq!(report["campaign_id"], id, "{name}");
+        let runs = report["runs"].as_array().unwrap();
+        assert_eq!(runs.len(), flags.len(), "{name}");
+        for (run, flag) in runs.iter().zip(flags) {
+            assert_eq!(
+                run.get("has_applicable_verdicts").and_then(|v| v.as_bool()),
+                *flag,
+                "{name}: an absent flag must stay unknown"
+            );
+        }
+        for format in ["text", "markdown", "sarif", "junit"] {
+            let other = tokenscope(&["report", &id, "--format", format, "--out", s(&out)]);
+            assert_eq!(other.code, 0, "{name} {format}: {}", other.stderr);
+        }
+        // Reading never rewrites the saved bytes and creates no artifact.
+        assert_eq!(
+            fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
+            json,
+            "{name}"
+        );
+        assert_eq!(fs::read_dir(&out).unwrap().count(), 1, "{name}");
+        assert_eq!(fs::read_dir(out.join(&id)).unwrap().count(), 1, "{name}");
+    }
+}
+
+#[test]
+fn saved_campaign_readers_reject_unknown_versions_and_other_artifact_kinds() {
+    let dir = tempfile::tempdir().unwrap();
+    let campaign = saved_evidence_sample("campaign-v1.json");
+    let mut value: serde_json::Value = serde_json::from_str(&campaign).unwrap();
+    let id = value["id"].as_str().unwrap().to_string();
+    let attempt = |name: &str, json: &str| {
+        let out = dir.path().join(name);
+        store_saved_campaign(&out, json);
+        tokenscope(&["report", &id, "--out", s(&out)])
+    };
+
+    value["schema_version"] = 2.into();
+    let newer = attempt("newer", &value.to_string());
+    assert_eq!(newer.code, 2, "{}{}", newer.stdout, newer.stderr);
+    assert!(newer.stdout.is_empty());
+
+    value.as_object_mut().unwrap().remove("schema_version");
+    assert_eq!(attempt("unversioned", &value.to_string()).code, 2);
+
+    // A Framework redacted report is a different artifact kind, not a campaign.
+    let mut redacted: serde_json::Value =
+        serde_json::from_str(&saved_evidence_sample("missing.json")).unwrap();
+    redacted["id"] = id.clone().into();
+    let wrong_kind = attempt("redacted", &redacted.to_string());
+    assert_eq!(
+        wrong_kind.code, 2,
+        "{}{}",
+        wrong_kind.stdout, wrong_kind.stderr
+    );
+    assert!(wrong_kind.stdout.is_empty());
+}
