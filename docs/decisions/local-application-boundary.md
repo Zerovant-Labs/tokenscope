@@ -36,4 +36,7 @@ Producer `tokenscope:A01` supplies this decision for the following consumers. Th
 | tokenscope:TUI12 | Wait for TUI10 and review local configuration separately from opening saved data. |
 | tokenscope:D13 | Reference this decision alongside A05 and Framework A02/A03 when collecting architectural decisions. |
 
+This decision is consolidated with the other architectural decisions in
+[evidence-contract-adoption.md](evidence-contract-adoption.md).
+
 A01 supplies a design decision only. Runtime evidence and sample compatibility belong to their respective adoption tasks. Reverting this document withdraws the decision without changing executable behavior.
