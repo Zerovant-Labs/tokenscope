@@ -2,15 +2,16 @@
 
 use std::{
     collections::HashMap,
+    fmt,
     io::{self, Read, Write},
-    net::{TcpListener, TcpStream},
+    net::{IpAddr, Ipv4Addr, TcpListener, TcpStream},
     panic::{AssertUnwindSafe, catch_unwind},
     path::PathBuf,
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use serde::Deserialize;
@@ -54,6 +55,14 @@ fn stage_web_elf(program_id: &str, elf: &[u8]) -> Result<ScopedTempElf, String> 
 }
 
 /// Serialized HTTP response returned by [`route_request`].
+/// Which `Access-Control-Allow-Origin` a response carries. `Wildcard` is the HTTP v1 default.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum AllowOrigin {
+    Wildcard,
+    Origin(String),
+    None,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct HttpResponse {
     pub(crate) status: u16,
@@ -61,6 +70,8 @@ pub(crate) struct HttpResponse {
     pub(crate) content_type: &'static str,
     pub(crate) cache_control: &'static str,
     pub(crate) body: Vec<u8>,
+    pub(crate) allow_origin: AllowOrigin,
+    pub(crate) extra_headers: Vec<(&'static str, String)>,
 }
 
 impl HttpResponse {
@@ -77,7 +88,14 @@ impl HttpResponse {
             content_type,
             cache_control,
             body: body.into(),
+            allow_origin: AllowOrigin::Wildcard,
+            extra_headers: Vec::new(),
         }
+    }
+
+    fn with_header(mut self, name: &'static str, value: impl Into<String>) -> Self {
+        self.extra_headers.push((name, value.into()));
+        self
     }
 
     fn json(status: u16, reason: &'static str, body: String) -> Self {
@@ -96,22 +114,38 @@ impl HttpResponse {
     }
 
     fn write_to(self, stream: &mut impl Write) -> io::Result<()> {
-        let header = format!(
+        let mut header = format!(
             "HTTP/1.1 {} {}\r\n\
              Content-Type: {}\r\n\
              Content-Length: {}\r\n\
              Cache-Control: {}\r\n\
-             X-Content-Type-Options: nosniff\r\n\
-             Access-Control-Allow-Origin: *\r\n\
-             Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
-             Access-Control-Allow-Headers: Content-Type\r\n\
-             Connection: close\r\n\r\n",
+             X-Content-Type-Options: nosniff\r\n",
             self.status,
             self.reason,
             self.content_type,
             self.body.len(),
             self.cache_control
         );
+        match &self.allow_origin {
+            AllowOrigin::Wildcard => header.push_str(
+                "Access-Control-Allow-Origin: *\r\n\
+                 Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+                 Access-Control-Allow-Headers: Content-Type\r\n",
+            ),
+            AllowOrigin::Origin(origin) => {
+                header.push_str(&format!(
+                    "Access-Control-Allow-Origin: {origin}\r\n\
+                     Vary: Origin\r\n\
+                     Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+                     Access-Control-Allow-Headers: Content-Type, Authorization\r\n"
+                ));
+            }
+            AllowOrigin::None => header.push_str("Vary: Origin\r\n"),
+        }
+        for (name, value) in &self.extra_headers {
+            header.push_str(&format!("{name}: {value}\r\n"));
+        }
+        header.push_str("Connection: close\r\n\r\n");
         stream.write_all(header.as_bytes())?;
         stream.write_all(&self.body)?;
         stream.flush()
@@ -130,6 +164,260 @@ struct ScanPostBody {
 }
 
 /// Bounded worker gate preventing unbounded thread spawning under load.
+/// Environment variable: comma-separated browser origins allowed to call `/api/*`, or `*`.
+const ENV_ALLOW_ORIGINS: &str = "TOKENSCOPE_SERVE_ALLOW_ORIGINS";
+/// Environment variable: bearer token that `/api/*` requests must present.
+const ENV_TOKEN: &str = "TOKENSCOPE_SERVE_TOKEN";
+/// Environment variable: maximum `/api/*` requests per peer address per minute.
+const ENV_RATE_LIMIT: &str = "TOKENSCOPE_SERVE_RATE_LIMIT";
+const MIN_TOKEN_BYTES: usize = 16;
+const RATE_WINDOW: Duration = Duration::from_secs(60);
+const MAX_TRACKED_PEERS: usize = 4096;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum OriginPolicy {
+    /// HTTP v1 default: any origin may read responses.
+    Any,
+    /// Only listed origins, and the page's own origin, may call the API from a browser.
+    List(Vec<String>),
+}
+
+/// Request access policy, read from the environment at startup. With nothing set the provider
+/// behaves exactly as HTTP v1 documents. The policy establishes no customer-level
+/// authorization: a bearer token proves possession of one shared secret.
+#[derive(Clone)]
+pub(crate) struct AccessPolicy {
+    origins: OriginPolicy,
+    token: Option<String>,
+    rate_per_minute: Option<u32>,
+}
+
+impl Default for AccessPolicy {
+    fn default() -> Self {
+        Self {
+            origins: OriginPolicy::Any,
+            token: None,
+            rate_per_minute: None,
+        }
+    }
+}
+
+// The token must never reach a log or a panic message.
+impl fmt::Debug for AccessPolicy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AccessPolicy")
+            .field("origins", &self.origins)
+            .field("token", &self.token.as_ref().map(|_| "<redacted>"))
+            .field("rate_per_minute", &self.rate_per_minute)
+            .finish()
+    }
+}
+
+fn env_value(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+}
+
+fn valid_origin(origin: &str) -> bool {
+    let Some(rest) = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))
+    else {
+        return false;
+    };
+    !rest.is_empty()
+        && rest
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b':' | b'[' | b']'))
+}
+
+impl AccessPolicy {
+    pub(crate) fn from_env() -> Result<Self, String> {
+        Self::from_values(
+            env_value(ENV_ALLOW_ORIGINS).as_deref(),
+            env_value(ENV_TOKEN).as_deref(),
+            env_value(ENV_RATE_LIMIT).as_deref(),
+        )
+    }
+
+    fn from_values(
+        origins: Option<&str>,
+        token: Option<&str>,
+        rate: Option<&str>,
+    ) -> Result<Self, String> {
+        let origins = match origins {
+            None => OriginPolicy::Any,
+            Some(list) => {
+                let items: Vec<String> = list
+                    .split(',')
+                    .map(|o| o.trim().to_ascii_lowercase())
+                    .filter(|o| !o.is_empty())
+                    .collect();
+                if items == ["*"] {
+                    OriginPolicy::Any
+                } else {
+                    if items.is_empty() {
+                        return Err(format!("{ENV_ALLOW_ORIGINS} lists no origin"));
+                    }
+                    if let Some(bad) = items.iter().find(|o| !valid_origin(o)) {
+                        return Err(format!(
+                            "{ENV_ALLOW_ORIGINS} entry `{bad}` must be `*` alone or http(s)://host[:port]"
+                        ));
+                    }
+                    OriginPolicy::List(items)
+                }
+            }
+        };
+        let token = match token {
+            None => None,
+            Some(t) if t.len() >= MIN_TOKEN_BYTES && t.bytes().all(|b| b.is_ascii_graphic()) => {
+                Some(t.to_string())
+            }
+            Some(_) => {
+                return Err(format!(
+                    "{ENV_TOKEN} must be at least {MIN_TOKEN_BYTES} printable ASCII characters"
+                ));
+            }
+        };
+        let rate_per_minute = match rate {
+            None => None,
+            Some(r) => match r.parse::<u32>() {
+                Ok(n) if n >= 1 => Some(n),
+                _ => {
+                    return Err(format!(
+                        "{ENV_RATE_LIMIT} must be a whole number of requests per minute, at least 1"
+                    ));
+                }
+            },
+        };
+        Ok(Self {
+            origins,
+            token,
+            rate_per_minute,
+        })
+    }
+
+    fn is_default(&self) -> bool {
+        self.origins == OriginPolicy::Any && self.token.is_none() && self.rate_per_minute.is_none()
+    }
+
+    /// A one-line description for the startup banner. It never includes the token.
+    fn summary(&self) -> String {
+        let origins = match &self.origins {
+            OriginPolicy::Any => "any origin".to_string(),
+            OriginPolicy::List(l) => format!("{} listed origin(s) plus same-origin", l.len()),
+        };
+        let token = if self.token.is_some() {
+            "bearer token required"
+        } else {
+            "no token"
+        };
+        let rate = self.rate_per_minute.map_or_else(
+            || "no rate limit".to_string(),
+            |n| format!("{n} requests/min per peer"),
+        );
+        format!("{origins}; {token}; {rate}")
+    }
+
+    fn origin_allowed(&self, origin: &str, host: Option<&str>) -> bool {
+        match &self.origins {
+            OriginPolicy::Any => true,
+            OriginPolicy::List(list) => {
+                list.iter().any(|o| o.eq_ignore_ascii_case(origin))
+                    || host.is_some_and(|h| {
+                        origin.eq_ignore_ascii_case(&format!("http://{h}"))
+                            || origin.eq_ignore_ascii_case(&format!("https://{h}"))
+                    })
+            }
+        }
+    }
+
+    fn cors_for(&self, req: &Request) -> AllowOrigin {
+        match &self.origins {
+            OriginPolicy::Any => AllowOrigin::Wildcard,
+            OriginPolicy::List(_) => match &req.origin {
+                Some(o) if self.origin_allowed(o, req.host.as_deref()) => {
+                    AllowOrigin::Origin(o.clone())
+                }
+                _ => AllowOrigin::None,
+            },
+        }
+    }
+
+    fn token_accepts(&self, authorization: Option<&str>) -> bool {
+        let Some(expected) = &self.token else {
+            return true;
+        };
+        let presented = authorization
+            .and_then(|v| v.split_once(' '))
+            .filter(|(scheme, _)| scheme.eq_ignore_ascii_case("bearer"))
+            .map_or("", |(_, t)| t.trim());
+        constant_time_eq(presented.as_bytes(), expected.as_bytes())
+    }
+}
+
+/// Compare without stopping at the first differing byte.
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = u8::from(a.len() != b.len());
+    for i in 0..a.len().max(b.len()) {
+        diff |= a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0);
+    }
+    diff == 0
+}
+
+/// Fixed-window request counter per peer address.
+#[derive(Default)]
+struct RateLimiter {
+    peers: Mutex<HashMap<IpAddr, (Instant, u32)>>,
+}
+
+impl RateLimiter {
+    /// Count one request. `Err` carries the seconds until the window resets.
+    fn check_at(&self, ip: IpAddr, limit: u32, now: Instant) -> Result<(), u64> {
+        let Ok(mut peers) = self.peers.lock() else {
+            return Err(RATE_WINDOW.as_secs());
+        };
+        if peers.len() >= MAX_TRACKED_PEERS && !peers.contains_key(&ip) {
+            peers.retain(|_, (start, _)| now.duration_since(*start) < RATE_WINDOW);
+            if peers.len() >= MAX_TRACKED_PEERS
+                && let Some(oldest) = peers.iter().min_by_key(|(_, (s, _))| *s).map(|(k, _)| *k)
+            {
+                peers.remove(&oldest);
+            }
+        }
+        let entry = peers.entry(ip).or_insert((now, 0));
+        if now.duration_since(entry.0) >= RATE_WINDOW {
+            *entry = (now, 0);
+        }
+        if entry.1 >= limit {
+            let elapsed = now.duration_since(entry.0);
+            return Err(RATE_WINDOW.saturating_sub(elapsed).as_secs().max(1));
+        }
+        entry.1 += 1;
+        Ok(())
+    }
+}
+
+/// Policy and counters shared by every connection.
+#[derive(Default)]
+struct Shared {
+    policy: AccessPolicy,
+    limiter: RateLimiter,
+}
+
+/// One parsed HTTP request: the fields routing and access control need.
+#[derive(Debug)]
+struct Request {
+    method: String,
+    target: String,
+    origin: Option<String>,
+    host: Option<String>,
+    authorization: Option<String>,
+    body: Vec<u8>,
+}
+
 struct WorkerPermit {
     state: Arc<(Mutex<usize>, Condvar)>,
 }
@@ -158,6 +446,7 @@ impl Drop for WorkerPermit {
 
 /// Bind `addr` and serve requests until the process receives an exit signal or hits an accept error.
 pub(crate) fn run(addr: &str, out: &mut dyn Write) -> Result<i32, CliError> {
+    let policy = AccessPolicy::from_env().map_err(CliError::Setup)?;
     let listener = TcpListener::bind(addr)
         .map_err(|e| CliError::Setup(format!("cannot bind `{addr}`: {e}")))?;
     let local = listener
@@ -169,12 +458,19 @@ pub(crate) fn run(addr: &str, out: &mut dyn Write) -> Result<i32, CliError> {
         out,
         "endpoints: GET /  GET /health  GET /api/scan?input=...  GET /api/scan.txt?input=...  POST /api/scan  POST /api/sbf-run"
     )?;
+    if !policy.is_default() {
+        writeln!(out, "access policy: {}", policy.summary())?;
+    }
     out.flush()?;
-    serve_loop(listener, || Arc::new(HttpRpc::from_env()));
+    let shared = Arc::new(Shared {
+        policy,
+        limiter: RateLimiter::default(),
+    });
+    serve_loop_with(listener, shared, || Arc::new(HttpRpc::from_env()));
     Ok(crate::EXIT_OK)
 }
 
-fn serve_loop<F>(listener: TcpListener, make_source: F)
+fn serve_loop_with<F>(listener: TcpListener, shared: Arc<Shared>, make_source: F)
 where
     F: Fn() -> Arc<dyn AccountSource + Send + Sync> + Send + Sync,
 {
@@ -193,18 +489,25 @@ where
             continue;
         };
         let source = make_source();
+        let shared = Arc::clone(&shared);
         std::thread::spawn(move || {
             let _permit = permit;
-            handle_connection(&mut stream, source.as_ref());
+            handle_connection_with(&mut stream, source.as_ref(), &shared);
         });
     }
 }
 
+#[cfg(test)]
 fn handle_connection(stream: &mut TcpStream, source: &dyn AccountSource) {
+    handle_connection_with(stream, source, &Shared::default());
+}
+
+fn handle_connection_with(stream: &mut TcpStream, source: &dyn AccountSource, shared: &Shared) {
     let _ = stream.set_read_timeout(Some(IO_READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(IO_WRITE_TIMEOUT));
-    let resp = match read_http_request(stream) {
-        Ok(Some((method, target, body))) => route_request(&method, &target, &body, source),
+    let peer = stream.peer_addr().ok().map(|a| a.ip());
+    let resp = match read_request(stream) {
+        Ok(Some(req)) => route_with_policy(shared, peer, &req, source, Instant::now()),
         Ok(None) => return,
         Err(ReadErr::TooLarge) => {
             HttpResponse::error_json(413, "Payload Too Large", "request exceeds 1 MiB limit")
@@ -222,7 +525,12 @@ enum ReadErr {
     Malformed,
 }
 
+#[cfg(test)]
 fn read_http_request(stream: &mut impl Read) -> Result<Option<(String, String, Vec<u8>)>, ReadErr> {
+    Ok(read_request(stream)?.map(|r| (r.method, r.target, r.body)))
+}
+
+fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
     let mut buf = Vec::with_capacity(4096);
     let mut tmp = [0u8; 4096];
     let header_end;
@@ -255,12 +563,29 @@ fn read_http_request(stream: &mut impl Read) -> Result<Option<(String, String, V
     let target = parts.next().ok_or(ReadErr::Malformed)?.to_string();
 
     let mut content_len: usize = 0;
+    let (mut origin, mut host, mut authorization) = (None, None, None);
     for line in lines {
-        if let Some((k, v)) = line.split_once(':')
-            && k.trim().eq_ignore_ascii_case("content-length")
-        {
+        let Some((k, v)) = line.split_once(':') else {
+            continue;
+        };
+        let k = k.trim();
+        let slot = if k.eq_ignore_ascii_case("content-length") {
             content_len = v.trim().parse().map_err(|_| ReadErr::Malformed)?;
+            continue;
+        } else if k.eq_ignore_ascii_case("origin") {
+            &mut origin
+        } else if k.eq_ignore_ascii_case("host") {
+            &mut host
+        } else if k.eq_ignore_ascii_case("authorization") {
+            &mut authorization
+        } else {
+            continue;
+        };
+        // A repeated header that access control reads is ambiguous. Refuse it.
+        if slot.is_some() {
+            return Err(ReadErr::Malformed);
         }
+        *slot = Some(v.trim().to_string());
     }
     if content_len > MAX_REQUEST_BYTES.saturating_sub(header_end + 4) {
         return Err(ReadErr::TooLarge);
@@ -279,7 +604,14 @@ fn read_http_request(stream: &mut impl Read) -> Result<Option<(String, String, V
         body.extend_from_slice(&tmp[..n]);
     }
     body.truncate(content_len);
-    Ok(Some((method, target, body)))
+    Ok(Some(Request {
+        method,
+        target,
+        origin,
+        host,
+        authorization,
+        body,
+    }))
 }
 
 fn find_header_end(buf: &[u8]) -> Option<usize> {
@@ -287,6 +619,54 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 }
 
 /// Route one parsed HTTP request against `source`.
+/// Apply the access policy, then route. Order: rate limit, origin, token. Every `/api/*`
+/// request is checked, including unknown paths, so a caller learns nothing about routes
+/// without passing. `/`, `/index.html`, `/health` and `OPTIONS` need no token.
+fn route_with_policy(
+    shared: &Shared,
+    peer: Option<IpAddr>,
+    req: &Request,
+    source: &dyn AccountSource,
+    now: Instant,
+) -> HttpResponse {
+    let policy = &shared.policy;
+    let path = req.target.split('?').next().unwrap_or(&req.target);
+    let preflight = req.method.eq_ignore_ascii_case("OPTIONS");
+    let mut resp = 'routed: {
+        if path.starts_with("/api/") {
+            if let Some(limit) = policy.rate_per_minute {
+                let ip = peer.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+                if let Err(retry_after) = shared.limiter.check_at(ip, limit, now) {
+                    break 'routed HttpResponse::error_json(
+                        429,
+                        "Too Many Requests",
+                        "rate limit exceeded",
+                    )
+                    .with_header("Retry-After", retry_after.to_string());
+                }
+            }
+            if !preflight {
+                if let Some(origin) = &req.origin
+                    && !policy.origin_allowed(origin, req.host.as_deref())
+                {
+                    break 'routed HttpResponse::error_json(403, "Forbidden", "origin not allowed");
+                }
+                if !policy.token_accepts(req.authorization.as_deref()) {
+                    break 'routed HttpResponse::error_json(
+                        401,
+                        "Unauthorized",
+                        "authentication required",
+                    )
+                    .with_header("WWW-Authenticate", "Bearer");
+                }
+            }
+        }
+        route_request(&req.method, &req.target, &req.body, source)
+    };
+    resp.allow_origin = policy.cors_for(req);
+    resp
+}
+
 pub(crate) fn route_request(
     method: &str,
     target: &str,
@@ -783,5 +1163,415 @@ mod tests {
         assert_eq!(v["output"]["findings"].as_array().unwrap().len(), 1);
         assert_eq!(v["output"]["findings"][0]["rule_id"], "INV-ACCT-001");
         assert_eq!(v["sarif"]["version"], "2.1.0");
+    }
+
+    // ---- access policy (O13) ----
+
+    const TOKEN: &str = "synthetic-token-0123456789";
+
+    fn request(method: &str, target: &str) -> Request {
+        Request {
+            method: method.into(),
+            target: target.into(),
+            origin: None,
+            host: None,
+            authorization: None,
+            body: Vec::new(),
+        }
+    }
+
+    fn with_origin(mut r: Request, origin: &str) -> Request {
+        r.origin = Some(origin.into());
+        r
+    }
+
+    fn with_auth(mut r: Request, value: &str) -> Request {
+        r.authorization = Some(value.into());
+        r
+    }
+
+    fn shared(origins: Option<&str>, token: Option<&str>, rate: Option<&str>) -> Shared {
+        Shared {
+            policy: AccessPolicy::from_values(origins, token, rate).unwrap(),
+            limiter: RateLimiter::default(),
+        }
+    }
+
+    fn ip(s: &str) -> Option<IpAddr> {
+        Some(s.parse().unwrap())
+    }
+
+    fn call(shared: &Shared, peer: &str, req: &Request) -> HttpResponse {
+        route_with_policy(shared, ip(peer), req, &EmptyRpc, Instant::now())
+    }
+
+    fn wire(resp: &HttpResponse) -> String {
+        let mut out = Vec::new();
+        resp.clone().write_to(&mut out).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    const SCAN: &str = "/api/scan?input=not-an-address";
+
+    #[test]
+    fn default_policy_keeps_the_http_v1_response_bytes() {
+        let sh = Shared::default();
+        let resp = call(
+            &sh,
+            "127.0.0.1",
+            &with_origin(request("GET", "/health"), "https://anywhere.example"),
+        );
+        let body = std::str::from_utf8(&resp.body).unwrap();
+        let expected = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\n\
+             Content-Length: {}\r\nCache-Control: no-store\r\n\
+             X-Content-Type-Options: nosniff\r\nAccess-Control-Allow-Origin: *\r\n\
+             Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n\
+             Access-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        assert_eq!(wire(&resp), expected);
+        // No token, no origin check and no rate limit by default.
+        for _ in 0..200 {
+            let r = call(
+                &sh,
+                "127.0.0.1",
+                &with_origin(request("GET", SCAN), "https://x.example"),
+            );
+            assert_eq!(r.status, 200);
+        }
+        assert!(AccessPolicy::default().is_default());
+    }
+
+    #[test]
+    fn policy_values_are_validated_at_startup() {
+        for bad in [
+            Some("short"),
+            Some("has a space in the token value"),
+            Some("control\u{7}character-in-token"),
+        ] {
+            assert!(
+                AccessPolicy::from_values(None, bad, None).is_err(),
+                "{bad:?}"
+            );
+        }
+        for bad in [
+            "app.example",
+            "ftp://app.example",
+            "https://app.example/path",
+            "https://",
+            "https://a.example,*",
+            ",,",
+            "https://app.example, javascript:alert(1)",
+        ] {
+            assert!(
+                AccessPolicy::from_values(Some(bad), None, None).is_err(),
+                "{bad}"
+            );
+        }
+        for bad in ["0", "-1", "ten", "1.5", ""] {
+            assert!(
+                AccessPolicy::from_values(None, None, Some(bad)).is_err(),
+                "{bad}"
+            );
+        }
+        let ok = AccessPolicy::from_values(
+            Some("HTTPS://App.Example, http://localhost:3000"),
+            Some(TOKEN),
+            Some("30"),
+        )
+        .unwrap();
+        assert_eq!(
+            ok.origins,
+            OriginPolicy::List(vec![
+                "https://app.example".into(),
+                "http://localhost:3000".into()
+            ])
+        );
+        assert_eq!(ok.rate_per_minute, Some(30));
+        assert!(
+            AccessPolicy::from_values(Some("*"), None, None)
+                .unwrap()
+                .is_default()
+        );
+    }
+
+    #[test]
+    fn the_token_never_appears_in_debug_or_the_banner_summary() {
+        let policy = AccessPolicy::from_values(None, Some(TOKEN), Some("5")).unwrap();
+        assert!(!format!("{policy:?}").contains(TOKEN));
+        assert!(format!("{policy:?}").contains("<redacted>"));
+        assert!(!policy.summary().contains(TOKEN));
+        assert!(policy.summary().contains("bearer token required"));
+    }
+
+    #[test]
+    fn origin_allowlist_denies_unlisted_browsers_and_echoes_listed_ones() {
+        let sh = shared(Some("https://app.example"), None, None);
+
+        let listed = call(
+            &sh,
+            "10.0.0.1",
+            &with_origin(request("GET", SCAN), "https://app.example"),
+        );
+        assert_eq!(listed.status, 200);
+        let w = wire(&listed);
+        assert!(
+            w.contains("Access-Control-Allow-Origin: https://app.example\r\n"),
+            "{w}"
+        );
+        assert!(
+            w.contains("Vary: Origin\r\n")
+                && w.contains("Allow-Headers: Content-Type, Authorization")
+        );
+        assert!(!w.contains("Access-Control-Allow-Origin: *"));
+
+        let denied = call(
+            &sh,
+            "10.0.0.1",
+            &with_origin(request("GET", SCAN), "https://evil.example"),
+        );
+        assert_eq!(denied.status, 403);
+        let w = wire(&denied);
+        assert!(!w.contains("Access-Control-Allow-Origin"), "{w}");
+        let v: serde_json::Value = serde_json::from_slice(&denied.body).unwrap();
+        assert_eq!(v["error"], "origin not allowed");
+
+        // The execution route is refused before its body is read.
+        let mut run = with_origin(request("POST", "/api/sbf-run"), "https://evil.example");
+        run.body = b"not json".to_vec();
+        assert_eq!(call(&sh, "10.0.0.1", &run).status, 403);
+
+        // Non-browser clients send no Origin and are not affected.
+        let plain = call(&sh, "10.0.0.1", &request("GET", SCAN));
+        assert_eq!(plain.status, 200);
+        assert!(!wire(&plain).contains("Access-Control-Allow-Origin"));
+
+        // The page's own origin is always allowed.
+        let mut same = with_origin(request("GET", SCAN), "http://127.0.0.1:8080");
+        same.host = Some("127.0.0.1:8080".into());
+        assert_eq!(call(&sh, "10.0.0.1", &same).status, 200);
+
+        // Delivering the page is not an API call, and carries no CORS grant to others.
+        let page = call(
+            &sh,
+            "10.0.0.1",
+            &with_origin(request("GET", "/"), "https://evil.example"),
+        );
+        assert_eq!(page.status, 200);
+        assert!(!wire(&page).contains("Access-Control-Allow-Origin"));
+    }
+
+    #[test]
+    fn preflight_grants_only_listed_origins() {
+        let sh = shared(Some("https://app.example"), Some(TOKEN), None);
+        let ok = call(
+            &sh,
+            "10.0.0.1",
+            &with_origin(request("OPTIONS", "/api/scan"), "https://app.example"),
+        );
+        assert_eq!(ok.status, 204);
+        assert!(wire(&ok).contains("Access-Control-Allow-Origin: https://app.example"));
+        let no = call(
+            &sh,
+            "10.0.0.1",
+            &with_origin(request("OPTIONS", "/api/scan"), "https://evil.example"),
+        );
+        assert_eq!(no.status, 204);
+        assert!(!wire(&no).contains("Access-Control-Allow-Origin"));
+    }
+
+    #[test]
+    fn bearer_token_gates_every_api_path_and_nothing_else() {
+        let sh = shared(None, Some(TOKEN), None);
+
+        let missing = call(&sh, "10.0.0.1", &request("GET", SCAN));
+        assert_eq!(missing.status, 401);
+        assert!(wire(&missing).contains("WWW-Authenticate: Bearer\r\n"));
+        let v: serde_json::Value = serde_json::from_slice(&missing.body).unwrap();
+        assert_eq!(v["error"], "authentication required");
+
+        for header in [
+            "Bearer wrong-token-0123456789",
+            "Bearer synthetic-token-012345678",
+            "Bearer synthetic-token-01234567890",
+            "Basic synthetic-token-0123456789",
+            "synthetic-token-0123456789",
+            "Bearer",
+            "",
+        ] {
+            let r = call(&sh, "10.0.0.1", &with_auth(request("GET", SCAN), header));
+            assert_eq!(r.status, 401, "{header:?}");
+        }
+
+        for scheme in ["Bearer", "bearer", "BEARER"] {
+            let header = format!("{scheme} {TOKEN}");
+            let r = call(&sh, "10.0.0.1", &with_auth(request("GET", SCAN), &header));
+            assert_eq!(r.status, 200, "{header}");
+        }
+
+        // Unknown API paths and the execution route are denied before routing.
+        assert_eq!(
+            call(&sh, "10.0.0.1", &request("GET", "/api/nope")).status,
+            401
+        );
+        assert_eq!(
+            call(&sh, "10.0.0.1", &request("POST", "/api/sbf-run")).status,
+            401
+        );
+        let bearer = format!("Bearer {TOKEN}");
+        assert_eq!(
+            call(
+                &sh,
+                "10.0.0.1",
+                &with_auth(request("GET", "/api/nope"), &bearer)
+            )
+            .status,
+            404
+        );
+
+        // Liveness, the page and preflight need no token.
+        for (m, t) in [
+            ("GET", "/health"),
+            ("GET", "/"),
+            ("GET", "/index.html"),
+            ("OPTIONS", "/api/scan"),
+        ] {
+            let want = if m == "OPTIONS" { 204 } else { 200 };
+            assert_eq!(
+                call(&sh, "10.0.0.1", &request(m, t)).status,
+                want,
+                "{m} {t}"
+            );
+        }
+    }
+
+    #[test]
+    fn token_comparison_checks_length_and_content() {
+        assert!(constant_time_eq(b"abc", b"abc"));
+        assert!(!constant_time_eq(b"abc", b"abd"));
+        assert!(!constant_time_eq(b"abc", b"abcd"));
+        assert!(!constant_time_eq(b"abcd", b"abc"));
+        assert!(!constant_time_eq(b"", b"a"));
+        assert!(constant_time_eq(b"", b""));
+    }
+
+    #[test]
+    fn rate_limit_is_per_peer_per_window_and_counts_denied_requests() {
+        let sh = shared(None, None, Some("2"));
+        let t0 = Instant::now();
+        let hit = |peer: &str, at: Instant, target: &str| {
+            route_with_policy(&sh, ip(peer), &request("GET", target), &EmptyRpc, at)
+        };
+        assert_eq!(hit("10.0.0.1", t0, SCAN).status, 200);
+        assert_eq!(hit("10.0.0.1", t0, SCAN).status, 200);
+        let limited = hit("10.0.0.1", t0 + Duration::from_secs(10), SCAN);
+        assert_eq!(limited.status, 429);
+        let retry = limited
+            .extra_headers
+            .iter()
+            .find(|(k, _)| *k == "Retry-After")
+            .map(|(_, v)| v.parse::<u64>().unwrap())
+            .unwrap();
+        assert!((1..=60).contains(&retry) && retry == 50, "{retry}");
+        assert!(wire(&limited).contains("Retry-After: 50\r\n"));
+
+        // Another peer has its own budget. The page and liveness are not counted.
+        assert_eq!(hit("10.0.0.2", t0, SCAN).status, 200);
+        for _ in 0..5 {
+            assert_eq!(hit("10.0.0.1", t0, "/health").status, 200);
+            assert_eq!(hit("10.0.0.1", t0, "/").status, 200);
+        }
+
+        // The window resets.
+        assert_eq!(
+            hit("10.0.0.1", t0 + Duration::from_secs(61), SCAN).status,
+            200
+        );
+
+        // Failed authentication still spends the budget, which slows guessing.
+        let sh = shared(None, Some(TOKEN), Some("2"));
+        let bad = |at: Instant| {
+            route_with_policy(
+                &sh,
+                ip("10.0.0.9"),
+                &with_auth(request("GET", SCAN), "Bearer nope-nope-nope-nope"),
+                &EmptyRpc,
+                at,
+            )
+        };
+        assert_eq!(bad(t0).status, 401);
+        assert_eq!(bad(t0).status, 401);
+        assert_eq!(bad(t0).status, 429);
+    }
+
+    #[test]
+    fn rate_limiter_memory_is_bounded() {
+        let limiter = RateLimiter::default();
+        let now = Instant::now();
+        for n in 0..(MAX_TRACKED_PEERS as u32 + 50) {
+            limiter
+                .check_at(IpAddr::V4(Ipv4Addr::from(n)), 5, now)
+                .unwrap();
+        }
+        assert!(limiter.peers.lock().unwrap().len() <= MAX_TRACKED_PEERS);
+    }
+
+    #[test]
+    fn request_headers_are_parsed_and_ambiguous_ones_rejected() {
+        let raw = b"GET /api/scan?input=x HTTP/1.1\r\nhOsT: 127.0.0.1:8080\r\nORIGIN: https://app.example\r\nauthorization: Bearer abc\r\n\r\n";
+        let req = read_request(&mut Cursor::new(&raw[..])).unwrap().unwrap();
+        assert_eq!(req.host.as_deref(), Some("127.0.0.1:8080"));
+        assert_eq!(req.origin.as_deref(), Some("https://app.example"));
+        assert_eq!(req.authorization.as_deref(), Some("Bearer abc"));
+
+        for dup in [
+            "Authorization: a\r\nAuthorization: b",
+            "Origin: x\r\nOrigin: y",
+            "Host: a\r\nHost: b",
+        ] {
+            let raw = format!("GET / HTTP/1.1\r\n{dup}\r\n\r\n");
+            assert!(
+                matches!(
+                    read_request(&mut Cursor::new(raw.as_bytes())),
+                    Err(ReadErr::Malformed)
+                ),
+                "{dup}"
+            );
+        }
+    }
+
+    #[test]
+    fn policy_is_enforced_over_a_real_loopback_connection() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let sh = Arc::new(shared(None, Some(TOKEN), Some("3")));
+        let server_state = Arc::clone(&sh);
+        std::thread::spawn(move || {
+            for _ in 0..4 {
+                if let Ok((mut stream, _)) = listener.accept() {
+                    handle_connection_with(&mut stream, &EmptyRpc, &server_state);
+                }
+            }
+        });
+        let ask = |head: &str| {
+            let mut conn = TcpStream::connect(addr).unwrap();
+            conn.write_all(
+                format!(
+                    "GET /api/scan?input=not-an-address HTTP/1.1\r\nHost: localhost\r\n{head}\r\n"
+                )
+                .as_bytes(),
+            )
+            .unwrap();
+            let mut resp = String::new();
+            conn.read_to_string(&mut resp).unwrap();
+            resp
+        };
+        assert!(ask("").starts_with("HTTP/1.1 401 Unauthorized"));
+        let auth = format!("Authorization: Bearer {TOKEN}\r\n");
+        assert!(ask(&auth).starts_with("HTTP/1.1 200 OK"));
+        // The third request in the window is still counted, and the fourth is refused.
+        assert!(ask("").starts_with("HTTP/1.1 401 Unauthorized"));
+        assert!(ask("").starts_with("HTTP/1.1 429 Too Many Requests"));
     }
 }
