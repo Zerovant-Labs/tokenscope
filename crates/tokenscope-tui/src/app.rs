@@ -7,7 +7,9 @@ use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tokenscope_invariants::{InvariantDef, InvariantRegistry, catalog, extended_catalog};
 use tokenscope_model::{
     Campaign, CorpusCase, Expectation, Finding, ModelError, RunRecord,
-    evidence_view::{EvidenceKind, ImportedEvidence},
+    evidence_view::{
+        Evidence, EvidenceKind, EvidenceView, ImportedEvidence, RequiredDefinitionView, RunView,
+    },
 };
 use tokenscope_report::Artifacts;
 use tokenscope_scenarios::SuiteSelection;
@@ -243,6 +245,39 @@ impl App {
         self.saved.is_some()
     }
 
+    /// The shared Framework projection of the saved evidence being displayed.
+    pub fn saved_view(&self) -> Option<&EvidenceView> {
+        self.saved.as_ref().map(|saved| &saved.view)
+    }
+
+    /// Projection of the run at `index` in [`App::runs`]. Positions in the projection are the
+    /// zero-based positions in the saved campaign, which is the order of `runs`.
+    pub fn saved_run(&self, index: usize) -> Option<&RunView> {
+        match &self.saved_view()?.runs {
+            Evidence::Observed { value } => value.get(index),
+            _ => None,
+        }
+    }
+
+    /// Projection of the selected run.
+    pub fn selected_saved_run(&self) -> Option<&RunView> {
+        let visible = self.visible_runs();
+        let index = *visible.get(self.selected.min(visible.len().saturating_sub(1)))?;
+        self.saved_run(index)
+    }
+
+    /// Required property definitions the selected saved run declares. Empty when the saved
+    /// evidence does not record a declaration.
+    pub fn saved_required_definitions(&self) -> &[RequiredDefinitionView] {
+        let required = self
+            .selected_saved_run()
+            .and_then(|run| match &run.execution {
+                Evidence::Observed { value } => value.required_properties.value(),
+                _ => None,
+            });
+        required.map_or(&[], |required| required.properties.as_slice())
+    }
+
     /// Reset run state before a re-run (keeps screen, filter and settings).
     pub fn reset_run(&mut self) {
         self.runs.clear();
@@ -344,6 +379,7 @@ impl App {
                 self.visible_runs().len()
             }
             Screen::Findings => self.findings().len(),
+            Screen::Invariants if self.is_read_only() => self.saved_required_definitions().len(),
             Screen::Invariants => self.invariant_catalog().len(),
             Screen::Corpus => self.corpus_cases.len(),
             _ => 0,

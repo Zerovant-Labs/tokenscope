@@ -443,7 +443,7 @@ fn help_documents_mode_trust_runtime_cancellation_limits_and_schema() {
         "Live mode starts a campaign",
         "--snapshot <screen>",
         "no network requests and opens no listener",
-        "Opening saved campaigns or reports is not implemented",
+        "A saved campaign opens read-only with `tokenscope tui --import`",
         "Runtime and features",
         "pinned Mollusk SVM",
         "fault injection (test-only): off",
@@ -647,4 +647,154 @@ fn saved_snapshot_renders_without_a_corpus_or_programs() {
     assert!(app.corpus_cases.is_empty());
     let shown = tokenscope_tui::snapshot_saved(app, Screen::Findings, 120, 30);
     assert!(shown.contains("Findings"));
+}
+
+// ---- Shared evidence rendering of a saved campaign (TUI11) ----
+
+fn saved_screen(app: &mut App, screen: Screen) -> String {
+    app.screen = screen;
+    // Wide enough that an exact integer is never split across lines.
+    render_to_string(app, 220, 70)
+}
+
+#[test]
+fn saved_scenarios_use_the_status_the_report_assigns_each_run() {
+    for name in ["campaign-v1.json", "legacy.json", "exact-amounts.json"] {
+        let mut app = saved_app(name);
+        let campaign = app.campaign.clone().unwrap();
+        let report = Report::from_json(&render_json(&campaign)).unwrap();
+        let screen = saved_screen(&mut app, Screen::Scenarios);
+        assert_eq!(report.runs.len(), app.runs.len(), "{name}");
+        for summary in &report.runs {
+            let label = summary.view_status().label();
+            assert!(
+                screen
+                    .lines()
+                    .any(|line| line.contains(&summary.name) && line.contains(label)),
+                "{name}: run {} should read `{label}`\n{screen}",
+                summary.name
+            );
+        }
+    }
+}
+
+#[test]
+fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
+    let mut app = saved_app("legacy.json");
+    let screen = saved_screen(&mut app, Screen::Dashboard);
+    // The file records one passing run, but no applicability: it is unavailable, not held.
+    assert!(screen.contains("passed: 1"), "{screen}");
+    assert!(screen.contains("unavailable: 1"), "{screen}");
+    assert!(screen.contains("failed: 2"), "{screen}");
+    // No run is counted as held (the legend names the word, but no count row does).
+    assert!(!screen.contains("  held: "), "{screen}");
+    assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
+    // Live-run wording does not leak into a saved view.
+    for live in ["suite:", "duration", "scenarios (finished)"] {
+        assert!(!screen.contains(live), "{live}\n{screen}");
+    }
+    let mut control = saved_app("exact-amounts.json");
+    let screen = saved_screen(&mut control, Screen::Dashboard);
+    assert!(screen.contains("untested: 1"), "{screen}");
+}
+
+#[test]
+fn saved_execution_shows_exact_amounts_and_unresolved_evidence() {
+    let mut app = saved_app("exact-amounts.json");
+    let screen = saved_screen(&mut app, Screen::Execution);
+    // Above 2^53 and at i128::MAX, with units, and nothing rounded or abbreviated.
+    for exact in [
+        "170141183460469231731687303715884105727 synthetic-share",
+        "-170141183460469231731687303715884105727 synthetic-share",
+        "9007199254740993 synthetic-token",
+        "18446744073709551615 lamports",
+    ] {
+        assert!(screen.contains(exact), "{exact}\n{screen}");
+    }
+    assert!(screen.contains("untested"), "{screen}");
+
+    // An archived escrow run: no observation model, no applicability, no required history.
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Execution);
+    assert!(screen.contains("verdicts applied: unknown"), "{screen}");
+    assert!(screen.contains("observation: absent"), "{screen}");
+}
+
+#[test]
+fn saved_properties_report_what_the_file_records_without_re_evaluating() {
+    let mut held = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut held, Screen::Invariants);
+    for expected in [
+        "framework-02-control",
+        "complete: true",
+        "satisfied: true",
+        "property 0 at step 0: held",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Invariants);
+    assert!(screen.contains("required properties: unknown"), "{screen}");
+    assert!(screen.contains("supports no coverage or completeness claim"));
+    // The live registry's catalog and verdicts are not applied to a saved trace.
+    for live in ["INV-", "VIOLATED", "not applicable"] {
+        assert!(!screen.contains(live), "{live}\n{screen}");
+    }
+}
+
+#[test]
+fn saved_findings_come_from_the_shared_projection() {
+    let mut app = saved_app("legacy.json");
+    let ids: Vec<String> = app.findings().iter().map(|f| f.id.clone()).collect();
+    assert_eq!(ids.len(), 4);
+    let screen = saved_screen(&mut app, Screen::Findings);
+    for id in &ids {
+        assert!(screen.contains(id), "{id}\n{screen}");
+    }
+    assert!(screen.contains("Findings (4)"), "{screen}");
+    assert!(screen.contains("(advisory)"), "{screen}");
+    let mut clean = saved_app("campaign-v1.json");
+    assert!(saved_screen(&mut clean, Screen::Findings).contains("No findings recorded."));
+}
+
+#[test]
+fn saved_view_states_its_limits_and_disables_execution_screens() {
+    let mut app = saved_app("legacy.json");
+    assert!(saved_screen(&mut app, Screen::Corpus).contains("not available for saved evidence"));
+    assert!(saved_screen(&mut app, Screen::Reports).contains("Export is disabled"));
+    let help = saved_screen(&mut app, Screen::Help);
+    for expected in [
+        "Read-only view of a saved campaign",
+        "never executed",
+        "32 MiB",
+        "r, t, x, e and p are disabled",
+    ] {
+        assert!(help.contains(expected), "{expected}\n{help}");
+    }
+    let footer = saved_screen(&mut app, Screen::Dashboard);
+    assert!(footer.contains("(read-only)"), "{footer}");
+    assert!(!footer.contains("r rerun"), "{footer}");
+}
+
+#[test]
+fn saved_selection_moves_over_runs_and_required_definitions() {
+    let mut app = saved_app("legacy.json");
+    app.screen = Screen::Scenarios;
+    press(&mut app, KeyCode::Down);
+    let second = saved_screen(&mut app, Screen::Execution);
+    assert!(second.contains("fee-2pct-deposit"), "{second}");
+    // Properties follow the selected run and stay within the declared definitions.
+    app.screen = Screen::Invariants;
+    press(&mut app, KeyCode::Down);
+    assert_eq!(
+        app.invariant_sel, 0,
+        "no definitions to select in a legacy run"
+    );
+    let mut held = saved_app("campaign-v1.json");
+    held.screen = Screen::Invariants;
+    for _ in 0..5 {
+        press(&mut held, KeyCode::Down);
+    }
+    assert!(held.invariant_sel < held.saved_required_definitions().len().max(1));
 }
