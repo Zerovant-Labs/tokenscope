@@ -43,6 +43,28 @@ known paths use `405`. Requests exceeding the 1 MiB framing and body limit
 use `413`. Staging and serialization failures use `500`. More than eight
 concurrent worker connections can yield `503`.
 
+## Optional access policy
+
+By default none of this applies, and every statement above holds. A deployment
+can set `TOKENSCOPE_SERVE_TOKEN`, `TOKENSCOPE_SERVE_ALLOW_ORIGINS` and
+`TOKENSCOPE_SERVE_RATE_LIMIT`. These controls are additive. They add no route,
+change no request or response shape, and leave the contract at version 1. The
+[service access policy](operations/service-access.md) describes them and their
+limits. The provider does not establish customer-level authorization.
+
+When a control is set, `/api/*` requests, including unknown paths, can receive:
+
+| Status | Cause | Body and headers |
+| --- | --- | --- |
+| `401` | Missing or wrong bearer token | `{"error":"authentication required"}` and `WWW-Authenticate: Bearer` |
+| `403` | `Origin` header not in the allowlist and not the page's own origin | `{"error":"origin not allowed"}` |
+| `429` | More than the configured requests per minute from one peer address | `{"error":"rate limit exceeded"}` and `Retry-After` in seconds |
+
+The page, `GET /health` and `OPTIONS` never require a token. With an origin
+allowlist, `Access-Control-Allow-Origin` echoes the caller's origin with
+`Vary: Origin` for a listed or same-origin caller and is omitted for others, and
+`Access-Control-Allow-Headers` adds `Authorization`.
+
 Responses include `X-Content-Type-Options: nosniff`, wildcard CORS with
 `GET, POST, OPTIONS` and `Content-Type` as the allowed header. API responses
 use `Cache-Control: no-store`. The service embeds the UI for startup and
