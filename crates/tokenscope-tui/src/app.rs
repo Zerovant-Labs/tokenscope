@@ -5,7 +5,10 @@ use std::{collections::HashMap, path::PathBuf, time::Duration};
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tokenscope_invariants::{InvariantDef, InvariantRegistry, catalog, extended_catalog};
-use tokenscope_model::{Campaign, CorpusCase, Expectation, Finding, RunRecord};
+use tokenscope_model::{
+    Campaign, CorpusCase, Expectation, Finding, ModelError, RunRecord,
+    evidence_view::{EvidenceKind, ImportedEvidence},
+};
 use tokenscope_report::Artifacts;
 use tokenscope_scenarios::SuiteSelection;
 
@@ -117,6 +120,10 @@ pub struct CaseOutcome {
     pub actual: Expectation,
 }
 
+/// Status shown when a key would run, export or replay in a read-only saved view.
+pub const READ_ONLY: &str =
+    "read-only saved evidence: runs, exports and corpus replay are disabled";
+
 /// Full UI state.
 #[derive(Debug)]
 pub struct App {
@@ -162,6 +169,9 @@ pub struct App {
     pub should_quit: bool,
     /// Side effect requested by the last key press.
     pub pending: Option<Command>,
+    /// Saved evidence this app only displays. When set, no run, export or replay is ever
+    /// requested, whatever key is pressed.
+    pub saved: Option<ImportedEvidence>,
 }
 
 impl App {
@@ -189,7 +199,48 @@ impl App {
             status: "running campaign...".into(),
             should_quit: false,
             pending: None,
+            saved: None,
         }
+    }
+
+    /// Display a saved campaign without running anything. The caller supplies evidence already
+    /// read and validated by a Framework importer (kind, schema version and size). This reads
+    /// the campaign back from the original bytes, so a trusted file is parsed once more under
+    /// the model's own schema check. Nothing here executes, and every side effect stays disabled.
+    pub fn from_saved(imported: ImportedEvidence) -> Result<Self, ModelError> {
+        if imported.view.source.kind != EvidenceKind::Campaign {
+            return Err(ModelError::Malformed(
+                "the TUI imports a saved campaign only".into(),
+            ));
+        }
+        let campaign = Campaign::from_json(imported.source_json())?;
+        let mut app = Self::new(Options {
+            target: campaign.target.clone(),
+            seed: campaign.seed,
+            count: 0,
+            suite: SuiteSelection::None,
+            extended: false,
+            out_dir: PathBuf::new(),
+            corpus_dir: PathBuf::new(),
+            program_dir: None,
+        });
+        app.runs = campaign.runs.clone();
+        app.total = campaign.runs.len();
+        app.running = false;
+        app.status = READ_ONLY.into();
+        app.push_activity(format!(
+            "imported saved campaign {} ({} runs, read-only)",
+            campaign.id,
+            campaign.runs.len()
+        ));
+        app.campaign = Some(campaign);
+        app.saved = Some(imported);
+        Ok(app)
+    }
+
+    /// Whether this app only displays saved evidence.
+    pub fn is_read_only(&self) -> bool {
+        self.saved.is_some()
     }
 
     /// Reset run state before a re-run (keeps screen, filter and settings).
@@ -384,6 +435,14 @@ impl App {
             KeyCode::Home => self.move_selection(isize::MIN / 2),
             KeyCode::End => self.move_selection(isize::MAX / 2),
             KeyCode::Char('/') if self.screen == Screen::Scenarios => self.filtering = true,
+            KeyCode::Char('t' | 'x' | 'r' | 'e') if self.is_read_only() => {
+                self.status = READ_ONLY.into();
+            }
+            KeyCode::Char('p') | KeyCode::Enter
+                if self.is_read_only() && self.screen == Screen::Corpus =>
+            {
+                self.status = READ_ONLY.into();
+            }
             KeyCode::Char('t') => {
                 self.opts.target = if self.opts.target == "demo-escrow-vulnerable" {
                     "demo-escrow-corrected".into()

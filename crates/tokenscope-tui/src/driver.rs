@@ -18,7 +18,7 @@ use tokenscope_core::{
 use tokenscope_report::write_artifacts;
 
 use crate::{
-    app::{App, CaseOutcome, Command, Options, Screen},
+    app::{App, CaseOutcome, Command, Options, READ_ONLY, Screen},
     runner::{RunEvent, build_engine, spawn},
     ui,
 };
@@ -48,6 +48,11 @@ pub fn load_corpus(app: &mut App) {
 
 /// Carry out a side effect requested by the UI. Returns a new event stream for [`Command::Rerun`].
 pub fn execute(app: &mut App, cmd: Command) -> Option<Receiver<RunEvent>> {
+    // A saved view never runs, exports or replays, even if a command were queued.
+    if app.is_read_only() {
+        app.status = READ_ONLY.into();
+        return None;
+    }
     match cmd {
         Command::Rerun => {
             app.reset_run();
@@ -136,6 +141,12 @@ pub fn snapshot(opts: Options, screen: Screen, width: u16, height: u16) -> Strin
     render_to_string(&app, width, height)
 }
 
+/// Render one screen of a saved campaign. Nothing runs and no corpus is read.
+pub fn snapshot_saved(mut app: App, screen: Screen, width: u16, height: u16) -> String {
+    app.screen = screen;
+    render_to_string(&app, width, height)
+}
+
 /// Run the interactive TUI until the user quits. The terminal is always restored, including on
 /// panic (ratatui installs a restoring panic hook) and on I/O errors.
 pub fn run_interactive(opts: Options) -> io::Result<()> {
@@ -145,11 +156,29 @@ pub fn run_interactive(opts: Options) -> io::Result<()> {
     result
 }
 
+/// Show a saved campaign until the user quits. No campaign worker is started, and the same
+/// terminal restoration applies as for a live session.
+pub fn run_interactive_saved(app: App) -> io::Result<()> {
+    let mut terminal = ratatui::init();
+    let result = run_loop(&mut terminal, app, None);
+    ratatui::restore();
+    result
+}
+
 fn event_loop(terminal: &mut ratatui::DefaultTerminal, opts: Options) -> io::Result<()> {
-    let terminate = termination_flag();
     let mut app = App::new(opts);
     load_corpus(&mut app);
-    let mut rx = start(&app.opts);
+    let rx = start(&app.opts);
+    run_loop(terminal, app, Some(rx))
+}
+
+/// The terminal loop. `rx` is the live campaign's event stream, absent for a saved view.
+fn run_loop(
+    terminal: &mut ratatui::DefaultTerminal,
+    mut app: App,
+    mut rx: Option<Receiver<RunEvent>>,
+) -> io::Result<()> {
+    let terminate = termination_flag();
     let mut t0 = Instant::now();
     #[cfg(feature = "fault-injection")]
     let mut frames = 0u32;
@@ -157,7 +186,9 @@ fn event_loop(terminal: &mut ratatui::DefaultTerminal, opts: Options) -> io::Res
         if terminate.load(std::sync::atomic::Ordering::Relaxed) {
             return Ok(()); // SIGTERM/SIGHUP: leave the loop so the terminal is restored
         }
-        drain(&mut app, &rx);
+        if let Some(rx) = &rx {
+            drain(&mut app, rx);
+        }
         if app.running {
             app.elapsed = t0.elapsed();
         }
@@ -177,7 +208,7 @@ fn event_loop(terminal: &mut ratatui::DefaultTerminal, opts: Options) -> io::Res
         if let Some(cmd) = app.pending.take() {
             let rerun = matches!(cmd, Command::Rerun);
             if let Some(new_rx) = execute(&mut app, cmd) {
-                rx = new_rx;
+                rx = Some(new_rx);
             }
             if rerun {
                 t0 = Instant::now();

@@ -220,6 +220,14 @@ pub enum Command {
         /// execution, findings, token, invariants, corpus, reports, help) instead of opening the UI.
         #[arg(long)]
         snapshot: Option<String>,
+        /// Display a saved `campaign.json` read-only instead of running one. Nothing is run,
+        /// exported or replayed, and the file is only read (at most 32 MiB, schema checked).
+        #[arg(
+            long,
+            value_name = "CAMPAIGN_JSON",
+            conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus"]
+        )]
+        import: Option<PathBuf>,
     },
     /// Manage the regression corpus.
     Corpus {
@@ -348,5 +356,133 @@ where
             let _ = writeln!(err, "error: {e}");
             e.exit_code()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! `tokenscope tui --import`: the saved-campaign view is read-only and input-checked.
+
+    use std::{fs, path::Path};
+
+    use tokenscope_model::trace::evidence_sha256;
+
+    use super::run;
+
+    /// SHA-256 of the Framework VIEW-1 sample manifest recorded in COMPOSE-1.
+    const MANIFEST_SHA256: &str =
+        "37f9a8d5a5adf3492dd6b53cb6a7089c9821e0043d0b5c69fcc33a9c0bc22733";
+
+    /// A reviewed sample from the pinned Framework checkout, digest-checked.
+    fn sample(name: &str) -> String {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let components = fs::read_to_string(root.join("integration/components.toml")).unwrap();
+        let revision = components
+            .split("[framework]")
+            .nth(1)
+            .and_then(|section| section.lines().find_map(|l| l.strip_prefix("rev = \"")))
+            .and_then(|line| line.strip_suffix('"'))
+            .expect("framework revision in the integration manifest");
+        let dir = root
+            .join("target/components/framework")
+            .join(revision)
+            .join("fixtures/saved-evidence");
+        let manifest = fs::read(dir.join("manifest.json")).expect("bootstrap the pinned samples");
+        assert_eq!(evidence_sha256(&manifest), MANIFEST_SHA256);
+        let manifest: serde_json::Value = serde_json::from_slice(&manifest).unwrap();
+        let expected = manifest["samples"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|sample| sample["path"] == name)
+            .unwrap()["sha256"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let bytes = fs::read(dir.join(name)).unwrap();
+        assert_eq!(evidence_sha256(&bytes), expected);
+        String::from_utf8(bytes).unwrap()
+    }
+
+    fn tokenscope(args: &[&str]) -> (i32, String, String) {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        let mut full = vec!["tokenscope"];
+        full.extend_from_slice(args);
+        let code = run(full, &mut out, &mut err);
+        (
+            code,
+            String::from_utf8(out).unwrap(),
+            String::from_utf8(err).unwrap(),
+        )
+    }
+
+    #[test]
+    fn tui_import_shows_a_saved_campaign_without_running_or_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        let json = sample("legacy.json");
+        let path = dir.path().join("campaign.json");
+        fs::write(&path, &json).unwrap();
+        let path = path.to_str().unwrap();
+        for screen in ["dashboard", "scenarios", "findings", "help"] {
+            let (code, out, err) = tokenscope(&["tui", "--import", path, "--snapshot", screen]);
+            assert_eq!(code, 0, "{screen}: {err}");
+            assert!(
+                out.contains("cp_4f9c4e631b104655") || screen != "dashboard",
+                "{out}"
+            );
+            assert!(err.is_empty(), "{err}");
+        }
+        // Reading leaves the file and its directory untouched.
+        assert_eq!(fs::read_to_string(path).unwrap(), json);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn tui_import_rejects_run_options_and_bad_files_with_exit_2() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, body: &[u8]| {
+            let path = dir.path().join(name);
+            fs::write(&path, body).unwrap();
+            path.to_str().unwrap().to_string()
+        };
+        let good = write("good.json", sample("campaign-v1.json").as_bytes());
+        for option in [
+            ["--target", "demo-escrow-corrected"],
+            ["--seed", "1"],
+            ["--count", "1"],
+            ["--suite", "core"],
+            ["--corpus", "fixtures/corpus"],
+            ["--out", "somewhere"],
+        ] {
+            let (code, out, _) = tokenscope(&["tui", "--import", &good, option[0], option[1]]);
+            assert_eq!(code, 2, "{option:?}");
+            assert!(out.is_empty());
+        }
+        for flag in ["--extended", "--no-suite"] {
+            assert_eq!(tokenscope(&["tui", "--import", &good, flag]).0, 2, "{flag}");
+        }
+        let mut newer: serde_json::Value =
+            serde_json::from_str(&sample("campaign-v1.json")).unwrap();
+        newer["schema_version"] = 2.into();
+        let cases = [
+            write("newer.json", newer.to_string().as_bytes()),
+            write("malformed.json", b"{\"schema_version\":"),
+            write("report.json", sample("report-v1.json").as_bytes()),
+            write("oversized.json", &vec![b' '; 32 * 1024 * 1024 + 1]),
+            dir.path().join("absent.json").to_str().unwrap().to_string(),
+        ];
+        for path in &cases {
+            let (code, out, err) =
+                tokenscope(&["tui", "--import", path, "--snapshot", "dashboard"]);
+            assert_eq!(code, 2, "{path}: {err}");
+            assert!(out.is_empty(), "{path}");
+            assert!(err.contains("error:"), "{path}: {err}");
+        }
+        assert_eq!(
+            tokenscope(&["tui", "--import", &good, "--snapshot", "nope"]).0,
+            2
+        );
+        // The inputs are untouched and nothing new appeared.
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 5);
     }
 }
