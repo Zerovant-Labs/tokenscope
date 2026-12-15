@@ -83,6 +83,10 @@ The [workload isolation policy](operations/workload-isolation.md) states the
 requirements and the acceptance procedure. No workload environment is
 authorized.
 
+The same policy states the network, filesystem and artifact boundary. An
+unreachable RPC endpoint can hold a provider worker for about a minute, so
+egress allowlists and per-caller limits matter as much as isolation.
+
 See the [dependency review](dependency-review.md) for resource limits and
 audit dispositions, the [service boundary](decisions/service-boundary.md) for
 local and hosted exposure, and the [security policy](../SECURITY.md) for

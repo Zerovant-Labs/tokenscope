@@ -1,7 +1,7 @@
 # Workload isolation policy
 
-Execution isolation for master-13 / O10 under planning revision
-TS-R2-7CB93BB6-P01. This is policy and acceptance criteria for any separately
+Execution isolation (O10) and the network, filesystem and artifact policy
+(O12) for master-13 under planning revision TS-R2-7CB93BB6-P01. This is policy and acceptance criteria for any separately
 authorized workload environment. **No such environment is authorized,
 provisioned or enabled.** Nothing here turns on hosted execution. It builds on
 the [service boundary](../decisions/service-boundary.md) and the
@@ -86,8 +86,68 @@ on a separately authorized environment and the owner decisions below.
 - The implementation of requirements 1, 8, 10 and 11.
 - Independent acceptance under the procedure above.
 
+## Network policy
+
+| Direction | Policy |
+| --- | --- |
+| Inbound to the provider | Bind loopback unless a deployment decision says otherwise. The container image binds `0.0.0.0` inside the container. Publish that port only to loopback or behind an authenticating proxy that terminates TLS, as the [service boundary](../decisions/service-boundary.md#authorization-requirements) requires. |
+| Outbound from the provider | Read-only Solana RPC only, to the endpoints in `TOKENSCOPE_RPC_MAINNET`, `TOKENSCOPE_RPC_DEVNET` and `TOKENSCOPE_RPC_TESTNET`. Allow those hosts at the network layer and nothing else. Keep RPC credentials server-side. |
+| Outbound from a workload sandbox | None. |
+| Browser | The embedded page can request an optional font stylesheet. That is a browser request and not provider egress. |
+
+An unreachable RPC endpoint is a resource risk as well as an error. One RPC call
+retries three times with a 20 second timeout each, so a single call can hold a
+worker for about a minute. The provider has eight workers. Egress allowlists,
+per-caller limits and an upstream timeout are the controls, and none is
+implemented in the provider today.
+
+## Filesystem policy
+
+| Area | Policy |
+| --- | --- |
+| Provider reads at runtime | The embedded page is compiled in. `serve` reads no other file. |
+| Provider writes | Only the temporary ELF that `POST /api/sbf-run` stages under the process temporary directory. It is removed when the request ends. |
+| Container root | Read-only, with a private `/tmp`. Set a size limit on that temporary filesystem. No limit is set today. |
+| Mounts | None from the host. Never mount source trees, home directories, credentials or a container runtime socket. |
+| Workload sandbox | A private, empty, disposable filesystem. Nothing persists after the workload. |
+
+## Artifact privileges
+
+- The HTTP provider returns results in the response. It persists no
+  artifact, report or customer record. Scan, batch output and SARIF are the
+  caller's to keep.
+- Campaigns, reports and corpus cases are written only by an explicit
+  operation: a CLI command or the TUI export key. Write them to a directory only
+  the operator can read.
+- Nothing from an engagement goes to a public service, including a public
+  code-scanning upload. The repository's own SARIF workflow uploads only its
+  own demo results.
+- A workload's output leaves its sandbox through one operator-controlled step
+  and is size-limited. Retention follows the [artifact retention record](../decisions/evidence-contract-adoption.md#artifact-retention).
+
+## Local verification at this revision
+
+Run on 2026-12-15 against the product build at `b517bb3`, with the macOS
+`sandbox-exec` facility on one development host. Requests were synthetic. The RPC
+endpoint was `http://203.0.113.1:80`, a documentation-only address that is not
+routed, so no real service was contacted. The profiles were
+`(allow default)` plus the denial named below.
+
+| Probe | Result |
+| --- | --- |
+| No restriction | `/health` and `/` returned `200`. A scan of a valid address with the unreachable endpoint produced no response within 40 s. |
+| Outbound network denied | `/health` and `/` returned `200`. The same scan returned `rpc_error` with `io: Operation not permitted` in 1.3 s. It fails closed and quickly. |
+| All filesystem writes denied | `/health`, `/` and a scan with invalid input returned `200`. The routes that never stage a file need no write access. |
+
+This is a local, platform-specific probe. It is not a container test, not a
+Linux test and not a hostile workload test. It did not exercise
+`POST /api/sbf-run`. The container baseline above stays the only recorded
+container evidence.
+
 ## POLICY-1 handoff
 
-Producer `tokenscope:O10` supplies this policy to `tokenscope:E19`,
-`tokenscope:O22` and `tokenscope:V18`. Owner acceptance is pending. Reverting the
+Producer `tokenscope:O10` supplies the isolation policy to `tokenscope:E19`,
+`tokenscope:O22` and `tokenscope:V18`. Producer `tokenscope:O12` supplies the
+network, filesystem and artifact policy to `tokenscope:O22` and
+`tokenscope:V18`. Owner acceptance is pending for both. Reverting the
 files withdraws the policy and changes no behavior.

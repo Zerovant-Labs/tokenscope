@@ -55,3 +55,30 @@ acceptance:
     - independent second re-run
     - owner decision
   not_sufficient: [liveness, container smoke check]
+
+network:
+  inbound:
+    default_bind: loopback
+    non_loopback: requires authenticating TLS-terminating proxy
+  outbound_provider:
+    allow: read-only Solana RPC to TOKENSCOPE_RPC_MAINNET, TOKENSCOPE_RPC_DEVNET, TOKENSCOPE_RPC_TESTNET
+    deny: everything else
+    rpc_credentials: server-side only
+    upstream_timeout_note: one RPC call can hold a worker about a minute (3 attempts of 20 s); not limited by the provider
+  outbound_workload_sandbox: none
+
+filesystem:
+  provider_reads: embedded page only
+  provider_writes: temporary ELF for POST /api/sbf-run, removed at request end
+  container_root: read-only
+  temporary_directory: private tmpfs
+  temporary_directory_size_limit: null   # owner decision; none is set today
+  host_mounts: none
+  runtime_socket: forbidden
+
+artifacts:
+  provider_persists: nothing
+  written_only_by: explicit operator action
+  directory_access: operator-only
+  public_upload_of_engagement_output: forbidden
+  sandbox_output: one operator-controlled step, size-limited
