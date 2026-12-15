@@ -150,6 +150,9 @@ untrusted callers, treat that as a finding under the requirements above.
 | Browser consumer and customer service | Web |
 | Tenant, consent and evidence handling | The accepted customer boundary, with real data in the approved private system |
 
+This decision is consolidated with the other architectural decisions in
+[evidence-contract-adoption.md](evidence-contract-adoption.md).
+
 Route paths, request and response shapes, status codes, limits and exit codes
 are unchanged. The [local application boundary](local-application-boundary.md)
 still governs CLI and TUI behavior. Reverting this document withdraws the
