@@ -9,8 +9,9 @@ use ratatui::{
 };
 use tokenscope_invariants::{Verdict, extended_catalog};
 use tokenscope_model::{
-    Action, Campaign, CorpusCase, IdentityBinding, MintExtension, ObservationModel, OutcomeClass,
-    RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
+    Action, Campaign, CorpusCase, IdentityBinding, MintExtension, ObservationModel,
+    ObservedBinaryLocations, OutcomeClass, RunRecord, SCHEMA_VERSION, Severity, Snapshot,
+    StepStatus, Totals,
     evidence_view::{
         DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
         Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
@@ -2201,6 +2202,7 @@ mod saved {
             kv("verdicts applied", flag(&run.has_applicable_verdicts)),
             kv("compute units", amount(&run.compute_units)),
             kv("trace", state(&run.trace)),
+            kv("instruction coverage", coverage_summary(r)),
         ];
         if let Evidence::Observed { value } = &run.setup_error {
             lines.push(kv("setup error", value.clone()));
@@ -2209,6 +2211,7 @@ mod saved {
             Evidence::Observed { value } => execution_lines(value, &mut lines),
             other => lines.push(kv("execution", state(other))),
         }
+        coverage_lines(r, &mut lines);
         frame.render_widget(
             para(
                 lines,
@@ -2217,6 +2220,171 @@ mod saved {
             ),
             area,
         );
+    }
+
+    /// Most index ranges listed for one binary.
+    const COVERAGE_RANGES: usize = 64;
+
+    /// How a recorded binary stands against the run's own program fingerprints. This compares two
+    /// recorded fields. It does not verify either against a program file.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Identity<'a> {
+        Matches,
+        OtherDigest(&'a str),
+        ProgramNotFingerprinted,
+        Unchecked,
+    }
+
+    fn identity_of<'a>(run: &'a RunRecord, binary: &ObservedBinaryLocations) -> Identity<'a> {
+        let Some(provenance) = run.trace.as_ref().and_then(|t| t.provenance.as_ref()) else {
+            return Identity::Unchecked;
+        };
+        match provenance.program_elf_sha256.get(&binary.program_id) {
+            Some(digest) if *digest == binary.elf_sha256 => Identity::Matches,
+            Some(digest) => Identity::OtherDigest(digest),
+            None => Identity::ProgramNotFingerprinted,
+        }
+    }
+
+    /// One line for the top of the inspector. A missing record is never shown as a count.
+    fn coverage_summary(run: &RunRecord) -> String {
+        let Some(trace) = &run.trace else {
+            return "unavailable: the run has no trace".into();
+        };
+        let Some(coverage) = &trace.instruction_coverage else {
+            return "not recorded (collection disabled or unavailable); this is not zero coverage"
+                .into();
+        };
+        if let Err(error) = coverage.validate() {
+            return format!("INVALID record, not shown: {error}");
+        }
+        let mismatched = coverage.binaries.iter().any(|binary| {
+            matches!(
+                identity_of(run, binary),
+                Identity::OtherDigest(_) | Identity::ProgramNotFingerprinted
+            )
+        });
+        format!(
+            "{} observed location(s) in {} binary(ies){}{}",
+            coverage.location_count(),
+            coverage.binaries.len(),
+            if coverage.truncated {
+                ", TRUNCATED"
+            } else {
+                ""
+            },
+            if mismatched {
+                ", IDENTITY MISMATCH"
+            } else {
+                ""
+            },
+        )
+    }
+
+    /// Ascending indices as exact ranges, bounded in number.
+    fn index_ranges(indices: &[u64]) -> String {
+        let mut ranges: Vec<(u64, u64)> = Vec::new();
+        for &index in indices {
+            match ranges.last_mut() {
+                Some((_, end)) if end.checked_add(1) == Some(index) => *end = index,
+                _ => ranges.push((index, index)),
+            }
+        }
+        let mut shown: Vec<String> = ranges
+            .iter()
+            .take(COVERAGE_RANGES)
+            .map(|&(start, end)| {
+                if start == end {
+                    start.to_string()
+                } else {
+                    format!("{start}-{end}")
+                }
+            })
+            .collect();
+        if ranges.len() > COVERAGE_RANGES {
+            shown.push(format!(
+                "... {} more range(s) not shown",
+                ranges.len() - COVERAGE_RANGES
+            ));
+        }
+        if shown.is_empty() {
+            "none retained".into()
+        } else {
+            shown.join(", ")
+        }
+    }
+
+    /// The saved instruction coverage record of one run. Reading a campaign does not validate
+    /// it, so the Framework's check is applied here and a record that fails it shows nothing.
+    fn coverage_lines(run: &RunRecord, lines: &mut Vec<Line<'static>>) {
+        let Some(coverage) = run
+            .trace
+            .as_ref()
+            .and_then(|trace| trace.instruction_coverage.as_ref())
+            .filter(|coverage| coverage.validate().is_ok())
+        else {
+            return;
+        };
+        lines.push(plain(""));
+        lines.push(plain(
+            "observed instruction locations (the total is not recorded, so there is no percentage)",
+        ));
+        lines.push(plain(
+            "  saved with this run's trace; not evidence of any property or of complete testing",
+        ));
+        lines.push(kv("  record version", coverage.schema_version.to_string()));
+        lines.push(kv("  collecting runtime", text(&coverage.runtime)));
+        lines.push(kv("  retention limit", coverage.location_limit.to_string()));
+        lines.push(kv(
+            "  truncated",
+            if coverage.truncated {
+                "yes: at least one further location was omitted"
+            } else {
+                "no"
+            },
+        ));
+        for binary in &coverage.binaries {
+            lines.push(kv("  program", binary.program_id.clone()));
+            lines.push(kv("    elf sha256", binary.elf_sha256.clone()));
+            let identity = match identity_of(run, binary) {
+                Identity::Matches => "matches the run's recorded program fingerprint".to_string(),
+                Identity::OtherDigest(digest) => {
+                    format!("MISMATCH: the run recorded sha256 {digest} for this program")
+                }
+                Identity::ProgramNotFingerprinted => {
+                    "MISMATCH: the run recorded no fingerprint for this program".to_string()
+                }
+                Identity::Unchecked => "not checked: the run records no provenance".to_string(),
+            };
+            lines.push(kv("    identity", identity));
+            lines.push(kv(
+                "    locations",
+                format!(
+                    "{}: {}",
+                    binary.instruction_indices.len(),
+                    index_ranges(&binary.instruction_indices)
+                ),
+            ));
+        }
+        let fingerprints = run
+            .trace
+            .as_ref()
+            .and_then(|trace| trace.provenance.as_ref());
+        for program in fingerprints
+            .into_iter()
+            .flat_map(|provenance| provenance.program_elf_sha256.keys())
+            .filter(|program| {
+                !coverage
+                    .binaries
+                    .iter()
+                    .any(|binary| binary.program_id == **program)
+            })
+        {
+            lines.push(kv(
+                "  no retained location for",
+                format!("{program} (not the same as not executed)"),
+            ));
+        }
     }
 
     fn finding_lines(finding: &FindingView) -> Vec<Line<'static>> {

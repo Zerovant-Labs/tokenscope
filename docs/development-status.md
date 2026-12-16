@@ -1393,6 +1393,36 @@ checks. Under a pseudo-terminal the preview restored the terminal on `q` and on 
 Not checked by the preview: deployment limits and whether a program loads. Not provided: a memory
 ceiling, an interrupting deadline, or filesystem and network isolation.
 
+## TUI15 — Coverage evidence view
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+**TUI12 acceptance.** [#48](https://github.com/Zerovant-Labs/tokenscope/pull/48) merged as
+`a9bc6dd6dfd5972ce38c61bb986a55fbd2a82619`, tree identical to its checked head. All four hosted
+main workflows passed: [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49891021279),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49891021662),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49891021205) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49891021413).
+Evaluation archive SHA-256
+`4a2ee2b666b86bdb6e6274572395a8ed1b77acf9a27a308e2aea59abbd23dd92`. Generic terminal execution
+remains disabled.
+
+**TUI15.** The saved Execution inspector shows a run's recorded OBSERVATION-1 instruction
+coverage: a summary line near the top and, at the end, the record version, collecting runtime,
+retention limit, truncation and, for each binary, program ID, ELF SHA-256 and exact location
+ranges. No percentage or completeness is stated.
+
+- A missing record reads *not recorded (collection disabled or unavailable)*. The saved format
+  has no field that tells those two apart. It is never shown as zero.
+- Reading a campaign does not validate coverage records, so the view applies Framework's
+  `InstructionCoverageObservation::validate` and shows nothing from a record that fails it.
+- Identity compares the record's program and digest with the run's own recorded fingerprints. It
+  flags a difference and says when there is nothing to compare. It verifies no program file.
+- Only the saved view changes. No key, screen, live behavior or artifact changes.
+
+Local verification: 182 workspace tests, both Clippy variants, formatting and 65 of 65 release
+checks.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1415,6 +1445,7 @@ ceiling, an interrupting deadline, or filesystem and network isolation.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| TUI15 | VERIFIED | Saved coverage view. |
 | TUI12 | VERIFIED | Read-only preview. Generic execution disabled. |
 | V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |

@@ -2374,3 +2374,237 @@ fn a_preview_renders_spec_text_inertly_and_bounds_long_lists() {
         "{shown}"
     );
 }
+
+// ---- TUI15: saved instruction coverage ----
+
+/// The reviewed control with `change` applied to its only run.
+fn coverage_campaign(change: impl FnOnce(&mut serde_json::Value)) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(&saved_sample("campaign-v1.json")).unwrap();
+    change(&mut value["runs"][0]);
+    value.to_string()
+}
+
+/// The run's recorded program fingerprints, sorted as a coverage record must be.
+fn fingerprints() -> Vec<(String, String)> {
+    let value: serde_json::Value = serde_json::from_str(&saved_sample("campaign-v1.json")).unwrap();
+    value["runs"][0]["trace"]["provenance"]["program_elf_sha256"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(program, digest)| (program.clone(), digest.as_str().unwrap().to_string()))
+        .collect()
+}
+
+fn record(limit: u64, truncated: bool, binaries: &[(&str, &str, &[u64])]) -> serde_json::Value {
+    let binaries: Vec<_> = binaries
+        .iter()
+        .map(|(program, digest, indices)| {
+            serde_json::json!({
+                "program_id": program, "elf_sha256": digest, "instruction_indices": indices
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "schema_version": 1,
+        "runtime": {"state": "observed", "value": "synthetic-runtime"},
+        "location_limit": limit,
+        "truncated": truncated,
+        "binaries": binaries
+    })
+}
+
+fn with_coverage(record: serde_json::Value) -> String {
+    coverage_campaign(|run| run["trace"]["instruction_coverage"] = record)
+}
+
+/// The Execution inspector of a saved campaign, tall enough to show every line.
+fn inspector(json: &str) -> String {
+    let imported = import_evidence(EvidenceKind::Campaign, json).unwrap();
+    let app = App::from_saved(imported).unwrap();
+    snapshot_saved(app, Screen::parse("execution").unwrap(), 200, 400)
+}
+
+#[test]
+fn saved_coverage_lists_exact_locations_for_each_binary_without_a_percentage() {
+    let programs = fingerprints();
+    let [(first, first_digest), (second, second_digest)] = &programs[..] else {
+        panic!("the control records two programs");
+    };
+    let large = u64::MAX;
+    let json = with_coverage(record(
+        100,
+        false,
+        &[
+            (first, first_digest, &[0, 1, 2, 7, 9, 10]),
+            (second, second_digest, &[9_007_199_254_740_993, large]),
+        ],
+    ));
+    let shown = inspector(&json);
+    for expected in [
+        "instruction coverage: 8 observed location(s) in 2 binary(ies)",
+        "the total is not recorded, so there is no percentage",
+        "not evidence of any property or of complete testing",
+        "record version: 1",
+        "collecting runtime: synthetic-runtime",
+        "retention limit: 100",
+        "truncated: no",
+        &format!("program: {first}"),
+        &format!("elf sha256: {first_digest}"),
+        &format!("program: {second}"),
+        "identity: matches the run's recorded program fingerprint",
+        "locations: 6: 0-2, 7, 9-10",
+        &format!("locations: 2: 9007199254740993, {large}"),
+    ] {
+        assert!(shown.contains(expected), "{expected}\n{shown}");
+    }
+    assert!(
+        !shown.contains('%') && !shown.contains("MISMATCH"),
+        "{shown}"
+    );
+
+    // Reading and drawing change nothing and request nothing.
+    let imported = import_evidence(EvidenceKind::Campaign, &json).unwrap();
+    let mut app = App::from_saved(imported).unwrap();
+    app.screen = Screen::parse("execution").unwrap();
+    for key in [
+        KeyCode::PageDown,
+        KeyCode::PageUp,
+        KeyCode::Char('j'),
+        KeyCode::Char('r'),
+    ] {
+        press(&mut app, key);
+        assert!(app.pending.is_none());
+    }
+    assert_eq!(app.saved.as_ref().unwrap().source_json(), json);
+}
+
+#[test]
+fn truncated_coverage_says_locations_were_omitted() {
+    let (program, digest) = fingerprints().remove(0);
+    let many: Vec<u64> = (0..100).map(|i| i * 2).collect();
+    let shown = inspector(&with_coverage(record(
+        100,
+        true,
+        &[(&program, &digest, &many)],
+    )));
+    for expected in [
+        "100 observed location(s) in 1 binary(ies), TRUNCATED",
+        "truncated: yes: at least one further location was omitted",
+        "... 36 more range(s) not shown",
+        "no retained location for: ",
+        "(not the same as not executed)",
+    ] {
+        assert!(shown.contains(expected), "{expected}\n{shown}");
+    }
+}
+
+#[test]
+fn missing_coverage_is_never_shown_as_zero() {
+    // A current trace with provenance but no record, an archived v1 campaign and a run with no
+    // trace at all.
+    for (name, json, summary) in [
+        ("disabled", coverage_campaign(|_| {}), "not recorded"),
+        ("historical", saved_sample("legacy.json"), "not recorded"),
+        (
+            "no trace",
+            coverage_campaign(|run| {
+                run.as_object_mut().unwrap().remove("trace");
+            }),
+            "unavailable: the run has no trace",
+        ),
+    ] {
+        let shown = inspector(&json);
+        assert!(
+            shown.contains(&format!("instruction coverage: {summary}")),
+            "{name}\n{shown}"
+        );
+        assert!(!shown.contains("observed location(s)"), "{name}\n{shown}");
+        assert!(
+            !shown.contains("observed instruction locations ("),
+            "{name}"
+        );
+    }
+    // A record with nothing retained is a record, and still not a coverage figure.
+    let shown = inspector(&with_coverage(record(10, false, &[])));
+    assert!(
+        shown.contains("0 observed location(s) in 0 binary(ies)"),
+        "{shown}"
+    );
+    assert!(shown.contains("no retained location for: "), "{shown}");
+}
+
+#[test]
+fn malformed_coverage_is_marked_invalid_and_none_of_it_is_shown() {
+    let digest = "a".repeat(64);
+    let mut version = record(10, false, &[]);
+    version["schema_version"] = 2.into();
+    for (name, bad) in [
+        ("unsorted", record(10, false, &[("p", &digest, &[2, 1])])),
+        ("bad digest", record(10, false, &[("p", "ABC", &[1])])),
+        ("over limit", record(1, false, &[("p", &digest, &[1, 2])])),
+        (
+            "false truncation",
+            record(10, true, &[("p", &digest, &[1])]),
+        ),
+        ("unknown version", version),
+    ] {
+        let json = with_coverage(bad);
+        let shown = inspector(&json);
+        assert!(
+            shown.contains("instruction coverage: INVALID record, not shown: "),
+            "{name}\n{shown}"
+        );
+        for absent in [
+            "observed location(s)",
+            "observed instruction locations (",
+            "locations:",
+        ] {
+            assert!(!shown.contains(absent), "{name}: {absent}\n{shown}");
+        }
+    }
+}
+
+#[test]
+fn mismatched_coverage_identity_is_flagged() {
+    let programs = fingerprints();
+    let (program, digest) = &programs[0];
+    let other = "d".repeat(64);
+    let shown = inspector(&with_coverage(record(
+        10,
+        false,
+        &[(program, &other, &[1])],
+    )));
+    assert!(shown.contains("IDENTITY MISMATCH"), "{shown}");
+    assert!(
+        shown.contains(&format!("MISMATCH: the run recorded sha256 {digest}")),
+        "{shown}"
+    );
+
+    let shown = inspector(&with_coverage(record(
+        10,
+        false,
+        &[("Unknown111", &other, &[1])],
+    )));
+    assert!(
+        shown.contains("MISMATCH: the run recorded no fingerprint for this program"),
+        "{shown}"
+    );
+
+    let json = coverage_campaign(|run| {
+        run["trace"]["instruction_coverage"] = record(10, false, &[(program, digest, &[1])]);
+        run["trace"].as_object_mut().unwrap().remove("provenance");
+    });
+    let shown = inspector(&json);
+    assert!(shown.contains("identity: not checked"), "{shown}");
+    assert!(!shown.contains("matches the run's"), "{shown}");
+
+    // Text from the record cannot drive the terminal.
+    let hostile = "p\u{1b}[2J\n\u{202e}";
+    let shown = inspector(&with_coverage(record(
+        10,
+        false,
+        &[(hostile, &other, &[1])],
+    )));
+    assert!(!shown.contains(['\u{1b}', '\u{202e}']), "{shown}");
+}
