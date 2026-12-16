@@ -77,7 +77,7 @@ restores them.
 | Batch | Framework and fixtures | Scan | Web | `Cargo.lock` SHA-256 | Previous pins |
 | --- | --- | --- | --- | --- | --- |
 | M04-2 (TS-R2-7CB93BB6-P01) | [`df4d6e0`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/df4d6e09471a72a64b0621bd55d1bf4a126cff58) | [`ca42955`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/ca429554cfc4ffd270457cdb3877fe0850f3baea), merge of Scan PR 10 (COMPOSE-1) | unchanged, [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) | `d83d50d0…db6e3` | Framework `23cb3df`, Scan `3a15ee1`, lock `d722e7ba…6924` |
-| [M04-3 candidate](#m04-3-candidate) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
+| [M04-3](#m04-3) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
 
 ### M04-2
 
@@ -91,13 +91,13 @@ that same identity. The Web bundle and its digest are untouched.
 [M04 · Evaluation export approval](decisions/m04-evaluation-export-approval.md).
 Before it, the exporter failed closed for this composition, as designed. The
 allowlist holds one revision per component, so the older pair is no longer
-exportable from `main`. Its snapshot stays valid with its own lockfile.
+exportable from `main`. M04-3 later replaced this approval. Its snapshot stays valid with its own lockfile.
 
-### M04-3 candidate
+### M04-3
 
 TS-R2-7CB93BB6-P01, product base `ae0c73bcbad557bd3373993365d27730b26058e8`.
-Owner acceptance is pending. The same three merged revisions below are the **proposed
-evaluation sources** for a separate redistribution review. Each merge tree matches
+The owner authorized completion, including the separate redistribution review
+below. This composition is **not the final release candidate**. Each merge tree matches
 its tested PR head. Both hosted runs passed for each component.
 
 | Component and handoff | Selected main revision | Tested head and hosted receipts |
@@ -121,8 +121,8 @@ its tested PR head. Both hosted runs passed for each component.
 | Framework and Web `declaration-identity/SHA256SUMS` | `b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d` |
 | Scan `fixtures/responses/manifest.json` | `22f7de356476cece558b33a6467aaac345a0c3636f4d69c5b62724a1c82fd651` |
 | `integration/components.toml` | `4e57eecea2233c7817225dbf7e9dc1efd25c52aef798ab70ddba95a0ef7b6125` |
-| Approved `integration/evaluation-sources.toml`, unchanged | `bd71c73a9a0f7f43a287330ab90924a2229cc20903f5a89087fb52089579457a` |
-| Proposed allowlist, replacing only the three revision strings in memory | `686f115ed6fd9f76932eb899e9721627d3ecddc6fb99942368e9091acd4335d6` |
+| M04-2 `integration/evaluation-sources.toml`, restored on revert | `bd71c73a9a0f7f43a287330ab90924a2229cc20903f5a89087fb52089579457a` |
+| M04-3 `integration/evaluation-sources.toml` | `2633d3fb0c2f6bbd4b1dcb66a3bdfd8765f08b32610bd8c6df161a5242761324` |
 
 **Composed verification.** Scan's adapter, executor and model selectors and lock
 use the same exact Framework URL and revision as the product. Only eight Framework
@@ -163,7 +163,8 @@ historical and missing-lock imports. [Web handoff](https://github.com/Zerovant-L
 display **Complete** and **Satisfied** beside a required position marked
 `violated` or `missing`. A positive summary on a contradictory projection
 cannot support an acceptance decision. V08 and V09 remain open at the product
-level, and M04-3 remains an adoption candidate awaiting owner review.
+level. M04-3 accepts the composition with this defect recorded, not the
+viewer's verdict on a contradictory projection.
 
 **Next M04.** Review the Web correction at merged revision
 `d406fa49f6fa814fb7a768fc2c453e1d15c042da` alongside the upcoming Framework and
@@ -172,15 +173,12 @@ Scan handoffs. The corrected bundle has SHA-256
 that it flags conflicting summaries, withholds the positive claims, and
 preserves the recorded positions and original bytes. [Correction handoff](https://github.com/Zerovant-Labs/tokenscope-web/pull/16) · [Hosted main verification](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49752219453)
 
-**Redistribution decision pending.** Both exporter boundary tests passed. The
-real exporter refused Framework before fetch or output, so the hosted
-`public-evaluation` job is expected to fail. No archive or archive provenance
-exists for this candidate. The owner must separately review source boundaries,
-redistribution rights, licenses, notices, third-party inputs and fixture contents
-and authorize all three exact replacements above in a reviewed allowlist PR.
-That PR must verify anonymous packaging and the isolated archive build under
-the [distribution policy](distribution-policy.md). Publication needs separate
-authorization. The [prior decision](decisions/m04-evaluation-export-approval.md)
+**Redistribution decision.** The adoption change alone failed closed: the
+exporter refused Framework before fetch or output. The
+[M04-3 approval record](decisions/m04-3-evaluation-export-approval.md) then
+reviewed and approved exactly these three revisions in a separate change under
+the [distribution policy](distribution-policy.md). Publication still needs
+separate authorization. The [M04-2 decision](decisions/m04-evaluation-export-approval.md)
 and snapshots remain intact.
 
 **Rollback.** Revert the product adoption together to restore M04-2 selectors,

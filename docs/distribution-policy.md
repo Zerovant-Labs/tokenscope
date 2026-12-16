@@ -90,7 +90,7 @@ integration gates pass. This closure does not authorize a visibility change.
 
 | Owner decision | Required next evidence |
 | --- | --- |
-| Accept the full current public source snapshot as the evaluation scope, or specify a narrower future boundary | Reviewed redistribution allowlist; complete source/license notices preserved. The candidate uses only the exact revisions in the [approval record](decisions/m04-evaluation-export-approval.md). |
+| Accept the full current public source snapshot as the evaluation scope, or specify a narrower future boundary | Reviewed redistribution allowlist; complete source/license notices preserved. The candidate uses only the exact revisions in the [M04-3 approval record](decisions/m04-3-evaluation-export-approval.md). |
 | Choose the anonymous distribution location and retention policy | Authorized publication, stable URL, independent anonymous download, checksum verification and empty-cache build. No public release is published by this closure. |
 | Choose the private integration repository/environment and maintainers | Owner-approved location/access, protected environment and reviewed workflow; no new repository is created by this closure. |
 | Provision the least-privilege GitHub App and approve action SHAs | Successful exact-pin private fetch, out-of-scope denial, token cleanup, isolated build and private artifact-access verification. No secrets are provisioned here. |
