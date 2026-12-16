@@ -1,7 +1,15 @@
 //! Pure TUI state and key handling. No terminal I/O and no execution happens here: side effects
 //! are requested through [`Command`] and carried out by the driver.
 
-use std::{collections::HashMap, path::PathBuf, time::Duration};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tokenscope_invariants::{InvariantDef, InvariantRegistry, catalog, extended_catalog};
@@ -111,6 +119,8 @@ pub enum Command {
     Export,
     /// Replay the corpus case with this id.
     ReplayCase(String),
+    /// Ask the running campaign to stop before its next scenario.
+    Cancel,
 }
 
 /// Result of a corpus replay shown in the UI.
@@ -171,6 +181,10 @@ pub struct App {
     pub should_quit: bool,
     /// Side effect requested by the last key press.
     pub pending: Option<Command>,
+    /// Cancellation flag of the current campaign. A new campaign gets a new flag.
+    pub cancel: Arc<AtomicBool>,
+    /// The last campaign was cancelled: [`App::runs`] is incomplete and there is no campaign.
+    pub cancelled: bool,
     /// Saved evidence this app only displays. When set, no run, export or replay is ever
     /// requested, whatever key is pressed.
     pub saved: Option<ImportedEvidence>,
@@ -201,6 +215,8 @@ impl App {
             status: "running campaign...".into(),
             should_quit: false,
             pending: None,
+            cancel: Arc::default(),
+            cancelled: false,
             saved: None,
         }
     }
@@ -280,6 +296,10 @@ impl App {
 
     /// Reset run state before a re-run (keeps screen, filter and settings).
     pub fn reset_run(&mut self) {
+        // The replaced campaign stops before its next scenario.
+        self.cancel.store(true, Ordering::Relaxed);
+        self.cancel = Arc::default();
+        self.cancelled = false;
         self.runs.clear();
         self.total = 0;
         self.campaign = None;
@@ -301,8 +321,23 @@ impl App {
                 self.push_activity(format!("started {total} scenarios on {}", self.opts.target));
             }
             RunEvent::Run(rec) => {
-                self.push_activity(format!("{:?} {}", rec.outcome, rec.scenario.name));
+                self.push_activity(format!(
+                    "{}/{} {:?} {}",
+                    self.runs.len() + 1,
+                    self.total,
+                    rec.outcome,
+                    rec.scenario.name
+                ));
                 self.runs.push(*rec);
+            }
+            RunEvent::Cancelled { completed, total } => {
+                self.running = false;
+                self.cancelled = true;
+                self.campaign = None;
+                self.status = format!(
+                    "cancelled: {completed} of {total} scenarios ran; incomplete, not exportable"
+                );
+                self.push_activity(format!("campaign cancelled after {completed}/{total}"));
             }
             RunEvent::Finished(c) => {
                 self.running = false;
@@ -471,7 +506,7 @@ impl App {
             KeyCode::Home => self.move_selection(isize::MIN / 2),
             KeyCode::End => self.move_selection(isize::MAX / 2),
             KeyCode::Char('/') if self.screen == Screen::Scenarios => self.filtering = true,
-            KeyCode::Char('t' | 'x' | 'r' | 'e') if self.is_read_only() => {
+            KeyCode::Char('t' | 'x' | 'r' | 'e' | 'c') if self.is_read_only() => {
                 self.status = READ_ONLY.into();
             }
             KeyCode::Char('p') | KeyCode::Enter
@@ -493,10 +528,22 @@ impl App {
                 self.invariant_sel = self.invariant_sel.min(max_idx);
                 self.pending = Some(Command::Rerun);
             }
+            KeyCode::Char('c') if !self.is_read_only() => {
+                if self.running {
+                    self.status =
+                        "cancelling: waiting for the running scenario to finish...".into();
+                    self.pending = Some(Command::Cancel);
+                } else {
+                    self.status = "nothing to cancel: no campaign is running".into();
+                }
+            }
             KeyCode::Char('r') => self.pending = Some(Command::Rerun),
             KeyCode::Char('e') => {
                 if self.campaign.is_some() {
                     self.pending = Some(Command::Export);
+                } else if self.cancelled {
+                    self.status =
+                        "campaign was cancelled: results are incomplete, nothing to export".into();
                 } else {
                     self.status =
                         "campaign still running; export is available when it finishes".into();
