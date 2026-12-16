@@ -1740,3 +1740,135 @@ fn an_unusable_output_directory_reports_the_failure() {
         "not a directory"
     );
 }
+
+// ---- Saved evidence comparison (TUI14) ----
+
+fn imported(text: &str) -> ImportedEvidence {
+    import_evidence(EvidenceKind::Campaign, text).unwrap()
+}
+
+/// A live campaign with the identity fields a comparison needs filled in. The product's test
+/// builds record no runtime, producer revision or build lock, which F02 treats as unavailable.
+fn identified_campaign() -> serde_json::Value {
+    let dir = tempfile::tempdir().unwrap();
+    let app = finished_app(FIXED, dir.path().to_path_buf());
+    let mut campaign: serde_json::Value =
+        serde_json::from_str(&app.campaign.unwrap().to_json()).unwrap();
+    for run in campaign["runs"].as_array_mut().unwrap() {
+        let trace = &mut run["trace"];
+        trace["provenance"]["runtime_dependency_lock_sha256"] = "a".repeat(64).into();
+        trace["environment"]["producer_revision"] =
+            serde_json::json!({"state": "observed", "value": "test-revision"});
+        trace["environment"]["runtime"] = serde_json::json!({"state": "observed", "value": {
+            "name": "mollusk-svm", "version": "0.16.2", "features": [],
+            "max_step_compute_units": {"state": "observed", "value": 1_400_000}
+        }});
+    }
+    campaign
+}
+
+fn comparison_screen(left: &str, right: &str) -> (App, String) {
+    let app = App::from_comparison(imported(left), imported(right)).unwrap();
+    let shown = render_to_string(&app, 220, 400);
+    (app, shown)
+}
+
+#[test]
+fn comparable_revisions_show_exact_differences_after_their_identity() {
+    let left = identified_campaign();
+    let mut right = left.clone();
+    let before = right["runs"][0]["trace"]["steps"][0]["compute_units"]
+        .as_u64()
+        .unwrap();
+    right["runs"][0]["trace"]["steps"][0]["compute_units"] = (before + 7).into();
+    let (app, screen) = comparison_screen(&left.to_string(), &right.to_string());
+    assert!(
+        screen.contains("COMPARABLE: scope and identity match"),
+        "{screen}"
+    );
+    assert!(!screen.contains("NOT COMPARABLE"));
+    for side in ["left source:", "right source:"] {
+        assert!(screen.contains(side), "{screen}");
+    }
+    let result = &app.comparison.as_ref().unwrap().result;
+    assert!(screen.contains(&result.left.sha256) && screen.contains(&result.right.sha256));
+    assert_ne!(result.left.sha256, result.right.sha256);
+    assert!(screen.contains("run 0 step 0 compute_units: "), "{screen}");
+    assert!(screen.contains(&format!(
+        "{before} compute_unit -> {} compute_unit",
+        before + 7
+    )));
+    // Identity and provenance come before any difference.
+    assert!(screen.find("right source:").unwrap() < screen.find("differences (").unwrap());
+    assert!(screen.contains("lock aaaaaaaaaaaaaaaa elfs "), "{screen}");
+
+    let (_, same) = comparison_screen(&left.to_string(), &left.to_string());
+    assert!(
+        same.contains("differences: none in the displayed fields"),
+        "{same}"
+    );
+    assert!(same.contains("not a claim of equivalence"));
+}
+
+#[test]
+fn incomparable_evidence_is_flagged_first_and_shows_no_differences() {
+    let left = identified_campaign();
+    let mut other = left.clone();
+    other["seed"] = 99.into();
+    let (_, screen) = comparison_screen(&left.to_string(), &other.to_string());
+    assert!(screen.contains("NOT COMPARABLE: incompatible"), "{screen}");
+    assert!(screen.contains("campaign_scope: incompatible"), "{screen}");
+    assert!(screen.contains("differences: not computed"), "{screen}");
+    assert!(screen.find("NOT COMPARABLE").unwrap() < screen.find("left source:").unwrap());
+
+    // Unrecorded identity is unavailable, never treated as matching.
+    let archived = saved_sample("legacy.json");
+    let (_, screen) = comparison_screen(&archived, &archived);
+    assert!(screen.contains("NOT COMPARABLE: unavailable"), "{screen}");
+    assert!(
+        screen.contains("verdicts unknown  required properties unknown"),
+        "{screen}"
+    );
+    assert!(screen.contains("provenance unknown"), "{screen}");
+
+    // Different artifact kinds are not comparable either.
+    let report = import_evidence(EvidenceKind::Report, &saved_sample("report-v1.json")).unwrap();
+    let app = App::from_comparison(imported(&archived), report).unwrap();
+    let screen = render_to_string(&app, 220, 200);
+    assert!(screen.contains("source_kind: incompatible"), "{screen}");
+}
+
+#[test]
+fn a_comparison_never_executes_or_writes() {
+    let dir = tempfile::tempdir().unwrap();
+    let json = saved_sample("campaign-v1.json");
+    std::fs::write(dir.path().join("campaign.json"), &json).unwrap();
+    let before = snapshot_tree(dir.path());
+    let mut app = App::from_comparison(imported(&json), imported(&json)).unwrap();
+    app.opts.out_dir = dir.path().to_path_buf();
+    assert!(app.is_read_only() && !app.running);
+    for code in "rtxepc123456789/?".chars().map(KeyCode::Char).chain([
+        KeyCode::Enter,
+        KeyCode::Tab,
+        KeyCode::Down,
+        KeyCode::PageDown,
+        KeyCode::Home,
+    ]) {
+        press(&mut app, code);
+        assert!(app.pending.is_none(), "{code:?}");
+        render_to_string(&app, 100, 30);
+    }
+    for cmd in [
+        Command::Rerun,
+        Command::Export,
+        Command::ReplayCase("x".into()),
+    ] {
+        assert!(execute(&mut app, cmd).is_none());
+    }
+    assert!(app.artifacts.is_none());
+    assert_eq!(snapshot_tree(dir.path()), before);
+    press(&mut app, KeyCode::Down);
+    assert_eq!(app.scroll, 1);
+    press(&mut app, KeyCode::Char('q'));
+    assert!(app.should_quit);
+}

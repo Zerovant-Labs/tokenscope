@@ -17,6 +17,7 @@ use tokenscope_model::{
     Campaign, CorpusCase, Expectation, Finding, ModelError, RunRecord,
     evidence_view::{
         Evidence, EvidenceKind, EvidenceView, ImportedEvidence, RequiredDefinitionView, RunView,
+        SavedComparison, compare_imported_evidence,
     },
 };
 use tokenscope_report::Artifacts;
@@ -150,6 +151,17 @@ pub struct CaseMetadata {
     pub spec_present: Option<bool>,
 }
 
+/// Two saved artifacts side by side, with the Framework's comparison of them.
+#[derive(Debug)]
+pub struct Comparison {
+    /// The first artifact, as imported.
+    pub left: ImportedEvidence,
+    /// The second artifact, as imported.
+    pub right: ImportedEvidence,
+    /// Eligibility, issues and differences under PROVENANCE-1.
+    pub result: SavedComparison,
+}
+
 /// Full UI state.
 #[derive(Debug)]
 pub struct App {
@@ -207,6 +219,8 @@ pub struct App {
     /// Saved evidence this app only displays. When set, no run, export or replay is ever
     /// requested, whatever key is pressed.
     pub saved: Option<ImportedEvidence>,
+    /// Set for a comparison of two saved artifacts. Like [`App::saved`] it is display only.
+    pub comparison: Option<Box<Comparison>>,
 }
 
 impl App {
@@ -240,6 +254,7 @@ impl App {
             cancel: Arc::default(),
             cancelled: false,
             saved: None,
+            comparison: None,
         }
     }
 
@@ -278,9 +293,37 @@ impl App {
         Ok(app)
     }
 
+    /// Display two saved artifacts and their comparison. The caller supplies evidence already
+    /// read and validated by a Framework importer. Comparing reads the saved bytes only: it
+    /// starts no run or replay and writes nothing.
+    pub fn from_comparison(
+        left: ImportedEvidence,
+        right: ImportedEvidence,
+    ) -> Result<Self, ModelError> {
+        let result = compare_imported_evidence(&left, &right)?;
+        let mut app = Self::new(Options {
+            target: "saved comparison".into(),
+            seed: 0,
+            count: 0,
+            suite: SuiteSelection::None,
+            extended: false,
+            out_dir: PathBuf::new(),
+            corpus_dir: PathBuf::new(),
+            program_dir: None,
+        });
+        app.running = false;
+        app.status = READ_ONLY.into();
+        app.comparison = Some(Box::new(Comparison {
+            left,
+            right,
+            result,
+        }));
+        Ok(app)
+    }
+
     /// Whether this app only displays saved evidence.
     pub fn is_read_only(&self) -> bool {
-        self.saved.is_some()
+        self.saved.is_some() || self.comparison.is_some()
     }
 
     /// The shared Framework projection of the saved evidence being displayed.
@@ -486,10 +529,27 @@ impl App {
         self.scroll = 0;
     }
 
+    /// A comparison is one scrolling page: only scrolling and quitting do anything.
+    fn handle_comparison_key(&mut self, code: KeyCode) {
+        match code {
+            KeyCode::Char('q') => self.should_quit = true,
+            KeyCode::Down | KeyCode::Char('j') => self.scroll = self.scroll.saturating_add(1),
+            KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
+            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(10),
+            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(10),
+            KeyCode::Home => self.scroll = 0,
+            _ => {}
+        }
+    }
+
     /// Handle one key press.
     pub fn handle_key(&mut self, key: KeyEvent) {
         if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
             self.should_quit = true;
+            return;
+        }
+        if self.comparison.is_some() {
+            self.handle_comparison_key(key.code);
             return;
         }
         if self.filtering {
