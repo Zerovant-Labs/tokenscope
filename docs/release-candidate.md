@@ -10,7 +10,7 @@ Status as of 2026-12-17, after nomination of the `0.2.0` candidate. Read each cl
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
 **No release candidate has been selected**, and none should be while the
-[open changes](#open-changes-before-a-candidate) remain.
+[open changes](#open-before-release) remain.
 
 ## Qualification candidate 0.2.0
 
@@ -225,7 +225,7 @@ This evidence does not show:
 
 ## Current hosted evidence and audit qualification
 
-> **Historical.** "Current" here meant `8d5dbb2`. See [latest product evidence](#latest-product-evidence).
+> **Historical.** "Current" here meant `8d5dbb2`. See [latest product evidence](#qualification-candidate-020).
 
 Job-level detail for the runs above, all at `8d5dbb2`. The facts come from
 GitHub's run metadata and logs on 2026-12-15.
