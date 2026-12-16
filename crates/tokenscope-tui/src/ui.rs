@@ -60,18 +60,64 @@ pub fn live_totals(runs: &[RunRecord]) -> Totals {
     t
 }
 
-/// Run counts by what each run establishes, using the shared Framework interpretation. Every
-/// run that happened falls in exactly one of the rows after `executed`, or in `setup_error`.
+/// Run counts by what each run establishes. A run that happened falls in exactly one row after
+/// `executed`, or in `setup_error`. Verdicts, completeness and satisfaction are the Framework's.
 #[derive(Default)]
 struct Breakdown {
     executed: usize,
     verified: usize,
-    untested: usize,
+    undeclared_held: usize,
+    violated: usize,
+    incomplete: usize,
     unavailable: usize,
+    untested: usize,
+    unknown: usize,
     unsupported: usize,
     failed: usize,
     rejected: usize,
     setup_error: usize,
+}
+
+/// What a run's required-property evidence establishes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Required {
+    /// No declaration was recorded.
+    Undeclared,
+    /// Every declared position is accounted for and the expectation held.
+    Verified,
+    /// A declared property was violated.
+    Violated,
+    /// A declared position is missing, unknown or excluded without permission.
+    Incomplete,
+    /// Complete, but no applicable check established it.
+    NotApplied,
+    /// The ledger cannot be read against this trace, for example a stale digest.
+    Unavailable,
+}
+
+fn required_evidence(app: &App, index: usize) -> Required {
+    // Projecting a live run costs a serialization, and this runs for every run on every frame.
+    // A run that records no ledger declares nothing, so only the others are projected.
+    let ledger = app.runs[index]
+        .trace
+        .as_ref()
+        .and_then(|trace| trace.required_property_evidence.as_ref());
+    if ledger.is_none() {
+        return Required::Undeclared;
+    }
+    let execution = execution_of(app, index);
+    match execution.as_ref().map(|e| &e.required_properties) {
+        Some(Evidence::Observed { value }) => match value.satisfied.value() {
+            Some(false) => Required::Violated,
+            _ if !value.complete => Required::Incomplete,
+            Some(true) => Required::Verified,
+            None => Required::NotApplied,
+        },
+        Some(Evidence::Unavailable | Evidence::Redacted | Evidence::Missing) => {
+            Required::Unavailable
+        }
+        Some(Evidence::Absent | Evidence::Unknown) | None => Required::Undeclared,
+    }
 }
 
 fn breakdown(app: &App) -> Breakdown {
@@ -88,14 +134,23 @@ fn breakdown(app: &App) -> Breakdown {
         } else {
             RunFacts::from_run(run).status()
         };
-        match status {
-            ViewStatus::Held | ViewStatus::Succeeded => b.verified += 1,
-            ViewStatus::Untested => b.untested += 1,
-            ViewStatus::Unavailable => b.unavailable += 1,
-            ViewStatus::Unsupported => b.unsupported += 1,
-            ViewStatus::Failed => b.failed += 1,
-            ViewStatus::Rejected => b.rejected += 1,
-        }
+        let required = required_evidence(app, index);
+        let row = match (required, status) {
+            (Required::Violated, _) => &mut b.violated,
+            (_, ViewStatus::Failed) => &mut b.failed,
+            (_, ViewStatus::Rejected) => &mut b.rejected,
+            (Required::Unavailable, _) => &mut b.unavailable,
+            (Required::Incomplete, _) => &mut b.incomplete,
+            (_, ViewStatus::Untested) => &mut b.untested,
+            (_, ViewStatus::Unsupported) => &mut b.unsupported,
+            (_, ViewStatus::Unavailable) => &mut b.unknown,
+            (Required::Verified, ViewStatus::Held | ViewStatus::Succeeded) => &mut b.verified,
+            (Required::NotApplied, _) => &mut b.untested,
+            (Required::Undeclared, ViewStatus::Held | ViewStatus::Succeeded) => {
+                &mut b.undeclared_held
+            }
+        };
+        *row += 1;
     }
     b
 }
@@ -117,15 +172,25 @@ fn status_lines(app: &App) -> Vec<Line<'static>> {
         plain("status (what each run establishes):"),
         plain(format!("  executed: {}", b.executed)),
         row(
-            format!("  property-verified (a check held): {}", b.verified),
+            format!(
+                "  property-verified (required evidence held): {}",
+                b.verified
+            ),
             Color::Green,
         ),
         row(
+            format!("  check held, nothing required: {}", b.undeclared_held),
+            Color::Gray,
+        ),
+        row(format!("  violated (required): {}", b.violated), Color::Red),
+        row(format!("  incomplete: {}", b.incomplete), Color::Yellow),
+        row(format!("  unavailable: {}", b.unavailable), Color::Yellow),
+        row(
             format!(
-                "  inconclusive: {} (untested {}, unavailable {}, unsupported {})",
-                b.untested + b.unavailable + b.unsupported,
+                "  inconclusive: {} (untested {}, unknown {}, unsupported {})",
+                b.untested + b.unknown + b.unsupported,
                 b.untested,
-                b.unavailable,
+                b.unknown,
                 b.unsupported
             ),
             Color::Gray,
@@ -1650,7 +1715,7 @@ mod saved {
         frame.render_widget(para(lines, "Campaign", app.scroll), left);
         let notes = [
             "Scope: what this file records, nothing more.",
-            "property-verified / held: an applicable check held.",
+            "held: an applicable check held. Not property verification.",
             "untested: the file records no applicable check.",
             "unavailable / unknown: the file does not establish it.",
             "missing: a record the file should hold is absent.",
