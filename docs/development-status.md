@@ -1069,6 +1069,313 @@ Final status: `VERIFIED`.
 - Added `docs/roadmap.md` and linked it from README. The original advanced items each have an evidence-based disposition. Levels 1 and 2 identify remaining release and non-escrow framework gates. Levels 3–5 are documentation only.
 - Verified the README roadmap link, all eight relative links in the roadmap, and the presence of all five level sections. `git diff --check` passed. T14 hosted and disclosure gates remain explicitly open.
 
+## V08 — Applicability and required-property parity
+
+Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a7626e449bd3fc60`,
+Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
+behavior was changed.
+
+**V08 is accepted** at `b037791` ([composed verification](#composed-verification)). The text
+below records the earlier state, when G1 and G3 were resolved and G2 partly.
+Full cross-interface parity and checked recording remain open.
+
+**M04-3 candidate update.** The standalone WEB21/V16 receipt supports the G4 and
+G5 assessments, adds standalone evidence for G6, and meets the Web prerequisite
+for V09. The pinned viewer can display Complete and Satisfied on a VIEW-1
+projection with a violated or missing required position. V08 and V09 remain open
+at the product level. The corrected revision and composed smoke test scope are
+recorded in the [adoption ledger](component-updates.md#web21-and-v16-receipt).
+The comparison below describes the earlier composition.
+
+### What was compared
+
+Nine synthetic artifacts from the reviewed Framework samples: `campaign-v1` with only its
+required-property ledger edited, plus `exact-amounts` (no applicable verdict) and `legacy`
+(applicability unrecorded). SHA-256 prefixes: held `ef4ed57281d4d24c`, violated-position
+`e4cc2f9fbe93ecba`, missing-position `d184eda427d8b54e`, unknown-position `d980b14b716c7889`,
+inapplicable-not-permitted `76e7009de37ec20d`, inapplicable-excluded `c2fc2ce6e4c82a67`,
+stale-digest `89f19dede8d40b29`, none-applicable `b2302e8d50ece0b4`, unrecorded
+`b69b2291ab1d8f5a`.
+
+- **CLI, TUI, JUnit:** tests named `v08_*` in `crates/tokenscope-cli/tests/cli.rs` and
+  `crates/tokenscope-tui/tests/tui.rs`.
+- **Standalone Web** at `443ffc6716eb379d6bdf85ac8f559a1e181a685a` (bundle SHA-256
+  `198d39156bb24226...`): built from a clean checkout and loaded in headless Chromium with the same
+  files. `TOKENSCOPE_V08_DUMP=<dir>` makes the CLI test write them. The loading script is not part
+  of this repository, and Web's own suite was not re-run.
+
+### Result after the corrective change
+
+The first pass, at `dcc1f5a`, found product JUnit passing eight of the nine variants and the
+dashboard counting six of them as `property-verified`. The table is the state after the
+correction. The policy is selected with `--junit-policy`, default `legacy`.
+
+| Variant | Recorded: complete / satisfied | `view`, TUI properties | JUnit `legacy` | JUnit `require-complete-evidence` | TUI dashboard row | Web |
+| --- | --- | --- | --- | --- | --- | --- |
+| held | yes / yes | agrees | passes | passes | property-verified | held 1 of 1 |
+| violated-position | yes / no | agrees | passes | fails | violated | violated 1 |
+| missing-position | no / unknown | agrees | passes | fails | incomplete | missing 1 |
+| unknown-position | no / unknown | agrees | passes | fails | incomplete | unknown 1 |
+| inapplicable-not-permitted | no / unknown | agrees | passes | fails | incomplete | inapplicable 1 |
+| inapplicable-excluded | yes / unknown | agrees | passes | fails | inconclusive | inapplicable 1 |
+| stale-digest | unavailable | agrees | passes | fails | unavailable | **held 1, no warning** |
+| none-applicable | no declaration | agrees | passes | fails | inconclusive | untested, completeness unknown |
+| unrecorded | no declaration | agrees | passes | fails | inconclusive | unavailable, completeness unknown |
+
+Applicability true, false and unrecorded read alike in `view`, the TUI, `report` JSON and Web.
+`legacy` keeps its historical result on purpose. The violated-position artifact keeps a passing
+run outcome, which a producer would not normally write. It shows that no consumer may rely on
+the outcome alone. The Web column is from the first pass and was not re-run.
+
+### Gaps at the earlier composition
+
+| # | Gap | State |
+| --- | --- | --- |
+| G1 | Product JUnit could not fail unestablished required evidence. | **Resolved:** opt-in `require-complete-evidence` policy. [Format](../FORMAT.md#junit-evidence-policy) |
+| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated, and saved evidence is checked for consistency with one. A declaration-specific strict result **cannot pass**: evidence is not bound to a declaration's digest. Product runs still record no ledger. Later [resolved](#checked-recording) |
+| G3 | The TUI dashboard counted a run as `property-verified` from the any-applicable-check flag. | **Resolved:** counted only for complete, satisfied, applicable, readable evidence. Run status still reads `held` for an applicable check, and the dashboard says that is not property verification. |
+| G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Open (Web) |
+| G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
+| G6 | The embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view, so composed-product parity cannot be checked. | Open (M04, not authorized) |
+
+The `v08_*` tests assert the behavior recorded for this comparison.
+
+### Declaration reporting before M04-3
+
+The first correction let `report --declaration` pass evidence that matched a supplied file, with
+the file's digest written only into the report. Evidence records a declaration's ID and version,
+not its digest, so that did not show which declaration governed the recording. It is corrected:
+
+- `tokenscope.declaration.binding` is `unavailable` and the gate fails, with exit `1`, or `3` on
+  a setup error. No campaign the product can read today exits `0` with `--declaration`.
+- `tokenscope.declaration.consistency` reports separately whether the evidence agrees with the
+  file.
+- Each run's recorded completeness and satisfaction are the same with or without the file.
+- `legacy` reporting and strict reporting without a declaration are unchanged, so the table above
+  still holds. [Format](../FORMAT.md#junit-evidence-policy)
+
+### Merged revisions
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| First V08 record | #47 | `d9b07b8` |
+| G1, G2 declarations, G3 | #49 | `5d3a50daf72861dc0b7825937ef88e14319d76eb` |
+| Unbound declarations cannot pass | #51 | `e23e36939278a274eac296463ec88e9b7c300bba` |
+| Read-only scenario inventory (`tokenscope scenarios`) | #52 | `7fc635ca792751f7b9f28d3754e4c5583e6987b6` |
+
+### Dispositions after M04-4
+
+M04-4 adopts Framework `719fa6d`, Scan `8729686` and Web `d406fa4`
+([ledger](component-updates.md#m04-4b)). Framework supplies declaration identity and checked
+campaign execution, and the corrected viewer resolves the VIEW-1 contradiction.
+
+M04-4B was accepted at product revision `498c4b26fad89f7c061cd6cb7bd96d7b563818f2`
+([#58](https://github.com/Zerovant-Labs/tokenscope/pull/58), with its approval
+[#59](https://github.com/Zerovant-Labs/tokenscope/pull/59)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572263),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572181),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572227) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572124).
+Archive SHA-256 `661c7018deff0579b0697270ac39efb28299ef31ec1b42e053cdcb5c4bab2e08`, provenance
+`4f328e627b6631e0b5af8d007574f6dbd5e6806db0149b6c40d3df6216c29e21`. Revert the #58 merge to
+restore Web `e2a97ec` and leave the M04-4A Rust composition.
+
+### Checked recording
+
+`run --declaration` records the Framework's ledgers through `Engine::run_campaign_checked`, and
+`report --declaration` reports declared scope and campaign disposition separately
+([format](../FORMAT.md#required-property-declarations), [design](decisions/required-property-evidence-integration.md)).
+This resolves G2 and the two blockers above. Three tests that expected `binding=unavailable` now
+expect the two results. Local verification: 161 workspace tests, both Clippy variants,
+formatting and 65 of 65 release checks. Without a declaration, 227 artifacts and reports from
+binaries built before and after the change are byte-identical.
+
+- Corrected core: a declared scenario that holds gives `satisfied` scope and `not_accepted`
+  disposition for `INV-ACCT-001`, because of unexpected rejections elsewhere. `INV-SOLV-001`,
+  alone or with `INV-CUST-001`, is not accepted either.
+- A campaign of generated scenarios without rejections, declared over those with an applicable
+  verdict, is `accepted`. This is an end-to-end control from `run`, with no new fixture.
+- The vulnerable escrow is not accepted, including when the violation is only in an undeclared
+  scenario. A missing scenario, another definition version or position, an edited declaration,
+  an unestablished identity and a historical ledger are not accepted.
+- Program, ELF and lock mismatches, other targets, `--spec` and batch scope exit `2`, unprepared
+  programs exit `3`, and none writes an artifact. A run cancelled before the checked call writes
+  nothing. Discarding partial results mid-campaign rests on Framework's verification.
+
+### Checked recording acceptance
+
+Accepted at product revision `b037791143a5430dda131561548bdcad336156b1`
+([#50](https://github.com/Zerovant-Labs/tokenscope/pull/50), tested head `b92f179b10d760a9d43e38db6fc468187c1fac57`,
+identical tree). Hosted main passed: [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244779),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244569),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244598) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244619).
+Evaluation archive SHA-256 `689e03bb62a00af13842ead43c148eb1001f8fc3a4a1b5f67f114d29d7b9ced1`.
+
+### Composed verification
+
+Tested product `b037791143a5430dda131561548bdcad336156b1` with Framework `719fa6d`, Scan `8729686` and
+Web `d406fa4` (served page SHA-256 `f85594ec2012784a…`). Eighteen artifacts were recorded or
+taken from reviewed samples and read by `view`, `report`, legacy and strict JUnit, the TUI
+snapshots and the viewer served by `tokenscope serve`. No surface changed a file, and the viewer
+made no request after load. The CLI, TUI and JUnit comparisons are committed as `v08_*` tests.
+The browser pass was a temporary Chromium harness outside this repository.
+
+| Artifact | SHA-256 prefix |
+| --- | --- |
+| Recorded: declared over holding scenarios (`rec-accepted`) | `339a69b7fd275893` |
+| Recorded: subset declared, rejections elsewhere (`rec-subset-rejection`) | `aeaa80226a961e64` |
+| Recorded: violation only in undeclared runs (`rec-undeclared-violation`) | `44633dad3a537597` |
+| Recorded: violating scenarios declared (`rec-declared-violation`) | `172c08dd11702fc6` |
+| Recorded without a declaration (`rec-undeclared-run`) | `2d576210409e2dfb` |
+| Derived from the first: stale observation digest (`rec-stale-digest`) | `d6d8ab83a0a38736` |
+| Reviewed: bound (`sample-campaign-bound-v1`) | `199d11601a64e781` |
+| Reviewed: unestablished (`sample-campaign-unbound-v1`) | `507faa980a470acb` |
+| Reviewed: mismatched (`sample-campaign-mismatched-v1`) | `101de1aa9bd3bb3c` |
+| Reviewed: historical, held (`sample-campaign-v1`) | `ef4ed57281d4d24c` |
+| Reviewed: applicability unrecorded (`sample-legacy`) | `b69b2291ab1d8f5a` |
+| Reviewed: applicability false (`sample-exact-amounts`) | `b2302e8d50ece0b4` |
+| Derived: violated (`var-violated`) | `247f2ddd671339d3` |
+| Derived: missing (`var-missing`) | `4a270124793054a5` |
+| Derived: unknown (`var-unknown`) | `ecbeb84cd8e44439` |
+| Derived: exclusion permitted (`var-inapplicable-permitted`) | `538f93badf8dd2cc` |
+| Derived: exclusion not permitted (`var-inapplicable-not-permitted`) | `15351a6df4a15e25` |
+| Derived: stale digest (`var-stale-digest`) | `a5b59251eb4cf01b` |
+
+| State | `view`, TUI | Strict JUnit | Embedded viewer | Declared result (JUnit) |
+| --- | --- | --- | --- | --- |
+| Held | complete, satisfied, verified | passes | Complete, Satisfied | bound: satisfied |
+| Violated | complete, not satisfied | fails | Complete, Violated | violated |
+| Missing, unknown, exclusion not permitted | incomplete | fails | Incomplete | not satisfied |
+| Exclusion permitted, none held | complete, not established | fails | Complete, unknown | not satisfied |
+| Applicability false or unrecorded | unknown | fails | untested or unavailable | none |
+| Stale digest | unavailable | fails | Unavailable, binding invalid | unavailable |
+| Unestablished or mismatched identity | incomplete | fails, `unavailable` | Incomplete | unavailable |
+| Historical ledger | complete, satisfied | passes | Complete, Satisfied, identity Historical | unavailable |
+| Edited declaration | unchanged | unchanged | unchanged | unavailable |
+
+Declared scope and campaign disposition appear only in the strict declaration report. A recorded
+subset with satisfied scope and failures elsewhere is `not_accepted`, and the other surfaces
+claim no disposition. The viewer states that it is unavailable. Contradictions built from the
+recorded VIEW-1 projection (violated, missing, unknown, unpermitted exclusion) are flagged, and
+only the affected run is withheld.
+
+| Gap | State |
+| --- | --- |
+| G1 strict JUnit for required evidence | Resolved, opt-in. |
+| G2 declaration and recording | Resolved by #49, #51 and #50. |
+| G3 dashboard over-counting | Resolved. The count equals complete and held runs on every artifact. |
+| G4 viewer ignores a stale digest | Resolved. The served viewer marks the binding invalid and withholds both summaries. |
+| G5 viewer shows no completeness or satisfaction | Resolved. |
+| G6 composed parity not checkable | Resolved by the comparison above. |
+
+**Disposition: V08 accepted** against its task card: true, false and missing applicability in
+CLI, TUI, Web and JUnit, required-property completeness, and no misleading verified result from
+strict or interactive surfaces.
+
+Limits that remain:
+
+- Legacy JUnit and the text report are not property gates. On the derived `violated` artifact,
+  whose run outcome still says pass, they report the run as held. A producer does not record that
+  combination: a real violation fails both.
+- Mismatched and unestablished ledgers read `unavailable` in strict JUnit and incomplete
+  elsewhere. Neither is positive.
+- The browser comparison covers Chromium only, has no manual screen-reader pass and does not run
+  in hosted CI.
+
+**V08 acceptance.** The owner accepted this receipt, with its limits, and
+[#60](https://github.com/Zerovant-Labs/tokenscope/pull/60) merged as
+`2c7207b0cc9da7ff2448b9d58a91d2e5ba653bde`, tree identical to the reviewed head.
+
+**D-V08-1, corrected (presentation).** The TUI and `view` text did not show declaration binding
+state or digest, so mismatched and unestablished ledgers, and a historical and a bound one,
+rendered alike. `view` text, the saved Properties screen and the saved scenario context now label
+the Framework's recorded `identity` and `declaration_sha256`: `bound` (marked as not an
+acceptance), `mismatched`, `unestablished`, historical with no digest recorded, or unavailable
+for a ledger that cannot be read. Evidence without a ledger renders as before. No verdict,
+completeness, satisfaction or artifact changes. Regressions use the reviewed declaration identity
+samples. A digest field that is not a SHA-256 is shown as `malformed`, never printed or called bound. 165 workspace tests, both Clippy variants and formatting passed locally.
+
+| ID | Disposition | What remains |
+| --- | --- | --- |
+| V08 | ACCEPTED | D-V08-1 is corrected. |
+| V09 | NOT ACCEPTED, eligible | Composed import and report accuracy: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. |
+| TUI12 | NOT STARTED | Unchanged. |
+| TUI15 | NOT STARTED | Unchanged. |
+
+**Next eligible assignment:** V09.
+
+## D-V09-1 — Safe text rendering (corrected across the composed product)
+
+Planning revision TS-R2-7CB93BB6-P01, base `fd978b001b76da257b8da06f81719fa2e106cdbe`. V09 verification
+found that some text outputs printed strings from untrusted files without escaping them. **V09 is
+not accepted.**
+
+**Corrected here (Master).** `view` text, `declaration`, `corpus list`, `sbf-run` text,
+`inspect --spec` target names and usage messages now show control and direction characters as
+visible escapes, so a value cannot drive the terminal or start a line of its own. Identifiers that
+share a line with stated values also have runs of spaces escaped. The renderer's own line breaks
+and layout, ordinary Unicode, JSON output, evidence bytes, verdicts, dispositions and exit codes
+are unchanged. 171 workspace tests, both Clippy variants, formatting and 65 of 65 release checks
+passed. Outputs for reviewed samples match the previous build; `sbf-run` account maps print in a
+varying order both before and after.
+
+**Framework, adopted in M04-5.** Framework `6dcf21d` escapes its text and Markdown reports
+([ledger](component-updates.md#m04-5)). The V09 hostile artifact was repeated on the composed
+product: no terminal control or direction character reaches any text output and no value starts a
+line. Markup stays inside code spans or is entity-escaped.
+
+**Rerun on M04-6** (Framework `50425c1`, Scan `258fa46`). The hostile artifact was repeated on
+`view`, `declaration`, `corpus list`, both TUI screens and every `report` format. `scan` text was
+run against a local mock RPC with a hostile server error and a hostile IDL. No text output
+carries a terminal control or direction character, and no value starts a line. Framework now also
+shows invisible characters and runs of spaces in its reports.
+
+**Remaining limits.** Scan leaves zero-width spaces and runs of spaces as they are. A very long
+value can still wrap in a narrow terminal.
+
+## V09 — UI import and report accuracy
+
+Comparison first taken at `fd978b001b76da257b8da06f81719fa2e106cdbe`. The rendering row is
+updated from the M04-6 rerun. The other rows rest on the committed tests, which pass at this
+composition (171), and on 56 selected tests of the pinned Web suite run against the served page,
+whose bytes are unchanged. The Web run was a temporary Chromium harness outside hosted CI.
+
+| Criterion | CLI | TUI | Embedded Web | Result |
+| --- | --- | --- | --- | --- |
+| Owned reviewed fixtures | yes | yes | yes | Met |
+| Schema validation | versions and kinds rejected | same | newer schema, wrong type and kind rejected | Met |
+| Read-only import, no execution | `view_*` tests | saved view and comparison never run or write | no request on import | Met |
+| Original evidence preserved | bytes unchanged | bytes unchanged | original downloads byte for byte | Met |
+| Exact large integers | past 2^53 and 2^127 | exact amounts | exact digits on screen and export | Met |
+| Missing and unavailable fields | stated | stated | stated | Met |
+| Malformed, unsupported, oversized | exit `2`, escaped message | rejected | rejected without page error | Met |
+| Historical and legacy artifacts | readable, not promoted | same | same | Met |
+| Safe rendering of untrusted text | escaped, including `scan` | sanitized | literal text | Met, with the limits above |
+| Integrity and comparison eligibility | source digest shown | ineligible comparisons show no differences | altered packages and incomparable sources refused | Met |
+| Declaration identity | binding and digest | binding and digest | binding and digest | Met |
+
+**Disposition: V09 ACCEPTED** by the owner against its original task card, with the limits
+recorded above. D-V09-1 is corrected across the composed product.
+
+### M04-6 acceptance
+
+Accepted at product revision `1663b75d56c9491c60a84a11f7824d14a4bba6f9`
+([#65](https://github.com/Zerovant-Labs/tokenscope/pull/65), with its approval
+[#66](https://github.com/Zerovant-Labs/tokenscope/pull/66)). Framework
+`50425c1d1cfd5f2bbed8545c1249974d32f16942`, Scan `258fa46487c68e9142856b6c29874eddecff7f1a`, Web
+`d406fa49f6fa814fb7a768fc2c453e1d15c042da`. All four hosted main workflows passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865194),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865319),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865232) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865138).
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `580bf4d6d021265eb3d61e25316226bce950ee92e7f2a5ba59d0437edcc8968b` |
+| Evaluation archive (20,182 content files, 516 packages) | `fe93d3e151da0bbd61ca87ba79aaed5d5eca4eea7c14c29b1889fdc83d964225` |
+| Archive provenance | `27b2e4c59280eb20804feb097e7df2dd6296525ce834af17b64f86c01dbc203f` |
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1091,3 +1398,5 @@ Final status: `VERIFIED`.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
+| V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |

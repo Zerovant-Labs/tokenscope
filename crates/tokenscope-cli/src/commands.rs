@@ -10,26 +10,30 @@ use std::{
     num::NonZeroUsize,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokenscope_adapter::{
     EscrowFlavor, GenericBatchSpec, GenericSbfAdapter, SbfRpcHandler, SbfRpcRequest,
     default_program_dir, findings_to_sarif,
 };
 use tokenscope_core::{
-    Engine, MAX_CAMPAIGN_JOBS, TARGETS,
+    CheckedCampaignError, Engine, MAX_CAMPAIGN_JOBS, TARGETS,
     corpus::{Corpus, CorpusError, replay_case},
 };
 use tokenscope_executor::{sha256_hex, token_2022_elf_sha256};
-use tokenscope_invariants::{catalog, extended_catalog};
+use tokenscope_invariants::{PropertyRequirements, catalog, extended_catalog};
 use tokenscope_model::{
     Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
+    compatibility_profile::{CompatibilityProfile, ObservedProfileContext, ProfileScope},
+    evidence_view::Evidence,
+    trace::evidence_sha256,
 };
 use tokenscope_report::{
-    render_json, render_junit, render_markdown, render_sarif, render_text, render_view_json,
-    write_artifacts,
+    JunitPolicy, render_json, render_junit, render_junit_with_policy, render_markdown,
+    render_sarif, render_text, render_view_json, write_artifacts,
 };
 use tokenscope_scenarios::{
     SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
@@ -37,9 +41,10 @@ use tokenscope_scenarios::{
 };
 use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
+use crate::evidence_view::{field, safe};
 use crate::{
     Command, CorpusCommand, EXIT_NOT_REPRODUCED, EXIT_OK, EXIT_SETUP, EXIT_USAGE, EXIT_VIOLATIONS,
-    Format, ViewFormat,
+    Format, JunitPolicyArg, ViewFormat,
 };
 
 const DEFAULT_CORPUS: &str = "fixtures/corpus";
@@ -76,17 +81,18 @@ impl CliError {
 
 type Result<T> = std::result::Result<T, CliError>;
 
+/// Usage messages quote file content, so they are made safe to print here.
 fn usage(e: impl ToString) -> CliError {
-    CliError::Usage(e.to_string())
+    CliError::Usage(safe(&e.to_string()))
 }
 
 fn read_file(path: &Path) -> Result<String> {
     tokenscope_core::read_document(path)
-        .map_err(|e| CliError::Usage(format!("cannot read {}: {e}", path.display())))
+        .map_err(|e| usage(format!("cannot read {}: {e}", path.display())))
 }
 
 fn model_err(path: &Path, e: ModelError) -> CliError {
-    CliError::Usage(format!("{}: {e}", path.display()))
+    usage(format!("{}: {e}", path.display()))
 }
 
 fn corpus_err(e: CorpusError) -> CliError {
@@ -214,6 +220,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             extended,
             specs,
             config,
+            declaration,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -267,6 +274,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 corpus: corpus_dir(corpus),
                 extended,
                 specs,
+                declaration: declaration.as_deref().map(read_declaration).transpose()?,
             };
             // Ctrl-C asks for cooperative cancellation: workers stop before their next
             // scenario, a running one finishes, and the stopped target writes no artifact.
@@ -290,7 +298,41 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             campaign_id,
             format,
             out: out_path,
-        } => report(&campaign_id, format, out_dir(out_path), out),
+            junit_policy,
+            declaration,
+            assessed_at,
+        } => {
+            let strict = junit_policy == JunitPolicyArg::RequireCompleteEvidence;
+            if strict && format != Format::Junit {
+                return Err(usage("--junit-policy applies to --format junit only"));
+            }
+            if declaration.is_some() && !strict {
+                return Err(usage(
+                    "--declaration needs --junit-policy require-complete-evidence",
+                ));
+            }
+            if !strict {
+                return report(&campaign_id, format, out_dir(out_path), out);
+            }
+            let campaign = stored_campaign(&campaign_id, &out_dir(out_path))?;
+            let declaration = declaration.as_deref().map(read_declaration).transpose()?;
+            let assessed_at = match assessed_at {
+                Some(seconds) => seconds,
+                None => now_seconds()?,
+            };
+            let (xml, code) = match &declaration {
+                Some(declaration) => declared_junit(&campaign, declaration, assessed_at),
+                None => strict_junit(&campaign),
+            };
+            write!(out, "{xml}")?;
+            Ok(code)
+        }
+        Command::Declaration { path } => show_declaration(&path, out),
+        Command::Scenarios {
+            target,
+            suite,
+            format,
+        } => list_scenarios(&target, suite.as_deref(), format, out),
         Command::View { path, kind, format } => {
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
@@ -481,10 +523,10 @@ fn inspect(
     };
     for t in &targets {
         let Some(flavor) = EscrowFlavor::from_target_id(t) else {
-            writeln!(out, "target: {t} (registered generic SBF target)")?;
+            writeln!(out, "target: {} (registered generic SBF target)", field(t))?;
             continue;
         };
-        writeln!(out, "target: {t}")?;
+        writeln!(out, "target: {}", field(t))?;
         writeln!(
             out,
             "  behavior: {}",
@@ -595,7 +637,7 @@ fn cancelled_run(targets: &[String], stopped: usize, completed: &[PathBuf]) -> C
     let total = targets.len();
     let mut message = String::from("campaign cancelled: results are incomplete");
     for (index, target) in targets.iter().enumerate() {
-        let job = format!("\n  job {}/{total} {target}: ", index + 1);
+        let job = format!("\n  job {}/{total} {}: ", index + 1, field(target));
         message.push_str(&job);
         match completed.get(index) {
             Some(dir) => message.push_str(&format!("completed, artifacts {}", dir.display())),
@@ -619,6 +661,35 @@ struct RunSpec {
     corpus: PathBuf,
     extended: bool,
     specs: Vec<PathBuf>,
+    declaration: Option<Declaration>,
+}
+
+/// Refuse a declared run for anything but the one built-in escrow the declaration names.
+fn check_declared_target(target: &str, declaration: &Declaration) -> Result<()> {
+    if EscrowFlavor::from_target_id(target).is_none() {
+        return Err(usage(format!(
+            "--declaration supports one built-in escrow target ({}), not `{}`",
+            TARGETS.join(" or "),
+            target
+        )));
+    }
+    let declared = &declaration.profile.target.target_id;
+    if declared != target {
+        return Err(usage(format!(
+            "declaration target_id is `{declared}`, but --target is `{target}`"
+        )));
+    }
+    Ok(())
+}
+
+/// A refused checked campaign. Nothing ran and no artifact is written.
+fn checked_err(error: CheckedCampaignError) -> CliError {
+    match error {
+        CheckedCampaignError::Preparation(_) => CliError::Setup(error.to_string()),
+        CheckedCampaignError::UnsupportedTarget(_)
+        // The mismatch quotes the declaration's own strings.
+        | CheckedCampaignError::IdentityMismatch { .. } => usage(safe(&error.to_string())),
+    }
 }
 
 fn generic_guided_scenarios(
@@ -684,7 +755,13 @@ fn run_campaigns(
         .ok_or_else(|| usage(format!("jobs must be between 1 and {MAX_CAMPAIGN_JOBS}")))?;
 
     let specs = read_specs(&spec.specs)?;
-    let engine = engine_with_specs(&specs, spec.extended);
+    let mut engine = engine_with_specs(&specs, spec.extended);
+    if let Some(declaration) = &spec.declaration {
+        check_declared_target(&spec.target, declaration)?;
+        let requirements = PropertyRequirements::from_profile(&declaration.profile)
+            .map_err(|e| usage(e.to_string()))?;
+        engine = engine.with_property_requirements(requirements);
+    }
     let targets = resolve_targets(&spec.target, &engine)?;
     let generic = specs
         .iter()
@@ -776,9 +853,14 @@ fn run_campaigns(
             }
             scenarios
         };
-        let Some(campaign) =
+        let campaign = if spec.declaration.is_some() {
+            engine
+                .run_campaign_checked(&t, spec.seed, &scenarios, jobs, cancelled)
+                .map_err(checked_err)?
+        } else {
             engine.run_campaign_parallel(&t, spec.seed, &scenarios, jobs, cancelled)
-        else {
+        };
+        let Some(campaign) = campaign else {
             return Err(cancelled_run(&targets, index, &completed));
         };
         let artifacts =
@@ -923,7 +1005,7 @@ fn valid_campaign_id(id: &str) -> bool {
         .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+fn stored_campaign(id: &str, dir: &Path) -> Result<Campaign> {
     if !valid_campaign_id(id) {
         return Err(usage(format!(
             "`{id}` is not a campaign id (expected cp_ followed by 16 hex digits)"
@@ -936,7 +1018,11 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
             path.display()
         ))
     })?;
-    let campaign = Campaign::from_json(&text).map_err(|e| model_err(&path, e))?;
+    Campaign::from_json(&text).map_err(|e| model_err(&path, e))
+}
+
+fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+    let campaign = stored_campaign(id, &dir)?;
     match format {
         Format::Json => write!(out, "{}", render_json(&campaign))?,
         Format::Text => write!(out, "{}", render_text(&campaign))?,
@@ -945,6 +1031,591 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
     }
     Ok(EXIT_OK)
+}
+
+/// The corpus cases checked in with the product. Only these are read, so a case someone added
+/// to the directory is not listed as a predefined control.
+const PREDEFINED_CASES: [&str; 2] = ["rc_57eb493188fffb5c", "rc_887f80cfe420065b"];
+
+/// A base suite: whether it is wanted, how it is built and every suite that includes it.
+type BaseSuite = (bool, fn(&str) -> Vec<Scenario>, &'static [&'static str]);
+
+/// One predefined scenario. Its identity is the content hash the engine records.
+#[derive(Serialize)]
+struct InventoryEntry {
+    scenario_id: String,
+    name: String,
+    target: String,
+    suites: Vec<&'static str>,
+    actions: Vec<InventoryAction>,
+    corpus_case: Option<InventoryCase>,
+}
+
+#[derive(Serialize)]
+struct InventoryAction {
+    action: Action,
+    expects_rejection: bool,
+}
+
+/// The expectation a checked-in corpus case records for its scenario.
+#[derive(Serialize)]
+struct InventoryCase {
+    case_id: String,
+    expected_outcome: OutcomeClass,
+    expected_violations: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct Inventory {
+    schema_version: u32,
+    kind: &'static str,
+    scenarios: Vec<InventoryEntry>,
+    corpus_cases_not_installed: Vec<&'static str>,
+}
+
+fn inventory_entry(scenario: &Scenario) -> InventoryEntry {
+    InventoryEntry {
+        scenario_id: scenario.id(),
+        name: scenario.name.clone(),
+        target: scenario.target.clone(),
+        suites: Vec::new(),
+        actions: scenario
+            .actions
+            .iter()
+            .map(|&action| InventoryAction {
+                action,
+                expects_rejection: action.expects_rejection(),
+            })
+            .collect(),
+        corpus_case: None,
+    }
+}
+
+/// The entry for a scenario, added in first-seen order.
+fn entry_for<'a>(
+    entries: &'a mut Vec<InventoryEntry>,
+    scenario: &Scenario,
+) -> &'a mut InventoryEntry {
+    let id = scenario.id();
+    let index = entries
+        .iter()
+        .position(|entry| entry.scenario_id == id && entry.target == scenario.target)
+        .unwrap_or_else(|| {
+            entries.push(inventory_entry(scenario));
+            entries.len() - 1
+        });
+    &mut entries[index]
+}
+
+/// Build the inventory from the fixed suites and the checked-in cases. It constructs no engine,
+/// loads no program, generates nothing and writes nothing.
+fn inventory(target: &str, suite: Option<&str>, corpus: &Path) -> Result<Inventory> {
+    let targets: Vec<&str> = if target == "demo-escrow" {
+        TARGETS.to_vec()
+    } else {
+        TARGETS
+            .iter()
+            .copied()
+            .filter(|known| *known == target)
+            .collect()
+    };
+    if targets.is_empty() {
+        return Err(usage(format!(
+            "the inventory covers the built-in controls only: demo-escrow, {}",
+            TARGETS.join(", ")
+        )));
+    }
+    // Which base suites to list, and whether to add the corpus cases.
+    let (core, extensions, profiles, cases) = match suite {
+        None => (true, true, true, true),
+        Some("core") => (true, false, false, false),
+        Some("extensions") => (false, true, false, false),
+        Some("profiles") => (false, false, true, false),
+        Some("all") => (true, true, false, false),
+        Some("full") => (true, true, true, false),
+        Some("corpus") => (false, false, false, true),
+        Some(other) => {
+            return Err(usage(format!(
+                "unknown suite `{other}`; expected core, extensions, profiles, all, full or corpus"
+            )));
+        }
+    };
+    let mut entries = Vec::new();
+    for &target in &targets {
+        let base: [BaseSuite; 3] = [
+            (core, builtin_suite, &["core", "all", "full"]),
+            (extensions, extension_suite, &["extensions", "all", "full"]),
+            (profiles, mint_profile_suite, &["profiles", "full"]),
+        ];
+        for (_, build, membership) in base.into_iter().filter(|(wanted, ..)| *wanted) {
+            for scenario in build(target) {
+                let entry = entry_for(&mut entries, &scenario);
+                for name in membership {
+                    if !entry.suites.contains(name) {
+                        entry.suites.push(name);
+                    }
+                }
+            }
+        }
+    }
+    let mut not_installed = Vec::new();
+    if cases {
+        let corpus = Corpus::open(corpus.to_path_buf());
+        for id in PREDEFINED_CASES {
+            match corpus.get(id) {
+                Ok(case) if targets.contains(&case.scenario.target.as_str()) => {
+                    let entry = entry_for(&mut entries, &case.scenario);
+                    entry.suites.push("corpus");
+                    entry.corpus_case = Some(InventoryCase {
+                        case_id: case.id,
+                        expected_outcome: case.expect.outcome,
+                        expected_violations: case.expect.violated,
+                    });
+                }
+                Ok(_) => {}
+                Err(CorpusError::NotFound(_)) => not_installed.push(id),
+                Err(error) => return Err(corpus_err(error)),
+            }
+        }
+    }
+    Ok(Inventory {
+        schema_version: 1,
+        kind: "scenario_inventory",
+        scenarios: entries,
+        corpus_cases_not_installed: not_installed,
+    })
+}
+
+fn list_scenarios(
+    target: &str,
+    suite: Option<&str>,
+    format: ViewFormat,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    let inventory = inventory(target, suite, Path::new(DEFAULT_CORPUS))?;
+    if format == ViewFormat::Json {
+        let json =
+            serde_json::to_string_pretty(&inventory).map_err(|e| CliError::Setup(e.to_string()))?;
+        writeln!(out, "{json}")?;
+        return Ok(EXIT_OK);
+    }
+    for entry in &inventory.scenarios {
+        writeln!(
+            out,
+            "{}  {}  {}  [{}]",
+            entry.scenario_id,
+            entry.target,
+            entry.name,
+            entry.suites.join(",")
+        )?;
+        let actions: Vec<String> = entry
+            .actions
+            .iter()
+            .map(|step| {
+                let marker = if step.expects_rejection {
+                    " (rejection expected)"
+                } else {
+                    ""
+                };
+                format!("{:?}{marker}", step.action)
+            })
+            .collect();
+        writeln!(out, "  actions: {}", actions.join("; "))?;
+        match &entry.corpus_case {
+            Some(case) => writeln!(
+                out,
+                "  expectation: {:?}, violated {:?} (case {})",
+                case.expected_outcome, case.expected_violations, case.case_id
+            )?,
+            None => writeln!(out, "  expectation: no outcome recorded")?,
+        }
+    }
+    writeln!(
+        out,
+        "{} scenario(s); nothing was run",
+        inventory.scenarios.len()
+    )?;
+    for id in &inventory.corpus_cases_not_installed {
+        writeln!(out, "not installed: {id} (under {DEFAULT_CORPUS})")?;
+    }
+    Ok(EXIT_OK)
+}
+
+/// A validated PROFILE-1 declaration and the digest of the bytes it was read from.
+struct Declaration {
+    profile: CompatibilityProfile,
+    sha256: String,
+}
+
+/// Read and validate a declaration. The Framework owns the rules. Only campaign scope has an
+/// evaluator, so a batch declaration is refused here and not silently ignored.
+fn read_declaration(path: &Path) -> Result<Declaration> {
+    let text = read_file(path)?;
+    let profile = CompatibilityProfile::from_json(&text).map_err(|e| model_err(path, e))?;
+    PropertyRequirements::from_profile(&profile).map_err(|e| model_err(path, e))?;
+    Ok(Declaration {
+        profile,
+        sha256: evidence_sha256(text.as_bytes()),
+    })
+}
+
+fn now_seconds() -> Result<u64> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .map_err(|e| CliError::Setup(format!("system clock is before 1970: {e}")))
+}
+
+fn show_declaration(path: &Path, out: &mut dyn Write) -> Result<i32> {
+    let Declaration { profile, sha256 } = read_declaration(path)?;
+    writeln!(out, "valid PROFILE-1 declaration")?;
+    writeln!(
+        out,
+        "{}",
+        safe(&format!(
+            "declaration  {} {}",
+            field(&profile.profile.id),
+            field(&profile.profile.version)
+        ))
+    )?;
+    writeln!(out, "{}", safe(&format!("sha256       {sha256}")))?;
+    writeln!(
+        out,
+        "{}",
+        safe(&format!(
+            "target       {} program {} elf {}",
+            field(&profile.target.target_id),
+            field(&profile.target.program_id),
+            field(&profile.target.elf_sha256)
+        ))
+    )?;
+    writeln!(
+        out,
+        "{}",
+        safe(&format!(
+            "runtime      {} {} lock {}",
+            field(&profile.runtime.name),
+            field(&profile.runtime.version),
+            field(&profile.runtime.dependency_lock_sha256)
+        ))
+    )?;
+    if let ProfileScope::Campaign { scenario_ids, .. } = &profile.scope {
+        writeln!(
+            out,
+            "{}",
+            safe(&format!("scenarios    {}", scenario_ids.join(" ")))
+        )?;
+    }
+    for required in &profile.required_properties {
+        let positions: Vec<String> = required.positions.iter().map(u32::to_string).collect();
+        writeln!(
+            out,
+            "{}",
+            safe(&format!(
+                "requires     {} {} at step(s) {}{}",
+                field(&required.property.property_id),
+                field(&required.property.definition_version),
+                positions.join(", "),
+                if required.allow_inapplicable {
+                    " (evidenced exclusion allowed)"
+                } else {
+                    ""
+                }
+            ))
+        )?;
+    }
+    for exclusion in &profile.exclusions {
+        writeln!(
+            out,
+            "{}",
+            safe(&format!(
+                "excludes     {}: {}",
+                exclusion.subject, exclusion.reason
+            ))
+        )?;
+    }
+    writeln!(
+        out,
+        "{}",
+        safe(&format!(
+            "valid        from {} until {} (unix seconds, end exclusive)",
+            profile.validity.not_before, profile.validity.expires_at
+        ))
+    )?;
+    writeln!(
+        out,
+        "A declaration states requirements. It is not evidence and verifies nothing."
+    )?;
+    Ok(EXIT_OK)
+}
+
+/// Text for an XML attribute or element.
+fn xml_escape(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| match c {
+            '&' => "&amp;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&apos;".to_string(),
+            c if c.is_control() => " ".to_string(),
+            c => c.to_string(),
+        })
+        .collect()
+}
+
+/// Whether each run's recorded evidence is complete, and separately whether it was satisfied,
+/// as the Framework's property catalog counts them.
+fn run_evidence_states(campaign: &Campaign) -> Vec<(&'static str, &'static str)> {
+    let catalog = campaign.property_evidence_catalog().ok();
+    campaign
+        .runs
+        .iter()
+        .enumerate()
+        .map(|(index, run)| {
+            let declared = run
+                .trace
+                .as_ref()
+                .is_some_and(|trace| trace.required_property_evidence.is_some());
+            let entries = catalog
+                .as_ref()
+                .and_then(|catalog| catalog.runs.get(index))
+                .and_then(|run| run.properties.value())
+                .filter(|entries| !entries.is_empty());
+            let Some(entries) = entries else {
+                let completeness = if declared {
+                    "unavailable"
+                } else {
+                    "undeclared"
+                };
+                return (completeness, "not established");
+            };
+            let complete = entries.iter().all(|entry| entry.counts.is_complete());
+            let satisfaction = if entries.iter().any(|entry| entry.counts.violated != 0) {
+                "violated"
+            } else if complete && entries.iter().any(|entry| entry.counts.held != 0) {
+                "held"
+            } else {
+                "not established"
+            };
+            (
+                if complete { "complete" } else { "incomplete" },
+                satisfaction,
+            )
+        })
+        .collect()
+}
+
+/// The Framework's evidence result for one declaration. Runtime, issuer policy and target are
+/// not observed here, so only the evidence result is used and no compatibility disposition is
+/// claimed. The validity window is judged at `assessed_at`.
+fn declared_scope(campaign: &Campaign, profile: &CompatibilityProfile, assessed_at: u64) -> String {
+    if assessed_at < profile.validity.not_before || assessed_at >= profile.validity.expires_at {
+        return "outside_validity_window".into();
+    }
+    let unobserved = ObservedProfileContext {
+        target: Evidence::Unavailable,
+        runtime: Evidence::Unavailable,
+        issuer_policy: Evidence::Unavailable,
+        scope: Evidence::Unavailable,
+    };
+    let evidence = campaign
+        .assess_compatibility_profile(profile, &unobserved, assessed_at)
+        .ok()
+        .map(|scoped| scoped.assessment.evidence);
+    match evidence {
+        Some(Evidence::Observed { value }) => serde_json::to_value(value)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string))
+            .unwrap_or_else(|| "unavailable".into()),
+        Some(Evidence::Missing) => "missing".into(),
+        _ => "unavailable".into(),
+    }
+}
+
+/// The gate over every run, declared or not. A passing declared subset hides nothing.
+fn disposition_reasons(campaign: &Campaign, scope: &str) -> Vec<String> {
+    let mut reasons = Vec::new();
+    if scope != "satisfied" {
+        reasons.push(format!("declared scope is not satisfied: {scope}"));
+    }
+    if campaign.runs.is_empty() {
+        reasons.push("the campaign has no runs".to_string());
+    }
+    let has = |class: OutcomeClass| campaign.runs.iter().any(|run| run.outcome == class);
+    if has(OutcomeClass::SetupError) {
+        reasons.push("a run had a setup error".into());
+    }
+    if has(OutcomeClass::ExecutionFailure) {
+        reasons.push("a run was rejected unexpectedly".into());
+    }
+    if has(OutcomeClass::InvariantViolation)
+        || campaign.runs.iter().any(|run| !run.findings.is_empty())
+        || run_evidence_states(campaign)
+            .iter()
+            .any(|(_, satisfaction)| *satisfaction == "violated")
+    {
+        reasons.push("a run recorded a violation".into());
+    }
+    reasons
+}
+
+/// One gate suite appended to a JUnit report: its properties and one test case per gate.
+fn gate_suite(
+    xml: &mut String,
+    properties: &[(String, String)],
+    gates: &[(&str, &str, &[String])],
+) {
+    let failures = gates
+        .iter()
+        .filter(|(.., reasons)| !reasons.is_empty())
+        .count();
+    let mut suite = format!(
+        "  <testsuite name=\"tokenscope.required-evidence\" tests=\"{}\" failures=\"{failures}\" errors=\"0\" skipped=\"0\">\n    <properties>\n",
+        gates.len()
+    );
+    for (name, value) in properties {
+        suite.push_str(&format!(
+            "      <property name=\"{}\" value=\"{}\"/>\n",
+            xml_escape(name),
+            xml_escape(value)
+        ));
+    }
+    suite.push_str("    </properties>\n");
+    for (name, kind, reasons) in gates {
+        suite.push_str(&format!(
+            "    <testcase classname=\"tokenscope\" name=\"{name}\">\n"
+        ));
+        if !reasons.is_empty() {
+            suite.push_str(&format!(
+                "      <failure type=\"{kind}\">{}</failure>\n",
+                xml_escape(&reasons.join("; "))
+            ));
+        }
+        suite.push_str("    </testcase>\n");
+    }
+    suite.push_str("  </testsuite>\n");
+    let end = xml.rfind("</testsuites>").unwrap_or(xml.len());
+    xml.insert_str(end, &suite);
+}
+
+fn run_state_properties(campaign: &Campaign) -> Vec<(String, String)> {
+    let mut properties = vec![(
+        "tokenscope.junit_policy".to_string(),
+        "require-complete-evidence".to_string(),
+    )];
+    for (index, (completeness, satisfaction)) in
+        run_evidence_states(campaign).into_iter().enumerate()
+    {
+        properties.push((
+            format!("tokenscope.run.{index}.completeness"),
+            completeness.into(),
+        ));
+        properties.push((
+            format!("tokenscope.run.{index}.satisfaction"),
+            satisfaction.into(),
+        ));
+    }
+    properties
+}
+
+/// Strict JUnit against a declaration: the historical test cases, then declared-scope
+/// satisfaction and campaign disposition as two separate results. Returns the report and the
+/// exit code.
+fn declared_junit(
+    campaign: &Campaign,
+    declaration: &Declaration,
+    assessed_at: u64,
+) -> (String, i32) {
+    let Declaration { profile, sha256 } = declaration;
+    let mut xml = render_junit(campaign);
+    let scope = declared_scope(campaign, profile, assessed_at);
+    let scope_reasons: Vec<String> = (scope != "satisfied")
+        .then(|| format!("declared scope is not satisfied: {scope}"))
+        .into_iter()
+        .collect();
+    let reasons = disposition_reasons(campaign, &scope);
+    let disposition = if reasons.is_empty() {
+        "accepted"
+    } else {
+        "not_accepted"
+    };
+    let mut properties = run_state_properties(campaign);
+    properties.extend(
+        [
+            (
+                "tokenscope.declaration",
+                format!("{} {}", profile.profile.id, profile.profile.version),
+            ),
+            ("tokenscope.declaration.sha256", sha256.clone()),
+            (
+                "tokenscope.declaration.assessed_at",
+                assessed_at.to_string(),
+            ),
+            (
+                "tokenscope.declaration.not_verified",
+                "runtime name and version, issuer policy, exclusions".into(),
+            ),
+            ("tokenscope.declared_scope", scope),
+            ("tokenscope.campaign_disposition", disposition.into()),
+        ]
+        .map(|(name, value)| (name.to_string(), value)),
+    );
+    gate_suite(
+        &mut xml,
+        &properties,
+        &[
+            ("declared scope", "declared-scope", &scope_reasons),
+            ("campaign disposition", "campaign-disposition", &reasons),
+        ],
+    );
+    let code = if campaign.totals().setup_errors > 0 {
+        EXIT_SETUP
+    } else if reasons.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_VIOLATIONS
+    };
+    (xml, code)
+}
+
+/// The Framework's strict JUnit report, followed by one suite that records the selected policy
+/// and gates the campaign as a whole. Returns the report and the exit code.
+fn strict_junit(campaign: &Campaign) -> (String, i32) {
+    let mut xml = render_junit_with_policy(campaign, JunitPolicy::RequireCompleteEvidence);
+    let setup_error = xml.contains("<error ");
+    let mut reasons = Vec::new();
+    if campaign.runs.is_empty() {
+        reasons.push("the campaign has no runs".to_string());
+    }
+    if setup_error {
+        reasons.push("a run had a setup error".into());
+    }
+    if xml.contains("<failure ") {
+        reasons.push("a run failed or did not establish its required evidence".into());
+    }
+    if xml.contains("<skipped ") {
+        reasons.push("a run was rejected, so its evidence is not established".into());
+    }
+    let mut properties = run_state_properties(campaign);
+    properties.push((
+        "tokenscope.declaration".into(),
+        "none: only the campaign's own recorded requirements were applied".into(),
+    ));
+    gate_suite(
+        &mut xml,
+        &properties,
+        &[("required evidence gate", "required-evidence", &reasons)],
+    );
+    let code = if setup_error {
+        EXIT_SETUP
+    } else if reasons.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_VIOLATIONS
+    };
+    (xml, code)
 }
 
 fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
@@ -960,7 +1631,11 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
                 writeln!(
                     out,
                     "{}  {}  {:?}  violated={:?}  {}",
-                    c.id, c.scenario.target, c.expect.outcome, c.expect.violated, c.description
+                    field(&c.id),
+                    field(&c.scenario.target),
+                    c.expect.outcome,
+                    c.expect.violated,
+                    safe(&c.description)
                 )?;
             }
             Ok(EXIT_OK)
@@ -1040,7 +1715,7 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             if run.outcome == OutcomeClass::SetupError {
                 return Err(CliError::Setup(format!(
                     "refusing to save a case whose setup failed: {}",
-                    run.setup_error.unwrap_or_default()
+                    safe(&run.setup_error.unwrap_or_default())
                 )));
             }
             let mut case = CorpusCase::new(description, scenario, Expectation::from_run(&run))
@@ -1211,11 +1886,11 @@ fn sbf_run(
     }
 
     if format == "text" {
-        writeln!(out, "target {}", output.target_id)?;
+        writeln!(out, "target {}", field(&output.target_id))?;
         for (i, (call, step)) in calls.iter().zip(&output.steps).enumerate() {
             let name = call.fn_name.as_deref().unwrap_or("call");
-            writeln!(
-                out,
+            let name = field(name);
+            let line = format!(
                 "step {i} {name}: {} ({} CU){}",
                 step.status,
                 step.compute_units,
@@ -1224,12 +1899,18 @@ fn sbf_run(
                 } else {
                     format!(" {}", step.revert_reason)
                 }
-            )?;
+            );
+            writeln!(out, "{}", safe(&line))?;
             for f in step.value_flows.iter().filter(|f| f.delta != 0) {
                 writeln!(
                     out,
                     "  {:<24} {:<9} {:<7} {} -> {} ({:+})",
-                    f.account, f.kind, f.asset, f.before, f.after, f.delta
+                    field(&f.account),
+                    field(&f.kind),
+                    field(&f.asset),
+                    f.before,
+                    f.after,
+                    f.delta
                 )?;
             }
         }
@@ -1245,10 +1926,11 @@ fn sbf_run(
             )?;
         }
         for f in &output.findings {
-            writeln!(out, "{} [{}] {}", f.rule_id, f.severity, f.title)?;
-            writeln!(out, "  {}", f.message)?;
+            let title = format!("{} [{}] {}", f.rule_id, f.severity, f.title);
+            writeln!(out, "{}", safe(&title))?;
+            writeln!(out, "  {}", safe(&f.message))?;
             if let Some(loc) = &f.location {
-                writeln!(out, "  at {}:{}", loc.uri, loc.line)?;
+                writeln!(out, "  at {}:{}", safe(&loc.uri), loc.line)?;
             }
         }
     } else {
@@ -1379,6 +2061,7 @@ mod cancellation_tests {
             corpus: PathBuf::from(DEFAULT_CORPUS),
             extended: false,
             specs: Vec::new(),
+            declaration: None,
         }
     }
 
@@ -1402,6 +2085,90 @@ mod cancellation_tests {
             "{message}"
         );
         assert!(out.is_empty(), "no result may look complete");
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
+    #[test]
+    fn a_cancelled_declared_run_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let declaration = dir.path().join("declaration.json");
+        fs::write(
+            &declaration,
+            r#"{"kind":"compatibility_profile","schema_version":1,
+            "profile":{"id":"cancel","version":"1"},
+            "target":{"target_id":"demo-escrow-corrected","program_id":"11111111111111111111111111111111",
+            "elf_sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "runtime":{"name":"local","version":"1",
+            "dependency_lock_sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "issuer_policy":{"declaration":{"id":"synthetic","version":"1"},
+            "sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "scope":{"kind":"campaign","observation_model":"escrow","scenario_ids":["sc_0123456789abcdef"]},
+            "exclusions":[],"validity":{"not_before":1,"expires_at":2},
+            "required_properties":[{"property":{"producer_namespace":"campaign_registry",
+            "property_id":"INV-ACCT-001","definition_version":"tokenscope-framework/escrow/v1"},
+            "positions":[0],"allow_inapplicable":false}]}"#,
+        )
+        .unwrap();
+        let mut declared = spec("demo-escrow-corrected");
+        declared.declaration = Some(read_declaration(&declaration).unwrap());
+        let mut out = Vec::new();
+        let flag = AtomicBool::new(true);
+        let error = run_campaigns(&declared, out_dir.clone(), &mut out, &flag)
+            .expect_err("a cancelled run is not a success");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        assert!(error.to_string().contains("results are incomplete"));
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
+    /// Sets the flag when the run first writes, which guided generation does after the
+    /// command's own cancellation check and before the checked engine call.
+    struct CancelOnWrite<'a>(&'a AtomicBool);
+
+    impl Write for CancelOnWrite<'_> {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0.store(true, Ordering::Relaxed);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_declared_run_cancelled_inside_the_checked_call_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let sample =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/components/framework");
+        let components = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integration/components.toml"),
+        )
+        .unwrap();
+        let revision = components
+            .split("[framework]")
+            .nth(1)
+            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("rev = \"")))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap();
+        let mut declared = spec("demo-escrow-corrected");
+        declared.strategy = Strategy::Guided;
+        declared.count = 1;
+        declared.declaration = Some(
+            read_declaration(
+                &sample
+                    .join(revision)
+                    .join("fixtures/declaration-identity/declaration-v1.json"),
+            )
+            .unwrap(),
+        );
+        let flag = AtomicBool::new(false);
+        let error = run_campaigns(&declared, out_dir.clone(), &mut CancelOnWrite(&flag), &flag)
+            .expect_err("a cancelled run is not a success");
+        assert!(flag.load(Ordering::Relaxed), "the run wrote nothing");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        assert!(error.to_string().contains("results are incomplete"));
         assert!(!out_dir.exists(), "no artifact may be written");
     }
 

@@ -9,8 +9,8 @@ use ratatui::{
 };
 use tokenscope_invariants::{Verdict, extended_catalog};
 use tokenscope_model::{
-    Action, Campaign, CorpusCase, MintExtension, ObservationModel, OutcomeClass, RunRecord,
-    SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
+    Action, Campaign, CorpusCase, IdentityBinding, MintExtension, ObservationModel, OutcomeClass,
+    RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
         DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
         Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
@@ -60,18 +60,64 @@ pub fn live_totals(runs: &[RunRecord]) -> Totals {
     t
 }
 
-/// Run counts by what each run establishes, using the shared Framework interpretation. Every
-/// run that happened falls in exactly one of the rows after `executed`, or in `setup_error`.
+/// Run counts by what each run establishes. A run that happened falls in exactly one row after
+/// `executed`, or in `setup_error`. Verdicts, completeness and satisfaction are the Framework's.
 #[derive(Default)]
 struct Breakdown {
     executed: usize,
     verified: usize,
-    untested: usize,
+    undeclared_held: usize,
+    violated: usize,
+    incomplete: usize,
     unavailable: usize,
+    untested: usize,
+    unknown: usize,
     unsupported: usize,
     failed: usize,
     rejected: usize,
     setup_error: usize,
+}
+
+/// What a run's required-property evidence establishes.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Required {
+    /// No declaration was recorded.
+    Undeclared,
+    /// Every declared position is accounted for and the expectation held.
+    Verified,
+    /// A declared property was violated.
+    Violated,
+    /// A declared position is missing, unknown or excluded without permission.
+    Incomplete,
+    /// Complete, but no applicable check established it.
+    NotApplied,
+    /// The ledger cannot be read against this trace, for example a stale digest.
+    Unavailable,
+}
+
+fn required_evidence(app: &App, index: usize) -> Required {
+    // Projecting a live run costs a serialization, and this runs for every run on every frame.
+    // A run that records no ledger declares nothing, so only the others are projected.
+    let ledger = app.runs[index]
+        .trace
+        .as_ref()
+        .and_then(|trace| trace.required_property_evidence.as_ref());
+    if ledger.is_none() {
+        return Required::Undeclared;
+    }
+    let execution = execution_of(app, index);
+    match execution.as_ref().map(|e| &e.required_properties) {
+        Some(Evidence::Observed { value }) => match value.satisfied.value() {
+            Some(false) => Required::Violated,
+            _ if !value.complete => Required::Incomplete,
+            Some(true) => Required::Verified,
+            None => Required::NotApplied,
+        },
+        Some(Evidence::Unavailable | Evidence::Redacted | Evidence::Missing) => {
+            Required::Unavailable
+        }
+        Some(Evidence::Absent | Evidence::Unknown) | None => Required::Undeclared,
+    }
 }
 
 fn breakdown(app: &App) -> Breakdown {
@@ -88,14 +134,23 @@ fn breakdown(app: &App) -> Breakdown {
         } else {
             RunFacts::from_run(run).status()
         };
-        match status {
-            ViewStatus::Held | ViewStatus::Succeeded => b.verified += 1,
-            ViewStatus::Untested => b.untested += 1,
-            ViewStatus::Unavailable => b.unavailable += 1,
-            ViewStatus::Unsupported => b.unsupported += 1,
-            ViewStatus::Failed => b.failed += 1,
-            ViewStatus::Rejected => b.rejected += 1,
-        }
+        let required = required_evidence(app, index);
+        let row = match (required, status) {
+            (Required::Violated, _) => &mut b.violated,
+            (_, ViewStatus::Failed) => &mut b.failed,
+            (_, ViewStatus::Rejected) => &mut b.rejected,
+            (Required::Unavailable, _) => &mut b.unavailable,
+            (Required::Incomplete, _) => &mut b.incomplete,
+            (_, ViewStatus::Untested) => &mut b.untested,
+            (_, ViewStatus::Unsupported) => &mut b.unsupported,
+            (_, ViewStatus::Unavailable) => &mut b.unknown,
+            (Required::Verified, ViewStatus::Held | ViewStatus::Succeeded) => &mut b.verified,
+            (Required::NotApplied, _) => &mut b.untested,
+            (Required::Undeclared, ViewStatus::Held | ViewStatus::Succeeded) => {
+                &mut b.undeclared_held
+            }
+        };
+        *row += 1;
     }
     b
 }
@@ -117,15 +172,25 @@ fn status_lines(app: &App) -> Vec<Line<'static>> {
         plain("status (what each run establishes):"),
         plain(format!("  executed: {}", b.executed)),
         row(
-            format!("  property-verified (a check held): {}", b.verified),
+            format!(
+                "  property-verified (required evidence held): {}",
+                b.verified
+            ),
             Color::Green,
         ),
         row(
+            format!("  check held, nothing required: {}", b.undeclared_held),
+            Color::Gray,
+        ),
+        row(format!("  violated (required): {}", b.violated), Color::Red),
+        row(format!("  incomplete: {}", b.incomplete), Color::Yellow),
+        row(format!("  unavailable: {}", b.unavailable), Color::Yellow),
+        row(
             format!(
-                "  inconclusive: {} (untested {}, unavailable {}, unsupported {})",
-                b.untested + b.unavailable + b.unsupported,
+                "  inconclusive: {} (untested {}, unknown {}, unsupported {})",
+                b.untested + b.unknown + b.unsupported,
                 b.untested,
-                b.unavailable,
+                b.unknown,
                 b.unsupported
             ),
             Color::Gray,
@@ -271,6 +336,35 @@ fn snap_line(label: &str, s: &Snapshot) -> String {
         line.push_str(&format!(" issuer={}", s.issuer_balance));
     }
     line
+}
+
+/// How a recorded ledger stands against the declaration it names, in Framework's terms. This
+/// labels what was recorded. It is not an acceptance result.
+fn declaration_binding(identity: Option<IdentityBinding>, digest: Option<&str>) -> &'static str {
+    match (identity, digest) {
+        (Some(IdentityBinding::Bound), Some(value)) if well_formed(value) => {
+            "bound (as recorded, not an acceptance)"
+        }
+        (Some(IdentityBinding::Mismatched), _) => "mismatched",
+        (None, None) => "historical: no declaration digest recorded",
+        _ => "unestablished",
+    }
+}
+
+/// The recorded digest is file text. Only a well-formed SHA-256 is printed.
+fn shown_digest(digest: Option<&str>) -> &str {
+    match digest {
+        None => "not recorded",
+        Some(value) if well_formed(value) => value,
+        Some(_) => "malformed",
+    }
+}
+
+fn well_formed(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn para(lines: Vec<Line<'static>>, title: impl Into<String>, scroll: u16) -> Paragraph<'static> {
@@ -1650,7 +1744,7 @@ mod saved {
         frame.render_widget(para(lines, "Campaign", app.scroll), left);
         let notes = [
             "Scope: what this file records, nothing more.",
-            "property-verified / held: an applicable check held.",
+            "held: an applicable check held. Not property verification.",
             "untested: the file records no applicable check.",
             "unavailable / unknown: the file does not establish it.",
             "missing: a record the file should hold is absent.",
@@ -1798,6 +1892,13 @@ mod saved {
             "  required properties: {}",
             required.unwrap_or_else(|| "unavailable".to_string())
         )));
+        if let Some(Evidence::Observed { value }) = view
+            .and_then(|v| v.execution.value())
+            .map(|execution| &execution.required_properties)
+        {
+            let binding = declaration_binding(value.identity, value.declaration_sha256.as_deref());
+            lines.push(plain(format!("  declaration binding: {binding}")));
+        }
         lines.push(plain("relocation: the file holds no program binaries."));
         lines.push(plain(
             "  Replay elsewhere needs the same programs, and a generic target's spec file.",
@@ -2100,6 +2201,10 @@ mod saved {
                     "declaration",
                     format!("{} {}", value.profile_id, value.profile_version),
                 ));
+                let digest = value.declaration_sha256.as_deref();
+                lines.push(kv("binding", declaration_binding(value.identity, digest)));
+                lines.push(plain("declaration sha256:"));
+                lines.push(plain(format!("  {}", shown_digest(digest))));
                 lines.push(kv("namespace", snake(&value.producer_namespace)));
                 lines.push(kv("complete", value.complete.to_string()));
                 lines.push(kv("satisfied", flag(&value.satisfied)));
@@ -2122,6 +2227,12 @@ mod saved {
             }
             Some(other) => {
                 lines.push(kv("required properties", state(other)));
+                if matches!(
+                    other,
+                    Evidence::Unavailable | Evidence::Redacted | Evidence::Missing
+                ) {
+                    lines.push(kv("binding", state(other)));
+                }
                 lines.push(plain(
                     "This file does not establish which properties were required, so it supports no coverage or completeness claim.",
                 ));

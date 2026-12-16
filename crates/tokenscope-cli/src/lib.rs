@@ -77,6 +77,15 @@ pub enum ViewFormat {
     Json,
 }
 
+/// How JUnit treats a passing run whose required-property evidence is not established.
+#[derive(Debug, Clone, Copy, ValueEnum, PartialEq, Eq)]
+pub enum JunitPolicyArg {
+    /// Historical behavior: the run passes and the detail notes applicability.
+    Legacy,
+    /// The run fails unless its required properties are complete and held.
+    RequireCompleteEvidence,
+}
+
 /// Subcommands.
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -132,6 +141,11 @@ pub enum Command {
         /// JSON run configuration (see FORMAT.md).
         #[arg(long)]
         config: Option<PathBuf>,
+        /// Reviewed PROFILE-1 declaration to record required-property evidence for. Needs the
+        /// one built-in escrow target it names. A known program or build-lock mismatch is
+        /// refused before anything runs.
+        #[arg(long, value_name = "PROFILE_JSON", conflicts_with_all = ["config", "specs"])]
+        declaration: Option<PathBuf>,
         /// Output directory for artifacts (default: `tokenscope-out` or `$TOKENSCOPE_OUT`).
         #[arg(long)]
         out: Option<PathBuf>,
@@ -177,6 +191,36 @@ pub enum Command {
         /// Artifact directory the campaign was written to.
         #[arg(long)]
         out: Option<PathBuf>,
+        /// JUnit evidence policy. `require-complete-evidence` needs `--format junit` and exits
+        /// `1` when any run does not establish its required evidence, `3` on a setup error.
+        #[arg(long, value_enum, default_value = "legacy")]
+        junit_policy: JunitPolicyArg,
+        /// Reviewed PROFILE-1 declaration to judge the saved evidence against. Needs the strict
+        /// policy. Read-only. Reports declared-scope satisfaction and campaign disposition
+        /// separately and exits `0` only when the campaign is accepted.
+        #[arg(long, value_name = "PROFILE_JSON")]
+        declaration: Option<PathBuf>,
+        /// Unix seconds at which the declaration's validity is judged (default: now).
+        #[arg(long, value_name = "SECONDS", requires = "declaration")]
+        assessed_at: Option<u64>,
+    },
+    /// List the predefined local control scenarios with their identities and recorded
+    /// expectations. Read-only: nothing is generated, run or loaded.
+    Scenarios {
+        /// `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow` for both.
+        #[arg(long, default_value = "demo-escrow")]
+        target: String,
+        /// `core`, `extensions`, `profiles`, `all`, `full` or `corpus` (default: every one).
+        #[arg(long)]
+        suite: Option<String>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: ViewFormat,
+    },
+    /// Validate a PROFILE-1 required-property declaration and print what it requires.
+    Declaration {
+        /// Declaration file (`kind: "compatibility_profile"`, campaign scope, at most 32 MiB).
+        path: PathBuf,
     },
     /// Show a saved artifact through the shared evidence projection. Read-only: nothing is run,
     /// replayed or written, and unresolved fields stay visible as such.

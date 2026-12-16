@@ -18,6 +18,7 @@ use tokenscope_tui::{
     driver::{execute, load_corpus},
     render_to_string,
     runner::{RunEvent, build_scenarios, spawn, spawn_cancellable},
+    snapshot_saved,
 };
 
 const VULN: &str = "demo-escrow-vulnerable";
@@ -712,12 +713,12 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     // The file records one passing run, but no applicability: it is unavailable, not held.
     assert!(screen.contains("passed: 1"), "{screen}");
     assert!(
-        screen.contains("inconclusive: 1 (untested 0, unavailable 1"),
+        screen.contains("inconclusive: 1 (untested 0, unknown 1"),
         "{screen}"
     );
     assert!(screen.contains("failed: 2"), "{screen}");
     assert!(
-        screen.contains("property-verified (a check held): 0"),
+        screen.contains("property-verified (required evidence held): 0"),
         "{screen}"
     );
     assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
@@ -970,8 +971,13 @@ fn live_dashboard_separates_every_status_and_states_scope_and_provenance() {
             .count()
             .to_string()
     };
+    // Product runs declare no required properties, so held checks are never "verified".
     assert_eq!(
-        row(&screen, "property-verified (a check held): "),
+        row(&screen, "property-verified (required evidence held): "),
+        "0"
+    );
+    assert_eq!(
+        row(&screen, "check held, nothing required: "),
         count("held")
     );
     assert_eq!(row(&screen, "  failed: "), count("failed"));
@@ -1012,7 +1018,10 @@ fn cancelled_and_setup_errors_are_counted_apart() {
     let screen = render_to_string(&app, 160, 50);
     assert_eq!(row(&screen, "  setup-error: "), app.runs.len().to_string());
     assert_eq!(row(&screen, "  executed: "), "0");
-    assert_eq!(row(&screen, "property-verified (a check held): "), "0");
+    assert_eq!(
+        row(&screen, "property-verified (required evidence held): "),
+        "0"
+    );
 }
 
 #[test]
@@ -1871,4 +1880,256 @@ fn a_comparison_never_executes_or_writes() {
     assert_eq!(app.scroll, 1);
     press(&mut app, KeyCode::Char('q'));
     assert!(app.should_quit);
+}
+
+// ---- V08: applicability and required-property parity on the saved screens ----
+
+/// The same variants of the reviewed control as the CLI's V08 test, as (name, artifact,
+/// verdicts-applied word, required-property lines the Invariants screen must show).
+fn v08_cases() -> Vec<(&'static str, String, &'static str, Vec<&'static str>)> {
+    let control = saved_sample("campaign-v1.json");
+    let edit = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut value: serde_json::Value = serde_json::from_str(&control).unwrap();
+        change(&mut value["runs"][0]["trace"]["required_property_evidence"]);
+        value.to_string()
+    };
+    let outcome = |status: serde_json::Value, permitted: bool| {
+        edit(&move |ledger| {
+            ledger["properties"][0]["positions"][0]["outcome"] = status.clone();
+            ledger["properties"][0]["allow_inapplicable"] = permitted.into();
+        })
+    };
+    let declared = |complete: &'static str, satisfied: &'static str, position: &'static str| {
+        vec![complete, satisfied, position]
+    };
+    let inapplicable = serde_json::json!({"status": "inapplicable", "reason": "synthetic"});
+    vec![
+        (
+            "held",
+            control.clone(),
+            "true",
+            declared("complete: true", "satisfied: true", "at step 0: held"),
+        ),
+        (
+            "none-applicable",
+            saved_sample("exact-amounts.json"),
+            "false",
+            vec!["required properties: unknown"],
+        ),
+        (
+            "unrecorded",
+            saved_sample("legacy.json"),
+            "unknown",
+            vec!["required properties: unknown"],
+        ),
+        (
+            "violated-position",
+            outcome(
+                serde_json::json!({"status": "violated", "observed": "synthetic"}),
+                false,
+            ),
+            "true",
+            declared("complete: true", "satisfied: false", "at step 0: violated"),
+        ),
+        (
+            "missing-position",
+            outcome(serde_json::json!({"status": "missing"}), false),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: missing",
+            ),
+        ),
+        (
+            "unknown-position",
+            outcome(
+                serde_json::json!({"status": "unknown", "reason": "synthetic"}),
+                false,
+            ),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: unknown",
+            ),
+        ),
+        (
+            "inapplicable-not-permitted",
+            outcome(inapplicable.clone(), false),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: inapplicable",
+            ),
+        ),
+        (
+            "inapplicable-excluded",
+            outcome(inapplicable, true),
+            "true",
+            declared(
+                "complete: true",
+                "satisfied: unknown",
+                "at step 0: inapplicable",
+            ),
+        ),
+        (
+            "stale-digest",
+            edit(&|ledger| ledger["observation_sha256"] = "0".repeat(64).into()),
+            "true",
+            vec!["required properties: unavailable"],
+        ),
+    ]
+}
+
+#[test]
+fn v08_saved_screens_show_recorded_applicability_and_completeness() {
+    for (name, json, applied, required) in v08_cases() {
+        let mut app =
+            App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let execution = saved_screen(&mut app, Screen::Execution);
+        assert!(
+            execution.contains(&format!("verdicts applied: {applied}")),
+            "{name}\n{execution}"
+        );
+        let properties = saved_screen(&mut app, Screen::Invariants);
+        for expected in required {
+            assert!(
+                properties.contains(expected),
+                "{name}: {expected}\n{properties}"
+            );
+        }
+    }
+}
+
+/// Every run lands in exactly one dashboard row, and only established required evidence
+/// is `property-verified`.
+#[test]
+fn v08_dashboard_verifies_only_established_required_evidence() {
+    const ROWS: [&str; 7] = [
+        "property-verified (required evidence held): ",
+        "check held, nothing required: ",
+        "violated (required): ",
+        "  incomplete: ",
+        "  unavailable: ",
+        "  inconclusive: ",
+        "  failed: ",
+    ];
+    for (name, json, _, _) in v08_cases() {
+        let mut app =
+            App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let dashboard = saved_screen(&mut app, Screen::Dashboard);
+        let counts: Vec<usize> = ROWS
+            .iter()
+            .map(|label| row(&dashboard, label).parse().unwrap())
+            .collect();
+        let executed: usize = row(&dashboard, "  executed: ").parse().unwrap();
+        let rejected: usize = row(&dashboard, "  rejected: ").parse().unwrap();
+        assert_eq!(counts.iter().sum::<usize>() + rejected, executed, "{name}");
+        // The legacy campaign holds three runs: one unrecorded pass and two failures.
+        let expected = match name {
+            "held" => [1, 0, 0, 0, 0, 0, 0],
+            "violated-position" => [0, 0, 1, 0, 0, 0, 0],
+            "missing-position" | "unknown-position" | "inapplicable-not-permitted" => {
+                [0, 0, 0, 1, 0, 0, 0]
+            }
+            "stale-digest" => [0, 0, 0, 0, 1, 0, 0],
+            "inapplicable-excluded" | "none-applicable" => [0, 0, 0, 0, 0, 1, 0],
+            "unrecorded" => [0, 0, 0, 0, 0, 1, 2],
+            other => panic!("no expectation for {other}"),
+        };
+        assert_eq!(counts, expected, "{name}\n{dashboard}");
+        assert!(dashboard.contains("Not property verification."), "{name}");
+        assert_eq!(app.pending, None, "{name}");
+    }
+}
+
+/// Reviewed declaration-identity samples and the historical control, read without a
+/// declaration. Evidence that is mismatched or unestablished is never property-verified.
+#[test]
+fn v08_mismatched_and_unestablished_identity_are_never_property_verified() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let components = std::fs::read_to_string(root.join("integration/components.toml")).unwrap();
+    let revision = components
+        .split("[framework]")
+        .nth(1)
+        .and_then(|section| section.lines().find_map(|l| l.strip_prefix("rev = \"")))
+        .and_then(|line| line.strip_suffix('"'))
+        .expect("framework revision in the integration manifest");
+    let dir = root
+        .join("target/components/framework")
+        .join(revision)
+        .join("fixtures/declaration-identity");
+    let sums = std::fs::read_to_string(dir.join("SHA256SUMS")).unwrap();
+    assert_eq!(
+        evidence_sha256(sums.as_bytes()),
+        "b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d"
+    );
+    for (name, verified, complete, binding) in [
+        (
+            "campaign-bound-v1.json",
+            "1",
+            "complete: true",
+            "binding: bound (as recorded",
+        ),
+        (
+            "campaign-mismatched-v1.json",
+            "0",
+            "complete: false",
+            "binding: mismatched",
+        ),
+        (
+            "campaign-unbound-v1.json",
+            "0",
+            "complete: false",
+            "binding: unestablished",
+        ),
+    ] {
+        let bytes = std::fs::read(dir.join(name)).unwrap();
+        let line = format!("{}  {name}", evidence_sha256(&bytes));
+        assert!(sums.lines().any(|l| l == line), "{name}");
+        let json = String::from_utf8(bytes).unwrap();
+        let load =
+            || App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let dashboard = snapshot_saved(load(), Screen::parse("dashboard").unwrap(), 140, 40);
+        assert_eq!(
+            row(&dashboard, "property-verified (required evidence held): "),
+            verified,
+            "{name}"
+        );
+        let properties = snapshot_saved(load(), Screen::parse("invariants").unwrap(), 140, 40);
+        assert!(properties.contains(complete), "{name}\n{properties}");
+        assert!(properties.contains(binding), "{name}\n{properties}");
+        assert!(
+            properties.contains("declaration sha256:"),
+            "{name}\n{properties}"
+        );
+    }
+
+    let historical = snapshot_saved(
+        saved_app("campaign-v1.json"),
+        Screen::parse("invariants").unwrap(),
+        140,
+        40,
+    );
+    assert!(
+        historical.contains("binding: historical: no declaration digest"),
+        "{historical}"
+    );
+    assert!(historical.contains("not recorded"), "{historical}");
+    assert!(!historical.contains("binding: bound"), "{historical}");
+}
+
+#[test]
+fn a_saved_scenario_context_names_the_declaration_binding() {
+    let mut historical = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut historical, Screen::Scenarios);
+    assert!(
+        screen.contains("declaration binding: historical: no declaration digest"),
+        "{screen}"
+    );
+    // Archived evidence without a ledger claims no binding.
+    let mut legacy = saved_app("legacy.json");
+    assert!(!saved_screen(&mut legacy, Screen::Scenarios).contains("declaration binding"));
 }

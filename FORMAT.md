@@ -86,17 +86,23 @@ meaning. This file names only the persisted fields.
 
 - `environment`: PROVENANCE-1 v1 identity of the producing adapter, runtime and
   host, with explicit availability for fields the producer could not establish.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/crates/tokenscope-model/src/trace.rs)
 - `resources`: observed wall time, CPU time, peak memory and output size, each with an
   availability state. It is a measurement record, not a limit or a verdict.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/crates/tokenscope-model/src/trace.rs)
 - `required_property_evidence`: PROPERTY-1 v1 record of the properties a
   versioned declaration required for this trace. It carries `producer_namespace`,
   `profile_id`, `profile_version`, `observation_sha256` and `properties[]`.
+  [Declaration identity v1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/declaration-identity.md)
+  adds optional `declaration_sha256` (exact UTF-8 file bytes) and `identity`
+  (`bound`, `mismatched` or `unestablished`). The binding covers the primary
+  program, its ELF and the recorded build lock. Mismatched or unestablished
+  identity prevents a positive result. Recorded positions and violations remain
+  visible. Historical ledgers without either field keep their original meaning.
   Each required position is a zero-based index into `steps[]`, even when a step's own
   `index` differs. An absent record leaves required-property history unknown. It does
   not change the meaning of `has_applicable_verdicts`.
-  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/property-evidence.md)
+  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/property-evidence.md)
 
 To compare a scenario replay with an earlier campaign, use
 `tokenscope replay <scenario.json> --against <campaign.json>` and supply the
@@ -144,6 +150,99 @@ rejections without an invariant violation are skipped. Passing JUnit cases carry
 the applicability detail in `system-out`.
 
 
+## JUnit evidence policy
+
+`tokenscope report <campaign-id> --format junit` takes `--junit-policy`:
+
+- `legacy`, the default, is the output described above, byte for byte. It is also what `run`
+  writes to `report.junit.xml`. A passing run stays passing even when no check applied or its
+  required evidence is incomplete. **It is not a property gate.**
+- `require-complete-evidence` uses the Framework's `RequireCompleteEvidence` report. A passing
+  run is a failure unless every recorded required property is complete and held, with an
+  applicable verdict. A missing or unreadable ledger, such as a stale observation digest, is a
+  failure.
+
+The strict report ends with a `tokenscope.required-evidence` test suite. Its properties record
+`tokenscope.junit_policy` and, for each run by position, `completeness` (`complete`,
+`incomplete`, `unavailable` or `undeclared`) and, separately, `satisfaction` (`held`,
+`violated` or `not established`). Its one test case gates the campaign: it fails for a failed
+or unestablished run, a rejected run (which JUnit would only mark skipped), a setup error or a
+campaign with no runs. The strict command exits `0` when the gate passes, `1` when it does not
+and `3` when a run had a setup error. With `--declaration` the report differs, as
+[below](#required-property-declarations).
+
+### Required-property declarations
+
+A declaration is a PROFILE-1 `compatibility_profile` v1 file with campaign scope, as the
+Framework specifies it. `tokenscope declaration <file>` validates and prints one. A declaration
+is requirements, never evidence. Its identity is the SHA-256 of its exact bytes.
+
+#### Recording: `run --declaration`
+
+`run --target <target> --declaration <file>` records required-property evidence as the campaign
+executes. The target must be the one built-in escrow the declaration names:
+`demo-escrow-vulnerable` or `demo-escrow-corrected`. It cannot be combined with `--config` or `--spec`.
+`runtime.dependency_lock_sha256` must name this build's product lock, `cargo_lock_sha256` in the
+[component manifest](integration/components.toml). The declaration changes no scenario,
+invariant or outcome.
+
+The Framework checks the whole scenario set before anything runs and executes the bytes it
+checked.
+
+| Refusal or result | Exit | Artifact |
+| --- | --- | --- |
+| Invalid or batch-scope declaration, unsupported or different target | `2` | none |
+| Known target, program, ELF or lock mismatch, naming the field, expected and actual values | `2` | none |
+| Programs or scenarios cannot be prepared | `3` | none |
+| Cancelled | as for any cancelled run | none for the stopped campaign |
+| Completed | as without a declaration | the campaign with the Framework's ledgers |
+
+`run` judges no evidence. Declaration identity is attached for declared scenarios only, and
+identity that cannot be established is recorded as `unestablished`. Without `--declaration`, `run`
+behaves and writes as before. Nothing adds a ledger or digest to a saved campaign.
+
+#### Report
+
+`report <id> --format junit --junit-policy require-complete-evidence --declaration <file>`
+renders the historical test cases and adds two separate results.
+
+- `tokenscope.declared_scope` is the Framework's saved-campaign evidence result: `satisfied`,
+  `violated`, `incomplete`, `no_applicable_verdicts`, `missing` or `unavailable`. Outside the
+  validity window at `--assessed-at <unix seconds>` or now, it is `outside_validity_window`.
+  `satisfied` needs a ledger bound to these bytes for every declared scenario, complete, without
+  a violation and with an applicable held verdict.
+- `tokenscope.campaign_disposition` is `accepted` or `not_accepted`. It is `accepted` only when
+  the declared scope is satisfied and **no run**, declared or not, has a setup error, an
+  unexpected rejection or a recorded violation.
+
+Exit `0` is accepted, `1` not accepted, `3` a setup error in any run and `2` invalid input.
+A ledger without a digest, or with a mismatched or unestablished identity, cannot satisfy a
+declaration. Runtime name and version, issuer policy and exclusions are **not** verified, the
+target context is not observed, and no compatibility disposition is produced. Without a
+declaration, strict reporting applies only what the campaign itself recorded.
+
+## Scenario inventory
+
+`tokenscope scenarios` lists the predefined local control scenarios of the built-in escrow
+targets. It runs nothing, loads no program, generates no seeded or guided scenario and writes
+nothing. `--target` takes `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow`,
+the default, for both. `--suite` takes `core`, `extensions`, `profiles`, `all`, `full` or
+`corpus`; without it every one is listed. Invalid input exits `2`.
+
+`--format json` writes `{schema_version: 1, kind: "scenario_inventory", scenarios[],
+corpus_cases_not_installed[]}`. Each scenario is `{scenario_id, name, target, suites[],
+actions[], corpus_case}`:
+
+- `scenario_id` is the content identity a campaign records. A scenario listed by several suites
+  appears once, with each in `suites`.
+- `actions[]` are `{action, expects_rejection}`. The flag is the scenario's own expectation. A
+  name that suggests failure records none.
+- `corpus_case` is `{case_id, expected_outcome, expected_violations[]}` for a checked-in corpus
+  case, else `null`. Suite scenarios record no outcome expectation.
+
+Only the checked-in cases are read, by ID, from `fixtures/corpus` under the working directory.
+Those not found there are listed in `corpus_cases_not_installed`.
+
 ## Framework-defined artifacts and projections
 
 The product writes only the artifacts above, at `schema_version` 1. The following
@@ -155,12 +254,12 @@ original reader.
 
 | Name | Persisted shape | Reader checks | Specification |
 | --- | --- | --- | --- |
-| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/property-evidence.md) |
-| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/evidence-redaction.md) |
-| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/portable-evidence.md) |
-| Compatibility profile and assessment | PROFILE-1 v1 declaration | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/compatibility-profile.md) |
-| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/fixtures/saved-evidence/manifest.json) |
-| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/saved-comparison.md) |
+| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/property-evidence.md) |
+| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/evidence-redaction.md) |
+| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/portable-evidence.md) |
+| Compatibility profile and assessment | PROFILE-1 v1 declaration. The product reads one, as above, and writes no assessment. | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/compatibility-profile.md) |
+| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/fixtures/saved-evidence/manifest.json) |
+| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/saved-comparison.md) |
 
 A VIEW-1 projection is computed from the saved bytes and never replaces them. It
 names the source by SHA-256 and positions by zero-based source index. It keeps
@@ -172,7 +271,7 @@ VIEW-1 version is independent of the artifact `schema_version`.
 Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
 RPC call or replay and writes no file.
 
-[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/ca429554cfc4ffd270457cdb3877fe0850f3baea/docs/scanner.md)
+[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/4f3cfa1d08d80d468210b13c43f28754fd58d6cd/docs/scanner.md)
 responses keep the SCAN-V1 contract. The Scan revision adds a library interface
 that checks saved evidence against a compatibility profile and writes no new
 product artifact.
