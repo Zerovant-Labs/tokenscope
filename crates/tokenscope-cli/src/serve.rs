@@ -1173,7 +1173,8 @@ mod tests {
             include_str!("../../../integration/web/SHA256SUMS")
         );
         let html = std::str::from_utf8(&root.body).unwrap();
-        assert!(html.contains("TokenScope Scanner") && html.contains("/api/scan"));
+        assert!(html.contains("<title>TokenScope") && html.contains("/api/scan"));
+        assert!(html.contains("Saved evidence"));
 
         let health = route_request("GET", "/health", b"", &EmptyRpc);
         assert_eq!(health.status, 200);

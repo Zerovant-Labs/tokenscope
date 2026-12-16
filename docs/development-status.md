@@ -1078,6 +1078,11 @@ behavior was changed.
 **Status: PARTIAL. V08 acceptance is not met.** G1 and G3 are resolved and G2 in part. G4, G5 and
 G6 are open, and composed-product parity is not verified.
 
+**M04-3 candidate update.** The following results and blockers describe the earlier
+composition. The [candidate receipt](component-updates.md#m04-3-candidate) records the
+new saved identity checks and embedded viewer. The product declaration gate still
+fails closed. Full cross-interface parity and checked recording remain open.
+
 ### What was compared
 
 Nine synthetic artifacts from the reviewed Framework samples: `campaign-v1` with only its

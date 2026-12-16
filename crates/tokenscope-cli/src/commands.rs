@@ -1408,12 +1408,10 @@ fn strict_junit(
                     "the evidence is not consistent with the declaration: {consistency}"
                 ));
             }
-            // The evidence records a declaration's ID and version, not its digest, so nothing
-            // shows that this file governed the recording. A matching file is consistency only.
+            // A saved ledger can now carry identity. The product gate still checks
+            // consistency only, without independently observed profile context.
             reasons.push(
-                "declaration identity binding is unavailable: the evidence does not record which \
-                 declaration governed it"
-                    .into(),
+                "declaration identity binding is unavailable for acceptance in this report".into(),
             );
             properties.extend([
                 (
