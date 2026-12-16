@@ -1075,9 +1075,8 @@ Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a762
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
 behavior was changed.
 
-**Status: PARTIAL. V08 acceptance is not met.** The recorded states agree where a consumer reads
-them. Product JUnit, the terminal dashboard and the standalone Web can still present a run as
-good when its required evidence is not established.
+**Status: PARTIAL. V08 acceptance is not met.** G1 and G3 are resolved and G2 in part. G4, G5 and
+G6 are open, and composed-product parity is not verified.
 
 ### What was compared
 
@@ -1096,37 +1095,41 @@ stale-digest `89f19dede8d40b29`, none-applicable `b2302e8d50ece0b4`, unrecorded
   files. `TOKENSCOPE_V08_DUMP=<dir>` makes the CLI test write them. The loading script is not part
   of this repository, and Web's own suite was not re-run.
 
-### Result
+### Result after the corrective change
 
-| Variant | Recorded: complete / satisfied | `view`, TUI properties | Product JUnit | Strict Q05 (library) | TUI `property-verified` | Web |
+The first pass, at `dcc1f5a`, found product JUnit passing eight of the nine variants and the
+dashboard counting six of them as `property-verified`. The table is the state after the
+correction. The policy is selected with `--junit-policy`, default `legacy`.
+
+| Variant | Recorded: complete / satisfied | `view`, TUI properties | JUnit `legacy` | JUnit `require-complete-evidence` | TUI dashboard row | Web |
 | --- | --- | --- | --- | --- | --- | --- |
-| held | yes / yes | agrees | passes | passes | counted | held 1 of 1 |
-| violated-position | yes / no | agrees | **passes** | fails | **counted** | violated 1 |
-| missing-position | no / unknown | agrees | **passes** | fails | **counted** | missing 1 |
-| unknown-position | no / unknown | agrees | **passes** | fails | **counted** | unknown 1 |
-| inapplicable-not-permitted | no / unknown | agrees | **passes** | fails | **counted** | inapplicable 1 |
-| inapplicable-excluded | yes / unknown | agrees | **passes** | fails | **counted** | inapplicable 1 |
-| stale-digest | unavailable | agrees | **passes** | fails | **counted** | **held 1, no warning** |
-| none-applicable | no declaration | agrees | **passes** | fails | not counted | untested, completeness unknown |
-| unrecorded | no declaration | agrees | **passes** | fails | not counted | unavailable, completeness unknown |
+| held | yes / yes | agrees | passes | passes | property-verified | held 1 of 1 |
+| violated-position | yes / no | agrees | passes | fails | violated | violated 1 |
+| missing-position | no / unknown | agrees | passes | fails | incomplete | missing 1 |
+| unknown-position | no / unknown | agrees | passes | fails | incomplete | unknown 1 |
+| inapplicable-not-permitted | no / unknown | agrees | passes | fails | incomplete | inapplicable 1 |
+| inapplicable-excluded | yes / unknown | agrees | passes | fails | inconclusive | inapplicable 1 |
+| stale-digest | unavailable | agrees | passes | fails | unavailable | **held 1, no warning** |
+| none-applicable | no declaration | agrees | passes | fails | inconclusive | untested, completeness unknown |
+| unrecorded | no declaration | agrees | passes | fails | inconclusive | unavailable, completeness unknown |
 
 Applicability true, false and unrecorded read alike in `view`, the TUI, `report` JSON and Web.
-The violated-position artifact keeps a passing run outcome, which a producer would not normally
-write. It shows that no consumer may rely on the outcome alone.
+`legacy` keeps its historical result on purpose. The violated-position artifact keeps a passing
+run outcome, which a producer would not normally write. It shows that no consumer may rely on
+the outcome alone. The Web column is from the first pass and was not re-run.
 
 ### Gaps
 
-| # | Gap | Owner of the fix |
+| # | Gap | State |
 | --- | --- | --- |
-| G1 | No product report format carries required-property evidence, and JUnit uses the legacy policy. Eight of nine variants pass with exit code 0. The Framework's `RequireCompleteEvidence` policy (Q05) fails them and no product command exposes it. | Master CLI (Q05 adoption) |
-| G2 | No product command declares required properties, so product runs record none. | Master CLI |
-| G3 | The TUI dashboard counts a run as `property-verified` from the any-applicable-check flag, not from required completeness. Run status reads `held` the same way in every consumer. | Master TUI |
-| G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Web |
-| G5 | Web shows position counts and no completeness or satisfaction. A permitted and an unpermitted exclusion look the same. | Web |
-| G6 | **Composed product:** the embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view. Nothing above about Web applies to the product Master ships. | Master M04 adoption, when authorized |
+| G1 | Product JUnit could not fail unestablished required evidence. | **Resolved:** opt-in `require-complete-evidence` policy. [Format](../FORMAT.md#junit-evidence-policy) |
+| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated and checked against saved evidence. **Product runs still record no required-property ledger**, so a campaign the product itself ran cannot pass the strict policy. Recording during `run` changes the execution path and needs separate review. |
+| G3 | The TUI dashboard counted a run as `property-verified` from the any-applicable-check flag. | **Resolved:** counted only for complete, satisfied, applicable, readable evidence. Run status still reads `held` for an applicable check, and the dashboard says that is not property verification. |
+| G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Open (Web) |
+| G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
+| G6 | The embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view, so composed-product parity cannot be checked. | Open (M04, not authorized) |
 
-The `v08_gap_*` tests record G1 and G3 as they are today, so closing either one fails them and
-forces this entry to be updated. They are not acceptance tests. V09 stays blocked on WEB21.
+The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
 
 ## Backlog status
 
@@ -1150,4 +1153,4 @@ forces this entry to be updated. They are not acceptance tests. V09 stays blocke
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | CLI, TUI, JUnit and standalone Web compared on nine synthetic artifacts. Acceptance not met: gaps G1 to G6 above. |
+| V08 | PARTIAL | Nine synthetic artifacts. G1 and G3 resolved, G2 in part. G4 to G6 open and composed-product parity unverified. |
