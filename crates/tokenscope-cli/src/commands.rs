@@ -10,6 +10,7 @@ use std::{
     num::NonZeroUsize,
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::Deserialize;
@@ -23,13 +24,16 @@ use tokenscope_core::{
     corpus::{Corpus, CorpusError, replay_case},
 };
 use tokenscope_executor::{sha256_hex, token_2022_elf_sha256};
-use tokenscope_invariants::{catalog, extended_catalog};
+use tokenscope_invariants::{PropertyRequirements, catalog, extended_catalog};
 use tokenscope_model::{
     Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
+    compatibility_profile::{CompatibilityProfile, ObservedProfileContext, ProfileScope},
+    evidence_view::Evidence,
+    trace::evidence_sha256,
 };
 use tokenscope_report::{
-    render_json, render_junit, render_markdown, render_sarif, render_text, render_view_json,
-    write_artifacts,
+    JunitPolicy, render_json, render_junit, render_junit_with_policy, render_markdown,
+    render_sarif, render_text, render_view_json, write_artifacts,
 };
 use tokenscope_scenarios::{
     SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
@@ -39,7 +43,7 @@ use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
 use crate::{
     Command, CorpusCommand, EXIT_NOT_REPRODUCED, EXIT_OK, EXIT_SETUP, EXIT_USAGE, EXIT_VIOLATIONS,
-    Format, ViewFormat,
+    Format, JunitPolicyArg, ViewFormat,
 };
 
 const DEFAULT_CORPUS: &str = "fixtures/corpus";
@@ -290,7 +294,33 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             campaign_id,
             format,
             out: out_path,
-        } => report(&campaign_id, format, out_dir(out_path), out),
+            junit_policy,
+            declaration,
+            assessed_at,
+        } => {
+            let strict = junit_policy == JunitPolicyArg::RequireCompleteEvidence;
+            if strict && format != Format::Junit {
+                return Err(usage("--junit-policy applies to --format junit only"));
+            }
+            if declaration.is_some() && !strict {
+                return Err(usage(
+                    "--declaration needs --junit-policy require-complete-evidence",
+                ));
+            }
+            if !strict {
+                return report(&campaign_id, format, out_dir(out_path), out);
+            }
+            let campaign = stored_campaign(&campaign_id, &out_dir(out_path))?;
+            let declaration = declaration.as_deref().map(read_declaration).transpose()?;
+            let assessed_at = match assessed_at {
+                Some(seconds) => seconds,
+                None => now_seconds()?,
+            };
+            let (xml, code) = strict_junit(&campaign, declaration.as_ref(), assessed_at);
+            write!(out, "{xml}")?;
+            Ok(code)
+        }
+        Command::Declaration { path } => show_declaration(&path, out),
         Command::View { path, kind, format } => {
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
@@ -923,7 +953,7 @@ fn valid_campaign_id(id: &str) -> bool {
         .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+fn stored_campaign(id: &str, dir: &Path) -> Result<Campaign> {
     if !valid_campaign_id(id) {
         return Err(usage(format!(
             "`{id}` is not a campaign id (expected cp_ followed by 16 hex digits)"
@@ -936,7 +966,11 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
             path.display()
         ))
     })?;
-    let campaign = Campaign::from_json(&text).map_err(|e| model_err(&path, e))?;
+    Campaign::from_json(&text).map_err(|e| model_err(&path, e))
+}
+
+fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+    let campaign = stored_campaign(id, &dir)?;
     match format {
         Format::Json => write!(out, "{}", render_json(&campaign))?,
         Format::Text => write!(out, "{}", render_text(&campaign))?,
@@ -945,6 +979,268 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
     }
     Ok(EXIT_OK)
+}
+
+/// A validated PROFILE-1 declaration and the digest of the bytes it was read from.
+struct Declaration {
+    profile: CompatibilityProfile,
+    sha256: String,
+}
+
+/// Read and validate a declaration. The Framework owns the rules. Only campaign scope has an
+/// evaluator, so a batch declaration is refused here and not silently ignored.
+fn read_declaration(path: &Path) -> Result<Declaration> {
+    let text = read_file(path)?;
+    let profile = CompatibilityProfile::from_json(&text).map_err(|e| model_err(path, e))?;
+    PropertyRequirements::from_profile(&profile).map_err(|e| model_err(path, e))?;
+    Ok(Declaration {
+        profile,
+        sha256: evidence_sha256(text.as_bytes()),
+    })
+}
+
+fn now_seconds() -> Result<u64> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .map_err(|e| CliError::Setup(format!("system clock is before 1970: {e}")))
+}
+
+fn show_declaration(path: &Path, out: &mut dyn Write) -> Result<i32> {
+    let Declaration { profile, sha256 } = read_declaration(path)?;
+    writeln!(out, "valid PROFILE-1 declaration")?;
+    writeln!(
+        out,
+        "declaration  {} {}",
+        profile.profile.id, profile.profile.version
+    )?;
+    writeln!(out, "sha256       {sha256}")?;
+    writeln!(
+        out,
+        "target       {} program {} elf {}",
+        profile.target.target_id, profile.target.program_id, profile.target.elf_sha256
+    )?;
+    writeln!(
+        out,
+        "runtime      {} {} lock {}",
+        profile.runtime.name, profile.runtime.version, profile.runtime.dependency_lock_sha256
+    )?;
+    if let ProfileScope::Campaign { scenario_ids, .. } = &profile.scope {
+        writeln!(out, "scenarios    {}", scenario_ids.join(" "))?;
+    }
+    for required in &profile.required_properties {
+        let positions: Vec<String> = required.positions.iter().map(u32::to_string).collect();
+        writeln!(
+            out,
+            "requires     {} {} at step(s) {}{}",
+            required.property.property_id,
+            required.property.definition_version,
+            positions.join(", "),
+            if required.allow_inapplicable {
+                " (evidenced exclusion allowed)"
+            } else {
+                ""
+            }
+        )?;
+    }
+    for exclusion in &profile.exclusions {
+        writeln!(
+            out,
+            "excludes     {}: {}",
+            exclusion.subject, exclusion.reason
+        )?;
+    }
+    writeln!(
+        out,
+        "valid        from {} until {} (unix seconds, end exclusive)",
+        profile.validity.not_before, profile.validity.expires_at
+    )?;
+    writeln!(
+        out,
+        "A declaration states requirements. It is not evidence and verifies nothing."
+    )?;
+    Ok(EXIT_OK)
+}
+
+/// Text for an XML attribute or element.
+fn xml_escape(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| match c {
+            '&' => "&amp;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&apos;".to_string(),
+            c if c.is_control() => " ".to_string(),
+            c => c.to_string(),
+        })
+        .collect()
+}
+
+/// Whether each run's recorded evidence is complete, and separately whether it was satisfied,
+/// as the Framework's property catalog counts them.
+fn run_evidence_states(campaign: &Campaign) -> Vec<(&'static str, &'static str)> {
+    let catalog = campaign.property_evidence_catalog().ok();
+    campaign
+        .runs
+        .iter()
+        .enumerate()
+        .map(|(index, run)| {
+            let declared = run
+                .trace
+                .as_ref()
+                .is_some_and(|trace| trace.required_property_evidence.is_some());
+            let entries = catalog
+                .as_ref()
+                .and_then(|catalog| catalog.runs.get(index))
+                .and_then(|run| run.properties.value())
+                .filter(|entries| !entries.is_empty());
+            let Some(entries) = entries else {
+                let completeness = if declared {
+                    "unavailable"
+                } else {
+                    "undeclared"
+                };
+                return (completeness, "not established");
+            };
+            let complete = entries.iter().all(|entry| entry.counts.is_complete());
+            let satisfaction = if entries.iter().any(|entry| entry.counts.violated != 0) {
+                "violated"
+            } else if complete && entries.iter().any(|entry| entry.counts.held != 0) {
+                "held"
+            } else {
+                "not established"
+            };
+            (
+                if complete { "complete" } else { "incomplete" },
+                satisfaction,
+            )
+        })
+        .collect()
+}
+
+/// The Framework's strict JUnit report, followed by one suite that records the selected policy
+/// and gates the campaign as a whole. Returns the report and the exit code.
+fn strict_junit(
+    campaign: &Campaign,
+    declaration: Option<&Declaration>,
+    assessed_at: u64,
+) -> (String, i32) {
+    let mut xml = render_junit_with_policy(campaign, JunitPolicy::RequireCompleteEvidence);
+    let setup_error = xml.contains("<error ");
+    let mut reasons = Vec::new();
+    if campaign.runs.is_empty() {
+        reasons.push("the campaign has no runs".to_string());
+    }
+    if setup_error {
+        reasons.push("a run had a setup error".into());
+    }
+    if xml.contains("<failure ") {
+        reasons.push("a run failed or did not establish its required evidence".into());
+    }
+    if xml.contains("<skipped ") {
+        reasons.push("a run was rejected, so its evidence is not established".into());
+    }
+    let mut properties = vec![(
+        "tokenscope.junit_policy".to_string(),
+        "require-complete-evidence".to_string(),
+    )];
+    for (index, (completeness, satisfaction)) in
+        run_evidence_states(campaign).into_iter().enumerate()
+    {
+        properties.push((
+            format!("tokenscope.run.{index}.completeness"),
+            completeness.into(),
+        ));
+        properties.push((
+            format!("tokenscope.run.{index}.satisfaction"),
+            satisfaction.into(),
+        ));
+    }
+    match declaration {
+        None => properties.push((
+            "tokenscope.declaration".into(),
+            "none: only the campaign's own recorded requirements were applied".into(),
+        )),
+        Some(Declaration { profile, sha256 }) => {
+            // Runtime, issuer policy and target are not observed here, so only the Framework's
+            // evidence result is used and no compatibility disposition is claimed.
+            let unobserved = ObservedProfileContext {
+                target: Evidence::Unavailable,
+                runtime: Evidence::Unavailable,
+                issuer_policy: Evidence::Unavailable,
+                scope: Evidence::Unavailable,
+            };
+            let evidence = campaign
+                .assess_compatibility_profile(profile, &unobserved, assessed_at)
+                .ok()
+                .map(|scoped| scoped.assessment.evidence);
+            let state = match &evidence {
+                Some(Evidence::Observed { value }) => serde_json::to_value(value)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_string))
+                    .unwrap_or_else(|| "unavailable".into()),
+                Some(Evidence::Missing) => "missing".into(),
+                _ => "unavailable".into(),
+            };
+            let in_window = assessed_at >= profile.validity.not_before
+                && assessed_at < profile.validity.expires_at;
+            if !in_window {
+                reasons.push("the declaration is outside its validity window".into());
+            }
+            if state != "satisfied" {
+                reasons.push(format!("declared required evidence is {state}"));
+            }
+            properties.extend([
+                (
+                    "tokenscope.declaration".into(),
+                    format!("{} {}", profile.profile.id, profile.profile.version),
+                ),
+                ("tokenscope.declaration.sha256".into(), sha256.clone()),
+                ("tokenscope.declaration.evidence".into(), state),
+                (
+                    "tokenscope.declaration.assessed_at".into(),
+                    assessed_at.to_string(),
+                ),
+                (
+                    "tokenscope.declaration.not_verified".into(),
+                    "runtime name and version, issuer policy, exclusions".into(),
+                ),
+            ]);
+        }
+    }
+    let mut suite = format!(
+        "  <testsuite name=\"tokenscope.required-evidence\" tests=\"1\" failures=\"{}\" errors=\"0\" skipped=\"0\">\n    <properties>\n",
+        usize::from(!reasons.is_empty())
+    );
+    for (name, value) in &properties {
+        suite.push_str(&format!(
+            "      <property name=\"{}\" value=\"{}\"/>\n",
+            xml_escape(name),
+            xml_escape(value)
+        ));
+    }
+    suite.push_str(
+        "    </properties>\n    <testcase classname=\"tokenscope\" name=\"required evidence gate\">\n",
+    );
+    if !reasons.is_empty() {
+        suite.push_str(&format!(
+            "      <failure type=\"required-evidence\">{}</failure>\n",
+            xml_escape(&reasons.join("; "))
+        ));
+    }
+    suite.push_str("    </testcase>\n  </testsuite>\n");
+    let end = xml.rfind("</testsuites>").unwrap_or(xml.len());
+    xml.insert_str(end, &suite);
+    let code = if setup_error {
+        EXIT_SETUP
+    } else if reasons.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_VIOLATIONS
+    };
+    (xml, code)
 }
 
 fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
