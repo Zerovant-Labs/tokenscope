@@ -314,7 +314,8 @@ Claims were the five files above and this document. Differences from the plan:
 - An end-to-end `accepted` result does not need a new control. Generated scenarios without
   rejections, declared over those with an applicable verdict, are accepted from `run`.
 - Framework attaches declaration identity to declared scenarios only.
-- Cancellation is tested before the first scenario. Mid-campaign cancellation shares the
-  unchecked path's handling and has no separate declared-run test.
+- `--declaration` also refuses `--spec`.
+- Master tests cancellation before and at the checked call. Discarding partial results
+  mid-campaign is Framework behavior, covered by its own tests.
 
 Open: composed CLI, TUI, JUnit and Web parity under V08.

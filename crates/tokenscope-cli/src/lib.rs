@@ -144,7 +144,7 @@ pub enum Command {
         /// Reviewed PROFILE-1 declaration to record required-property evidence for. Needs the
         /// one built-in escrow target it names. A known program or build-lock mismatch is
         /// refused before anything runs.
-        #[arg(long, value_name = "PROFILE_JSON", conflicts_with = "config")]
+        #[arg(long, value_name = "PROFILE_JSON", conflicts_with_all = ["config", "specs"])]
         declaration: Option<PathBuf>,
         /// Output directory for artifacts (default: `tokenscope-out` or `$TOKENSCOPE_OUT`).
         #[arg(long)]

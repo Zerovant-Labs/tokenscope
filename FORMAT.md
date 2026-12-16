@@ -181,7 +181,7 @@ is requirements, never evidence. Its identity is the SHA-256 of its exact bytes.
 
 `run --target <target> --declaration <file>` records required-property evidence as the campaign
 executes. The target must be the one built-in escrow the declaration names:
-`demo-escrow-vulnerable` or `demo-escrow-corrected`. It cannot be combined with `--config`.
+`demo-escrow-vulnerable` or `demo-escrow-corrected`. It cannot be combined with `--config` or `--spec`.
 `runtime.dependency_lock_sha256` must name this build's product lock, `cargo_lock_sha256` in the
 [component manifest](integration/components.toml). The declaration changes no scenario,
 invariant or outcome.

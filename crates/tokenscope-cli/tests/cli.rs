@@ -2688,6 +2688,164 @@ fn a_satisfied_declared_subset_hides_no_failure_elsewhere() {
 }
 
 #[test]
+fn the_vulnerable_escrow_and_undeclared_violations_are_not_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |out: &Path, extra: &[&str]| {
+        let mut args = vec![
+            "run",
+            "--target",
+            VULN,
+            "--suite",
+            "core",
+            "--count",
+            "0",
+            "--out",
+            s(out),
+        ];
+        args.extend_from_slice(extra);
+        tokenscope(&args)
+    };
+    let plain = dir.path().join("plain");
+    assert_eq!(run(&plain, &[]).code, 1);
+    let (_, campaign) = saved_campaign(&plain);
+    let elf = fixture_digest("demo_escrow_vulnerable.so");
+    let program = campaign
+        .runs
+        .iter()
+        .filter_map(|run| run.trace.as_ref()?.provenance.as_ref())
+        .flat_map(|provenance| &provenance.program_elf_sha256)
+        .find_map(|(program, digest)| (*digest == elf).then(|| program.clone()))
+        .unwrap();
+    let ids = |class: OutcomeClass| -> Vec<String> {
+        campaign
+            .runs
+            .iter()
+            .filter(|run| run.outcome == class)
+            .map(|run| run.scenario_id.clone())
+            .collect()
+    };
+    let declare = |name: &str, scenarios: &[String]| {
+        let mut declaration = corrected_declaration(scenarios, &["INV-ACCT-001"]);
+        declaration["target"] =
+            serde_json::json!({"target_id": VULN, "program_id": program, "elf_sha256": elf});
+        write_json(dir.path(), name, &declaration)
+    };
+    let judge = |name: &str, declaration: &Path| {
+        let out = dir.path().join(name);
+        assert_eq!(run(&out, &["--declaration", s(declaration)]).code, 1);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(declaration)]);
+        assert_eq!(shown.code, 1, "{name}: {}", shown.stdout);
+        assert_eq!(
+            junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+            "not_accepted"
+        );
+        shown.stdout
+    };
+
+    // Declaring a violating scenario violates the declared scope.
+    let violating = ids(OutcomeClass::InvariantViolation);
+    let shown = judge("violating", &declare("violating.json", &violating));
+    assert_eq!(
+        junit_property(&shown, "tokenscope.declared_scope"),
+        "violated"
+    );
+
+    // A violation outside the declared scope still fails the campaign.
+    let holding = ids(OutcomeClass::Pass).into_iter().find(|id| {
+        let out = dir.path().join(format!("probe-{id}"));
+        let declaration = declare(&format!("{id}.json"), std::slice::from_ref(id));
+        run(&out, &["--declaration", s(&declaration)]);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(&declaration)]);
+        junit_property(&shown.stdout, "tokenscope.declared_scope") == "satisfied"
+    });
+    let holding = [holding.expect("a vulnerable-escrow scenario that holds")];
+    let shown = judge("undeclared", &declare("undeclared.json", &holding));
+    assert_eq!(
+        junit_property(&shown, "tokenscope.declared_scope"),
+        "satisfied"
+    );
+    assert!(shown.contains("a run recorded a violation"), "{shown}");
+}
+
+#[test]
+fn another_definition_version_or_position_is_not_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let selection = ["--no-suite", "--count", "1"];
+    let plain = dir.path().join("plain");
+    assert_eq!(run_corrected(&plain, &selection, &[]).code, 0);
+    let ids = vec![saved_campaign(&plain).1.runs[0].scenario_id.clone()];
+    let good = corrected_declaration(&ids, &["INV-ACCT-001"]);
+    for (name, pointer, value, expected) in [
+        (
+            "good",
+            "/profile/version",
+            serde_json::json!("1"),
+            "satisfied",
+        ),
+        (
+            "definition",
+            "/required_properties/0/property/definition_version",
+            serde_json::json!("tokenscope-framework/escrow/v2"),
+            "incomplete",
+        ),
+        (
+            "position",
+            "/required_properties/0/positions",
+            serde_json::json!([50]),
+            "incomplete",
+        ),
+    ] {
+        let mut declaration = good.clone();
+        *declaration.pointer_mut(pointer).unwrap() = value;
+        let path = write_json(dir.path(), &format!("{name}.json"), &declaration);
+        let out = dir.path().join(name);
+        let ran = run_corrected(&out, &selection, &["--declaration", s(&path)]);
+        assert_eq!(ran.code, 0, "{name}: {}", ran.stderr);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(&path)]);
+        assert_eq!(
+            junit_property(&shown.stdout, "tokenscope.declared_scope"),
+            expected,
+            "{name}"
+        );
+        assert_eq!(shown.code, i32::from(expected != "satisfied"), "{name}");
+    }
+}
+
+#[test]
+fn a_setup_error_in_an_undeclared_run_exits_three() {
+    let dir = tempfile::tempdir().unwrap();
+    let samples = framework_fixtures().join("declaration-identity");
+    let json = fs::read_to_string(samples.join("campaign-bound-v1.json")).unwrap();
+    let mut campaign = Campaign::from_json(&json).unwrap();
+    let mut broken = campaign.runs[0].clone();
+    broken.scenario.seed += 1;
+    broken.scenario_id = broken.scenario.id();
+    broken.outcome = OutcomeClass::SetupError;
+    broken.trace = None;
+    campaign.runs.push(broken);
+    let campaign = Campaign::new(campaign.target, campaign.seed, campaign.runs);
+    let id = store_saved_campaign(dir.path(), &campaign.to_json());
+    let declaration = samples.join("declaration-v1.json");
+    let shown = strict_report(
+        dir.path(),
+        &id,
+        &["--declaration", s(&declaration), "--assessed-at", "2"],
+    );
+    assert_eq!(shown.code, 3, "{}{}", shown.stdout, shown.stderr);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.declared_scope"),
+        "satisfied"
+    );
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+        "not_accepted"
+    );
+}
+
+#[test]
 fn a_declared_run_refuses_before_execution_and_writes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let scenarios = vec!["sc_887f80cfe420065b".to_string()];
@@ -2783,6 +2941,21 @@ fn a_declared_run_refuses_before_execution_and_writes_nothing() {
 
     let config = tokenscope(&["run", "--config", s(&good), "--declaration", s(&good)]);
     assert_eq!(config.code, 2, "{}", config.stderr);
+    let spec = tokenscope(&[
+        "run",
+        "--target",
+        FIXED,
+        "--spec",
+        s(&good),
+        "--declaration",
+        s(&good),
+    ]);
+    assert_eq!(spec.code, 2, "{}", spec.stderr);
+    assert!(
+        spec.stderr.contains("cannot be used with"),
+        "{}",
+        spec.stderr
+    );
 }
 
 // ---- Read-only scenario inventory ----

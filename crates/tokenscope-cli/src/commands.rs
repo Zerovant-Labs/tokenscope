@@ -2079,6 +2079,57 @@ mod cancellation_tests {
         assert!(!out_dir.exists(), "no artifact may be written");
     }
 
+    /// Sets the flag when the run first writes, which guided generation does after the
+    /// command's own cancellation check and before the checked engine call.
+    struct CancelOnWrite<'a>(&'a AtomicBool);
+
+    impl Write for CancelOnWrite<'_> {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0.store(true, Ordering::Relaxed);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_declared_run_cancelled_inside_the_checked_call_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let sample =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/components/framework");
+        let components = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integration/components.toml"),
+        )
+        .unwrap();
+        let revision = components
+            .split("[framework]")
+            .nth(1)
+            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("rev = \"")))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap();
+        let mut declared = spec("demo-escrow-corrected");
+        declared.strategy = Strategy::Guided;
+        declared.count = 1;
+        declared.declaration = Some(
+            read_declaration(
+                &sample
+                    .join(revision)
+                    .join("fixtures/declaration-identity/declaration-v1.json"),
+            )
+            .unwrap(),
+        );
+        let flag = AtomicBool::new(false);
+        let error = run_campaigns(&declared, out_dir.clone(), &mut CancelOnWrite(&flag), &flag)
+            .expect_err("a cancelled run is not a success");
+        assert!(flag.load(Ordering::Relaxed), "the run wrote nothing");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        assert!(error.to_string().contains("results are incomplete"));
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
     #[test]
     fn completed_jobs_keep_their_artifacts_in_the_report() {
         let targets = ["a".to_string(), "b".to_string(), "c".to_string()];

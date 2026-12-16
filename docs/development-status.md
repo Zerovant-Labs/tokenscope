@@ -1185,16 +1185,21 @@ restore Web `e2a97ec` and leave the M04-4A Rust composition.
 `report --declaration` reports declared scope and campaign disposition separately
 ([format](../FORMAT.md#required-property-declarations), [design](decisions/required-property-evidence-integration.md)).
 This resolves G2 and the two blockers above. Three tests that expected `binding=unavailable` now
-expect the two results. Local verification: 157 workspace tests, both Clippy variants,
-formatting and 65 of 65 release checks.
+expect the two results. Local verification: 161 workspace tests, both Clippy variants,
+formatting and 65 of 65 release checks. Without a declaration, 227 artifacts and reports from
+binaries built before and after the change are byte-identical.
 
 - Corrected core: a declared scenario that holds gives `satisfied` scope and `not_accepted`
   disposition for `INV-ACCT-001`, because of unexpected rejections elsewhere. `INV-SOLV-001`,
   alone or with `INV-CUST-001`, is not accepted either.
 - A campaign of generated scenarios without rejections, declared over those with an applicable
   verdict, is `accepted`. This is an end-to-end control from `run`, with no new fixture.
-- Program, ELF and lock mismatches, other targets and batch scope exit `2`, unprepared programs
-  exit `3`, and none writes an artifact. Cancellation is tested before the first scenario only.
+- The vulnerable escrow is not accepted, including when the violation is only in an undeclared
+  scenario. A missing scenario, another definition version or position, an edited declaration,
+  an unestablished identity and a historical ledger are not accepted.
+- Program, ELF and lock mismatches, other targets, `--spec` and batch scope exit `2`, unprepared
+  programs exit `3`, and none writes an artifact. A run cancelled before the checked call writes
+  nothing. Discarding partial results mid-campaign rests on Framework's verification.
 
 | ID | Disposition | What remains |
 | --- | --- | --- |
