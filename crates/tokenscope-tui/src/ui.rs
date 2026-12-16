@@ -600,6 +600,80 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
     );
 }
 
+/// The projection of the run at `index`: recorded in a saved view, projected from a live run.
+fn execution_of(app: &App, index: usize) -> Option<ExecutionView> {
+    if app.is_read_only() {
+        app.saved_run(index)?.execution.value().cloned()
+    } else {
+        projected_execution(app.runs.get(index)?)
+    }
+}
+
+/// What a finding rests on and what it does not establish, for the selected finding.
+fn finding_context(app: &App) -> Vec<Line<'static>> {
+    let (Some(finding), Some(index)) = (app.selected_finding(), app.selected_finding_run()) else {
+        return Vec::new();
+    };
+    let run = &app.runs[index];
+    let execution = execution_of(app, index);
+    let applied = execution.as_ref().map_or_else(
+        || "unknown".to_string(),
+        |e| saved::flag(&e.has_applicable_verdicts),
+    );
+    let required = match execution.as_ref().map(|e| (&e.required_properties, e)) {
+        None => "unavailable, no trace".to_string(),
+        Some((Evidence::Observed { value }, execution)) => {
+            match value
+                .properties
+                .iter()
+                .position(|p| p.property_id == finding.invariant_id)
+            {
+                None => "this invariant is not in the run's declaration".into(),
+                Some(property) => {
+                    let positions: Vec<String> = execution
+                        .required_positions
+                        .value()
+                        .into_iter()
+                        .flatten()
+                        .filter(|p| p.property_index == property)
+                        .map(|p| format!("step {} {}", p.step_index, saved::snake(&p.status)))
+                        .collect();
+                    format!("declared, {}", positions.join(", "))
+                }
+            }
+        }
+        Some((other, _)) => saved::state(other),
+    };
+    let source = app.saved_view().map_or_else(
+        || {
+            app.campaign.as_ref().map_or_else(
+                || "live campaign, not finished".to_string(),
+                |c| format!("campaign {}", c.id),
+            )
+        },
+        |view| format!("saved file sha256 {}", view.source.sha256),
+    );
+    vec![
+        plain("Observed finding. Exploitability is NOT confirmed. Review: not recorded."),
+        kv("finding id", finding.id.clone()),
+        kv(
+            "evidence",
+            format!(
+                "run {index}, scenario {} ({})",
+                run.scenario.name, finding.scenario_id
+            ),
+        ),
+        kv("source", source),
+        kv("verdicts applied", applied),
+        kv("required-property record", required),
+        kv(
+            "reproduce (shown, not run)",
+            finding.reproduction.command.clone(),
+        ),
+        plain(""),
+    ]
+}
+
 /// The shared projection of one live run's execution, as a saved campaign of it would read.
 fn projected_execution(run: &RunRecord) -> Option<ExecutionView> {
     let campaign = Campaign::new(
@@ -631,10 +705,11 @@ fn findings(frame: &mut Frame, app: &App, area: Rect) {
     let (list, mut st) = selectable(items, app.finding_sel, format!("Findings ({})", all.len()));
     frame.render_stateful_widget(list, left, &mut st);
     let detail = match app.selected_finding() {
-        Some(f) => render_finding_text(f)
-            .lines()
-            .map(|l| plain(l.to_string()))
-            .collect(),
+        Some(f) => {
+            let mut lines = finding_context(app);
+            lines.extend(render_finding_text(f).lines().map(|l| plain(l.to_string())));
+            lines
+        }
         None => vec![plain("No findings.")],
     };
     frame.render_widget(para(detail, "Evidence", app.scroll), right);
@@ -1136,7 +1211,7 @@ mod saved {
     }
 
     /// The state name of a field that is not observed, for use where a value is not shown.
-    fn state<T>(evidence: &Evidence<T>) -> String {
+    pub(super) fn state<T>(evidence: &Evidence<T>) -> String {
         shown(evidence, |_| "recorded".into())
     }
 
@@ -1161,12 +1236,12 @@ mod saved {
         shown(evidence, quantity)
     }
 
-    fn flag(evidence: &Evidence<bool>) -> String {
+    pub(super) fn flag(evidence: &Evidence<bool>) -> String {
         shown(evidence, |value| value.to_string())
     }
 
     /// `RedactedReport` as `redacted_report`: a plain name for a projection enum.
-    fn snake(value: &impl Debug) -> String {
+    pub(super) fn snake(value: &impl Debug) -> String {
         let debug = format!("{value:?}");
         let mut out = String::new();
         for (i, ch) in debug.chars().enumerate() {
@@ -1697,7 +1772,14 @@ mod saved {
         frame.render_stateful_widget(widget, left, &mut list_state);
         let detail = list
             .get(app.finding_sel.min(list.len().saturating_sub(1)))
-            .map_or_else(|| vec![plain("No findings recorded.")], finding_lines);
+            .map_or_else(
+                || vec![plain("No findings recorded.")],
+                |finding| {
+                    let mut lines = finding_context(app);
+                    lines.extend(finding_lines(finding));
+                    lines
+                },
+            );
         frame.render_widget(para(detail, "Evidence", app.scroll), right);
     }
 

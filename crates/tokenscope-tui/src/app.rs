@@ -402,6 +402,19 @@ impl App {
         self.runs.iter().flat_map(|r| r.findings.iter()).collect()
     }
 
+    /// Position in [`App::runs`] of the run that recorded the selected finding.
+    pub fn selected_finding_run(&self) -> Option<usize> {
+        let positions: Vec<usize> = self
+            .runs
+            .iter()
+            .enumerate()
+            .flat_map(|(i, r)| r.findings.iter().map(move |_| i))
+            .collect();
+        positions
+            .get(self.finding_sel.min(positions.len().saturating_sub(1)))
+            .copied()
+    }
+
     /// Currently selected finding.
     pub fn selected_finding(&self) -> Option<&Finding> {
         let f = self.findings();

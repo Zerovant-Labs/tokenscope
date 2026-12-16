@@ -1332,3 +1332,54 @@ fn an_extended_case_says_which_mode_it_needs() {
     let screen = render_to_string(&app, 260, 60);
     assert!(screen.contains("needs the 13-invariant set"), "{screen}");
 }
+
+// ---- Findings context (TUI04) ----
+
+#[test]
+fn a_finding_shows_identity_evidence_and_that_exploitability_is_unconfirmed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = finished_app(VULN, dir.path().to_path_buf());
+    live.screen = Screen::Findings;
+    let campaign = live.campaign.clone().unwrap();
+    let mut saved =
+        App::from_saved(import_evidence(EvidenceKind::Campaign, &campaign.to_json()).unwrap())
+            .unwrap();
+    saved.screen = Screen::Findings;
+    for app in [&mut live, &mut saved] {
+        for selected in [0, app.findings().len() - 1] {
+            app.finding_sel = selected;
+            let finding = app.selected_finding().unwrap().clone();
+            let run = app.selected_finding_run().unwrap();
+            assert!(app.runs[run].findings.contains(&finding));
+            let screen = render_to_string(app, 260, 70);
+            for expected in [
+                "Exploitability is NOT confirmed. Review: not recorded.".to_string(),
+                format!("finding id: {}", finding.id),
+                format!("run {run}, scenario {}", app.runs[run].scenario.name),
+                "verdicts applied: true".to_string(),
+                "required-property record: unknown".to_string(),
+                "reproduce (shown, not run): ".to_string(),
+                finding.invariant_id.clone(),
+            ] {
+                assert!(screen.contains(&expected), "{expected}\n{screen}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_saved_finding_keeps_unknown_applicability_and_exact_values() {
+    let mut app = saved_app("legacy.json");
+    let screen = saved_screen(&mut app, Screen::Findings);
+    assert!(screen.contains("verdicts applied: unknown"), "{screen}");
+    assert!(screen.contains("source: saved file sha256 "), "{screen}");
+    let finding = app.selected_finding().unwrap().clone();
+    assert!(screen.contains(&finding.expected), "{screen}");
+    for delta in &finding.deltas {
+        assert!(
+            screen.contains(&format!("{} -> {}", delta.before, delta.after)),
+            "{screen}"
+        );
+    }
+    assert!(!screen.to_lowercase().contains("confirmed vulnerability"));
+}
