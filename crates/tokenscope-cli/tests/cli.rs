@@ -2958,6 +2958,120 @@ fn a_declared_run_refuses_before_execution_and_writes_nothing() {
     );
 }
 
+// ---- V08: composed parity over recorded campaigns ----
+
+/// Completeness and satisfaction of each run as `view` projects them, in the words strict JUnit
+/// uses. `None` where the projection carries no required-property summary for the run.
+fn viewed_evidence(path: &Path) -> Vec<Option<(&'static str, &'static str)>> {
+    let shown = view(path, "campaign", "json");
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    let projection: serde_json::Value = serde_json::from_str(&shown.stdout).unwrap();
+    projection["runs"]["value"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|run| {
+            let required = &run["execution"]["value"]["required_properties"]["value"];
+            let complete = required["complete"].as_bool()?;
+            let satisfaction = match required["satisfied"]["value"].as_bool() {
+                Some(true) => "held",
+                Some(false) => "violated",
+                None => "not established",
+            };
+            let completeness = if complete { "complete" } else { "incomplete" };
+            Some((completeness, satisfaction))
+        })
+        .collect()
+}
+
+/// One saved campaign read by `view`, strict JUnit, legacy JUnit and the TUI dashboard. Returns
+/// the number of property-verified runs. The file is left byte for byte as it was.
+fn assert_interfaces_agree(out: &Path, declaration: &Path) -> usize {
+    let (json, campaign) = saved_campaign(out);
+    let path = only_dir(out).join("campaign.json");
+    let strict = strict_report(out, &campaign.id, &[]);
+    let declared = strict_report(out, &campaign.id, &["--declaration", s(declaration)]);
+    let mut verified = 0;
+    for (index, viewed) in viewed_evidence(&path).into_iter().enumerate() {
+        let property = |xml, name: &str| {
+            junit_property(xml, &format!("tokenscope.run.{index}.{name}")).to_string()
+        };
+        let recorded = (
+            property(&strict.stdout, "completeness"),
+            property(&strict.stdout, "satisfaction"),
+        );
+        match viewed {
+            Some((completeness, satisfaction)) => {
+                assert_eq!(recorded.0, completeness, "run {index}");
+                assert_eq!(recorded.1, satisfaction, "run {index}");
+            }
+            None => assert_eq!(recorded.1, "not established", "run {index}"),
+        }
+        // Judging a declaration changes no recorded state.
+        assert_eq!(property(&declared.stdout, "completeness"), recorded.0);
+        assert_eq!(property(&declared.stdout, "satisfaction"), recorded.1);
+        verified += usize::from(recorded.0 == "complete" && recorded.1 == "held");
+    }
+    let dashboard = tokenscope(&["tui", "--import", s(&path), "--snapshot", "dashboard"]);
+    assert_eq!(dashboard.code, 0, "{}", dashboard.stderr);
+    let count = format!("property-verified (required evidence held): {verified} ");
+    assert!(
+        dashboard.stdout.contains(&count),
+        "{count}\n{}",
+        dashboard.stdout
+    );
+    // Legacy JUnit states no property result and no disposition.
+    let legacy = tokenscope(&["report", &campaign.id, "--out", s(out), "--format", "junit"]);
+    assert!(!legacy.stdout.contains("tokenscope."), "{}", legacy.stdout);
+    assert_eq!(fs::read_to_string(&path).unwrap(), json);
+    verified
+}
+
+#[test]
+fn v08_recorded_campaigns_read_alike_on_every_interface() {
+    let dir = tempfile::tempdir().unwrap();
+    let selection = ["--no-suite", "--count", "4"];
+    let plain = dir.path().join("plain");
+    run_corrected(&plain, &selection, &[]);
+    let ids: Vec<_> = saved_campaign(&plain)
+        .1
+        .runs
+        .iter()
+        .map(|run| run.scenario_id.clone())
+        .collect();
+    let declaration = write_json(
+        dir.path(),
+        "declaration.json",
+        &corrected_declaration(&ids, &["INV-ACCT-001"]),
+    );
+    let out = dir.path().join("recorded");
+    run_corrected(&out, &selection, &["--declaration", s(&declaration)]);
+    let verified = assert_interfaces_agree(&out, &declaration);
+    assert!(verified > 0 && verified < ids.len(), "{verified}");
+
+    // A ledger whose observation digest no longer matches verifies nothing anywhere.
+    let (json, campaign) = saved_campaign(&out);
+    let mut stale: serde_json::Value = serde_json::from_str(&json).unwrap();
+    for run in stale["runs"].as_array_mut().unwrap() {
+        if let Some(ledger) = run["trace"].get_mut("required_property_evidence") {
+            ledger["observation_sha256"] = "0".repeat(64).into();
+        }
+    }
+    let stale_out = dir.path().join("stale");
+    fs::create_dir_all(&stale_out).unwrap();
+    store_saved_campaign(&stale_out, &stale.to_string());
+    assert_eq!(assert_interfaces_agree(&stale_out, &declaration), 0);
+    let shown = strict_report(
+        &stale_out,
+        &campaign.id,
+        &["--declaration", s(&declaration)],
+    );
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+        "not_accepted"
+    );
+}
+
 // ---- Read-only scenario inventory ----
 
 /// Run in `dir` with no programs available, so anything that tried to execute would fail.
