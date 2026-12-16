@@ -524,7 +524,7 @@ fn a_cancelled_campaign_is_never_labelled_finished() {
 // ---- Read-only import of saved campaigns (TUI10) ----
 
 use tokenscope_model::{
-    Campaign, ModelError,
+    Campaign, CorpusCase, ModelError,
     evidence_view::{EvidenceKind, ImportedEvidence},
     trace::evidence_sha256,
 };
@@ -1190,4 +1190,145 @@ fn long_names_wrap_in_detail_views_and_selection_stays_on_screen() {
     );
     press(&mut list, KeyCode::Home);
     assert_eq!(list.selected, 0);
+}
+
+// ---- Read-only scenario inspection (TUI02) ----
+
+#[test]
+fn saved_scenarios_show_identity_completeness_and_relocation_limits() {
+    let mut app = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    for expected in [
+        "Inspection (read-only)",
+        "target: demo-escrow-corrected",
+        // The scenario's own seed, not the campaign's.
+        "seed: 12",
+        "actions: 1",
+        "matches the scenario content",
+        "steps recorded: 1 of 1 actions",
+        "verdicts applied: true",
+        "required properties: complete",
+        "not compared with this build",
+        "relocation: the file holds no program binaries.",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    assert!(app.pending.is_none());
+
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Scenarios);
+    for expected in [
+        "scenario config sha256: unknown",
+        "build lock: unknown",
+        "verdicts applied: unknown",
+        "required properties: unknown",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+
+    let mut generic = saved_app("exact-amounts.json");
+    let screen = saved_screen(&mut generic, Screen::Scenarios);
+    assert!(
+        screen.contains("generic observations: 1 of 1 steps"),
+        "{screen}"
+    );
+}
+
+#[test]
+fn inspection_follows_the_selection_and_the_filter() {
+    let mut app = saved_app("legacy.json");
+    app.screen = Screen::Scenarios;
+    press(&mut app, KeyCode::Down);
+    let name = app.selected_run().unwrap().scenario.name.clone();
+    let actions = app.selected_run().unwrap().scenario.actions.len();
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    assert!(screen.contains(&name));
+    assert!(screen.contains(&format!("actions: {actions}")), "{screen}");
+    press(&mut app, KeyCode::Char('/'));
+    for c in "no-such-scenario".chars() {
+        press(&mut app, KeyCode::Char(c));
+    }
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    assert!(
+        screen.contains("No scenario matches the filter."),
+        "{screen}"
+    );
+    // Tall and narrow keeps the inspection under the list.
+    press(&mut app, KeyCode::Esc);
+    let narrow = render_to_string(&app, 90, 40);
+    assert!(narrow.contains("Inspection (read-only)"), "{narrow}");
+}
+
+// ---- Local corpus metadata (TUI07) ----
+
+#[test]
+fn corpus_cases_show_identity_compatibility_and_relocation_notices() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/corpus");
+    let text = std::fs::read_to_string(source.join("rc_887f80cfe420065b.json")).unwrap();
+    let built_in = CorpusCase::from_json(&text).unwrap();
+    std::fs::write(dir.path().join(format!("{}.json", built_in.id)), &text).unwrap();
+
+    // A target this build has no adapter for, with a spec path, under a different file name.
+    let mut scenario = built_in.scenario.clone();
+    scenario.target = "custom-ledger".into();
+    let custom = CorpusCase::new("custom", scenario, built_in.expect.clone())
+        .with_target_spec("specs/missing.json");
+    std::fs::write(dir.path().join("renamed.json"), custom.to_json()).unwrap();
+
+    let mut options = opts(FIXED, PathBuf::from("unused"));
+    options.corpus_dir = dir.path().to_path_buf();
+    let mut app = App::new(options);
+    load_corpus(&mut app);
+    assert_eq!(app.corpus_cases.len(), 2, "{}", app.status);
+    app.screen = Screen::Corpus;
+    let index_of = |app: &App, id: &str| app.corpus_cases.iter().position(|c| c.id == id).unwrap();
+
+    app.corpus_sel = index_of(&app, &built_in.id);
+    let screen = render_to_string(&app, 260, 60);
+    for expected in [
+        "schema version: 1",
+        "target: demo-escrow-corrected",
+        "the case id matches its scenario content",
+        "compatibility: replayable here",
+        "Treat cases from customer work as private",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    assert!(
+        screen.contains(&evidence_sha256(text.as_bytes())),
+        "{screen}"
+    );
+
+    app.corpus_sel = index_of(&app, &custom.id);
+    let screen = render_to_string(&app, 260, 60);
+    for expected in [
+        "not replayable here: no adapter for custom-ledger",
+        "specs/missing.json (not found from this working directory)",
+        "file sha256: unknown, the file is not named after the case id",
+        "relocation: a case holds no program binaries",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    // Looking at cases requests nothing and changes nothing on disk.
+    assert!(app.pending.is_none());
+    assert!(app.corpus_results.is_empty());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
+#[test]
+fn an_extended_case_says_which_mode_it_needs() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/corpus");
+    let text = std::fs::read_to_string(source.join("rc_887f80cfe420065b.json")).unwrap();
+    let mut case = CorpusCase::from_json(&text).unwrap();
+    case.extended = true;
+    std::fs::write(dir.path().join(format!("{}.json", case.id)), case.to_json()).unwrap();
+    let mut options = opts(FIXED, PathBuf::from("unused"));
+    options.corpus_dir = dir.path().to_path_buf();
+    let mut app = App::new(options);
+    load_corpus(&mut app);
+    app.screen = Screen::Corpus;
+    let screen = render_to_string(&app, 260, 60);
+    assert!(screen.contains("needs the 13-invariant set"), "{screen}");
 }

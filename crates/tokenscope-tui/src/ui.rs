@@ -9,8 +9,8 @@ use ratatui::{
 };
 use tokenscope_invariants::Verdict;
 use tokenscope_model::{
-    Action, Campaign, MintExtension, ObservationModel, OutcomeClass, RunRecord, SCHEMA_VERSION,
-    Severity, Snapshot, StepStatus, Totals,
+    Action, Campaign, CorpusCase, MintExtension, ObservationModel, OutcomeClass, RunRecord,
+    SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
         DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
         Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
@@ -836,11 +836,67 @@ fn corpus(frame: &mut Frame, app: &App, area: Rect) {
                 )),
                 None => l.push(plain("Press p or Enter to replay this case.")),
             }
+            l.extend(case_metadata_lines(app, c));
             l
         }
         None => vec![plain("The corpus is empty.")],
     };
     frame.render_widget(para(lines, "Case", app.scroll), right);
+}
+
+/// Identity, compatibility and relocation notices of a trusted local case.
+fn case_metadata_lines(app: &App, case: &CorpusCase) -> Vec<Line<'static>> {
+    let meta = app.corpus_meta.get(&case.id);
+    let mut lines = vec![
+        plain(""),
+        kv("schema version", case.schema_version.to_string()),
+        kv("target", case.scenario.target.clone()),
+        kv("seed", case.scenario.seed.to_string()),
+        kv("actions", case.scenario.actions.len().to_string()),
+        kv(
+            "identity",
+            "the case id matches its scenario content (checked on load)",
+        ),
+    ];
+    if let Some(meta) = meta {
+        lines.push(kv("file", meta.path.display().to_string()));
+        lines.push(kv(
+            "file sha256",
+            meta.sha256
+                .clone()
+                .unwrap_or_else(|| "unknown, the file is not named after the case id".into()),
+        ));
+    }
+    let compatibility = match meta {
+        None => "unknown".into(),
+        Some(meta) if !meta.has_adapter => format!(
+            "not replayable here: no adapter for {}, and the TUI loads no target spec",
+            case.scenario.target
+        ),
+        Some(_) if case.extended && !app.opts.extended => {
+            "needs the 13-invariant set: press x before replaying".into()
+        }
+        Some(_) => "replayable here".into(),
+    };
+    lines.push(kv("compatibility", compatibility));
+    if let Some(spec) = &case.target_spec {
+        let found = if meta.and_then(|m| m.spec_present) == Some(true) {
+            "found"
+        } else {
+            "not found from this working directory"
+        };
+        lines.push(kv(
+            "target spec",
+            format!("{spec} ({found}); `tokenscope corpus replay` uses it, this view does not"),
+        ));
+    }
+    lines.push(plain(
+        "relocation: a case holds no program binaries, and a relative spec path resolves from where the command runs.",
+    ));
+    lines.push(plain(
+        "Cases stay in this directory. Treat cases from customer work as private.",
+    ));
+    lines
 }
 
 fn reports(frame: &mut Frame, app: &App, area: Rect) {
@@ -1290,7 +1346,112 @@ mod saved {
             if app.filtering { "_" } else { "" }
         );
         let (list, mut list_state) = selectable(items, app.selected, title);
-        frame.render_stateful_widget(list, area, &mut list_state);
+        // Beside the list when wide, under it when tall, and left out when there is no room.
+        let (list_area, detail_area) = if area.width >= FULL_TAB_WIDTH {
+            let [left, right] =
+                Layout::horizontal([Constraint::Percentage(60), Constraint::Percentage(40)])
+                    .areas(area);
+            (left, Some(right))
+        } else if area.height >= 24 {
+            let [top, bottom] =
+                Layout::vertical([Constraint::Min(5), Constraint::Length(18)]).areas(area);
+            (top, Some(bottom))
+        } else {
+            (area, None)
+        };
+        frame.render_stateful_widget(list, list_area, &mut list_state);
+        if let Some(detail) = detail_area {
+            let lines = app.selected_index().map_or_else(
+                || vec![plain("No scenario matches the filter.")],
+                |index| inspection_lines(app, index),
+            );
+            frame.render_widget(para(lines, "Inspection (read-only)", 0), detail);
+        }
+    }
+
+    /// What identifies a saved scenario, how complete its evidence is and what moving the file
+    /// elsewhere would not carry with it.
+    fn inspection_lines(app: &App, index: usize) -> Vec<Line<'static>> {
+        let run = &app.runs[index];
+        let view = app.saved_run(index);
+        let trace = run.trace.as_ref();
+        let provenance = trace.and_then(|t| t.provenance.as_ref());
+        let actions = run.scenario.actions.len();
+        let mut lines = vec![
+            kv("target", run.scenario.target.clone()),
+            kv("seed", run.scenario.seed.to_string()),
+            kv("actions", actions.to_string()),
+            kv(
+                "identity",
+                if run.scenario.id() == run.scenario_id {
+                    format!("{} matches the scenario content", run.scenario_id)
+                } else {
+                    format!("{} DOES NOT match the scenario content", run.scenario_id)
+                },
+            ),
+        ];
+        lines.push(kv(
+            "scenario config sha256",
+            provenance.map_or_else(|| "unknown".into(), |p| short(&p.scenario_config_sha256)),
+        ));
+        lines.push(kv(
+            "build lock",
+            provenance.map_or_else(
+                || "unknown".into(),
+                |p| {
+                    format!(
+                        "{} (not compared with this build)",
+                        short(&p.runtime_dependency_lock_sha256)
+                    )
+                },
+            ),
+        ));
+        lines.push(plain("evidence completeness:"));
+        match trace {
+            None => lines.push(plain("  trace: missing, so no step evidence")),
+            Some(trace) => {
+                lines.push(plain(format!(
+                    "  steps recorded: {} of {actions} actions",
+                    trace.steps.len()
+                )));
+                if trace.observation_model == ObservationModel::Generic {
+                    let observed = trace
+                        .steps
+                        .iter()
+                        .filter(|step| step.observation.is_some())
+                        .count();
+                    lines.push(plain(format!(
+                        "  generic observations: {observed} of {} steps",
+                        trace.steps.len()
+                    )));
+                }
+            }
+        }
+        lines.push(plain(format!(
+            "  verdicts applied: {}",
+            view.map_or_else(|| "unknown".into(), |v| flag(&v.has_applicable_verdicts))
+        )));
+        let required = view.and_then(|v| v.execution.value()).map(|execution| {
+            match &execution.required_properties {
+                Evidence::Observed { value } if value.complete => "complete".into(),
+                Evidence::Observed { .. } => "incomplete".into(),
+                other => state(other),
+            }
+        });
+        lines.push(plain(format!(
+            "  required properties: {}",
+            required.unwrap_or_else(|| "unavailable".to_string())
+        )));
+        lines.push(plain("relocation: the file holds no program binaries."));
+        lines.push(plain(
+            "  Replay elsewhere needs the same programs, and a generic target's spec file.",
+        ));
+        lines
+    }
+
+    /// The first 16 characters of a digest, enough to compare by eye.
+    fn short(digest: &str) -> String {
+        digest.chars().take(16).collect()
     }
 
     fn step_lines(step: &StepView, lines: &mut Vec<Line<'static>>) {
