@@ -190,13 +190,27 @@ pub enum Command {
         /// `1` when any run does not establish its required evidence, `3` on a setup error.
         #[arg(long, value_enum, default_value = "legacy")]
         junit_policy: JunitPolicyArg,
-        /// Reviewed PROFILE-1 declaration the saved evidence must also satisfy. Needs the
-        /// strict policy. It is only read: nothing is added to the campaign.
+        /// Reviewed PROFILE-1 declaration to check the saved evidence against. Needs the strict
+        /// policy. Evidence is not yet bound to a declaration, so this reports consistency,
+        /// shows binding as unavailable and never passes. The file is only read.
         #[arg(long, value_name = "PROFILE_JSON")]
         declaration: Option<PathBuf>,
         /// Unix seconds at which the declaration's validity is judged (default: now).
         #[arg(long, value_name = "SECONDS", requires = "declaration")]
         assessed_at: Option<u64>,
+    },
+    /// List the predefined local control scenarios with their identities and recorded
+    /// expectations. Read-only: nothing is generated, run or loaded.
+    Scenarios {
+        /// `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow` for both.
+        #[arg(long, default_value = "demo-escrow")]
+        target: String,
+        /// `core`, `extensions`, `profiles`, `all`, `full` or `corpus` (default: every one).
+        #[arg(long)]
+        suite: Option<String>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: ViewFormat,
     },
     /// Validate a PROFILE-1 required-property declaration and print what it requires.
     Declaration {

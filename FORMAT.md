@@ -161,22 +161,55 @@ The strict report ends with a `tokenscope.required-evidence` test suite. Its pro
 `incomplete`, `unavailable` or `undeclared`) and, separately, `satisfaction` (`held`,
 `violated` or `not established`). Its one test case gates the campaign: it fails for a failed
 or unestablished run, a rejected run (which JUnit would only mark skipped), a setup error, a
-campaign with no runs or an unmet declaration. The strict command exits `0` when the gate
-passes, `1` when it does not and `3` when a run had a setup error.
+campaign with no runs or a supplied declaration (see below). The strict command exits `0` when
+the gate passes, `1` when it does not and `3` when a run had a setup error.
 
 ### Required-property declarations
 
 A declaration is a PROFILE-1 `compatibility_profile` v1 file with campaign scope, as the
 Framework specifies it. `tokenscope declaration <file>` validates and prints one.
-`--declaration <file>` additionally requires the saved evidence to satisfy it, with validity
-judged at `--assessed-at <unix seconds>` or now. The Framework matches the scenarios, profile
-revision, target, program ELF, build lock, property identities and positions. The report
-records the declaration's ID, version, SHA-256, evidence state and assessment time.
+
+**Supplying a declaration does not yet produce a passing result.** Saved evidence records a
+declaration's ID and version, not its digest, so nothing shows that the supplied file is the one
+that governed the recording. `--declaration <file>` therefore reports two separate things:
+
+- `tokenscope.declaration.binding`: `unavailable` for every campaign the product can read today.
+  The gate fails and the command exits `1` (`3` on a setup error).
+- `tokenscope.declaration.consistency`: whether the saved evidence agrees with the supplied
+  file, from the Framework's matching of scenarios, profile revision, target, program ELF, build
+  lock, property identities and positions. `satisfied` here means consistent, not verified.
+
+Validity is judged at `--assessed-at <unix seconds>` or now. The report also records the
+supplied file's ID, version, SHA-256 and assessment time. The digest identifies the file that
+was supplied, not the one that governed the run.
 
 A declaration is requirements, never evidence. It is not written into a campaign, fills in no
-missing verdict and does not verify a run retroactively. Runtime name and version, issuer
-policy and exclusions are **not** verified, and no compatibility disposition is produced.
-Without a declaration, strict reporting applies only what the campaign itself recorded.
+missing verdict and does not verify a run retroactively. Each run's recorded `completeness` and
+`satisfaction` are the same with or without it. Runtime name and version, issuer policy and
+exclusions are **not** verified, and no compatibility disposition is produced. Without a
+declaration, strict reporting applies only what the campaign itself recorded.
+
+## Scenario inventory
+
+`tokenscope scenarios` lists the predefined local control scenarios of the built-in escrow
+targets. It runs nothing, loads no program, generates no seeded or guided scenario and writes
+nothing. `--target` takes `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow`,
+the default, for both. `--suite` takes `core`, `extensions`, `profiles`, `all`, `full` or
+`corpus`; without it every one is listed. Invalid input exits `2`.
+
+`--format json` writes `{schema_version: 1, kind: "scenario_inventory", scenarios[],
+corpus_cases_not_installed[]}`. Each scenario is `{scenario_id, name, target, suites[],
+actions[], corpus_case}`:
+
+- `scenario_id` is the content identity a campaign records. A scenario listed by several suites
+  appears once, with each in `suites`.
+- `actions[]` are `{action, expects_rejection}`. The flag is the scenario's own expectation. A
+  name that suggests failure records none.
+- `corpus_case` is `{case_id, expected_outcome, expected_violations[]}` for a checked-in corpus
+  case, else `null`. Suite scenarios record no outcome expectation.
+
+Only the checked-in cases are read, by ID, from `fixtures/corpus` under the working directory.
+Those not found there are listed in `corpus_cases_not_installed`.
 
 ## Framework-defined artifacts and projections
 
