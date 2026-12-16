@@ -150,6 +150,28 @@ and historical samples offline. Satisfaction was unknown and historically
 satisfied respectively. Campaign disposition stayed unavailable and neither
 import sent requests.
 
+#### WEB21 and V16 receipt
+
+Web returned standalone WEB21 and V16 acceptance for the pinned revision
+`e2a97ecc50d8c3d216be73073004eb61286ed9b0`. Its Chromium receipt supports the
+V08 G4 assessment of stale ledgers and the G5 assessment of completeness and
+satisfaction display. It supplies standalone viewer evidence for G6 and meets
+the WEB21/V16 prerequisite for V09. The M04-3 served-page smoke test covers
+historical and missing-lock imports. [Web handoff](https://github.com/Zerovant-Labs/tokenscope-web/pull/15) · [Hosted Web verification](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49747367355)
+
+**Known limitation.** In the pinned viewer, an imported VIEW-1 projection can
+display **Complete** and **Satisfied** beside a required position marked
+`violated` or `missing`. A positive summary on a contradictory projection
+cannot support an acceptance decision. V08 and V09 remain open at the product
+level, and M04-3 remains an adoption candidate awaiting owner review.
+
+**Next M04.** Review the Web correction at merged revision
+`d406fa49f6fa814fb7a768fc2c453e1d15c042da` alongside the upcoming Framework and
+Scan handoffs. The corrected bundle has SHA-256
+`f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c`. Web verified
+that it flags conflicting summaries, withholds the positive claims, and
+preserves the recorded positions and original bytes. [Correction handoff](https://github.com/Zerovant-Labs/tokenscope-web/pull/16) · [Hosted main verification](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49752219453)
+
 **Redistribution decision pending.** Both exporter boundary tests passed. The
 real exporter refused Framework before fetch or output, so the hosted
 `public-evaluation` job is expected to fail. No archive or archive provenance
