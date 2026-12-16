@@ -1162,13 +1162,22 @@ not its digest, so that did not show which declaration governed the recording. I
 | Unbound declarations cannot pass | #51 | `e23e36939278a274eac296463ec88e9b7c300bba` |
 | Read-only scenario inventory (`tokenscope scenarios`) | #52 | `7fc635ca792751f7b9f28d3754e4c5583e6987b6` |
 
-### Remaining blockers
+### Dispositions after M04-4
 
-1. **Framework identity binding.** The M04-3 candidate reads saved declaration identity.
-   Campaign-wide program and build-lock checks before execution still require a Framework interface.
-2. **Recording during `run`** depends on that interface and separate implementation approval.
-3. **Web and composed parity.** Review the corrected VIEW-1 reader in the next M04.
-   The current candidate's composed evidence covers the served bundle and a limited offline smoke test.
+M04-4 adopts Framework `719fa6d`, Scan `8729686` and Web `d406fa4`
+([ledger](component-updates.md#m04-4b)). Framework now supplies declaration
+identity and checked campaign execution, and the corrected viewer resolves the
+VIEW-1 contradiction. No product command records a ledger yet.
+
+| ID | Disposition | What remains |
+| --- | --- | --- |
+| V08 | PARTIAL | Checked recording with `run --declaration` and the two-result report (Draft PR #50). Then the CLI, TUI, JUnit and embedded Web comparison on the same recorded artifacts, replacing the first-pass Web column above. |
+| V09 | NOT ACCEPTED, prerequisites available | Composed import and report accuracy over the adopted bundle, CLI and TUI: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. The M04-4B viewer selection is supporting evidence only. |
+| TUI12 | NOT STARTED, read-only preview only | The Framework strict reader arrived with M04-3. The preview needs its own assignment. Generic execution stays disabled without hard resource isolation. |
+| TUI15 | NOT STARTED, prerequisites available | Saved observation and coverage view over OBSERVATION-1. |
+
+**Next assignment:** Draft PR #50 recording. It and TUI12 and TUI15 each write
+files in this repository, so they run one at a time.
 
 ## Backlog status
 
@@ -1192,4 +1201,4 @@ not its digest, so that did not show which declaration governed the recording. I
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | G1 and G3 resolved, G2 partly resolved. Standalone Web evidence supports the G4 to G6 assessments. The VIEW-1 limitation and composed parity remain open. |
+| V08 | PARTIAL | G1 and G3 resolved, G2 partly resolved. The VIEW-1 correction is adopted. Checked recording and composed parity remain open. |

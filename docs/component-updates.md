@@ -79,6 +79,7 @@ restores them.
 | M04-2 (TS-R2-7CB93BB6-P01) | [`df4d6e0`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/df4d6e09471a72a64b0621bd55d1bf4a126cff58) | [`ca42955`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/ca429554cfc4ffd270457cdb3877fe0850f3baea), merge of Scan PR 10 (COMPOSE-1) | unchanged, [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) | `d83d50d0…db6e3` | Framework `23cb3df`, Scan `3a15ee1`, lock `d722e7ba…6924` |
 | [M04-3](#m04-3) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
 | [M04-4A](#m04-4a) (TS-R2-7CB93BB6-P01) | `719fa6d` | `8729686` | unchanged, `e2a97ec` | `0aa37cfd…abb` | M04-3 pins above, lock `3ef9b318…ff838` |
+| [M04-4B](#m04-4b) (TS-R2-7CB93BB6-P01) | unchanged, `719fa6d` | unchanged, `8729686` | `d406fa4` | unchanged, `0aa37cfd…abb` | M04-4A pins above, Web `e2a97ec` |
 
 ### M04-2
 
@@ -237,3 +238,51 @@ this composition.
 **Rollback.** Revert this adoption with its approval to restore the M04-3
 selectors, lock, fixture revision and allowlist. Retain original declaration
 bytes and saved evidence.
+
+#### M04-4A acceptance
+
+Accepted at product revision `c8b6705c1830acd0167e3a19e7e04b6221bb645d`
+([#56](https://github.com/Zerovant-Labs/tokenscope/pull/56), then
+[#57](https://github.com/Zerovant-Labs/tokenscope/pull/57)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818257),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818601),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818249) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818156).
+The evaluation archive has SHA-256
+`aa12d22fa876419448b5f4f254acf43ec641916dac2bb9dda91e71d1cd899ef6` and 20,178
+content checksums. Its provenance file has SHA-256
+`31cdcee40cb49f7dfd34b0d62a674a0f32e4456420a298e464ce73ca9e29afb5`.
+
+### M04-4B
+
+TS-R2-7CB93BB6-P01, product base `c8b6705c1830acd0167e3a19e7e04b6221bb645d`.
+The corrected Web bundle only. Rust pins, `Cargo.lock` and fixtures do not change.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Web #16](https://github.com/Zerovant-Labs/tokenscope-web/pull/16), WEB12 | `d406fa49f6fa814fb7a768fc2c453e1d15c042da` | [passed](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49752219453) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Web `dist/web.html` and embedded page | `f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c` |
+
+The bundle was rebuilt from the pinned source and matched before it was embedded.
+153 workspace tests passed. A debug `tokenscope serve` returned those bytes on
+both page routes. With that server in place of Web's mock preview, 28 selected
+tests from the pinned suite passed in Chromium: page delivery, exact integers,
+saved evidence, declaration identity and every contradictory VIEW-1 control.
+The viewer withholds the positive claims, keeps the recorded positions and
+original bytes, and the import tests observe no requests. This selection is not
+the whole Web suite, uses no manual screen-reader pass and covers Chromium only.
+
+**Export approval.** The
+[M04-4B approval record](decisions/m04-4b-evaluation-export-approval.md)
+approves this Web revision in a separate change.
+
+**Remaining limits.** The page's documentation links name earlier Framework and
+Scan revisions, and `FORMAT.md` links name the M04-3 revisions. This composition
+is not a release candidate.
+
+**Rollback.** Revert this adoption with its approval to restore Web `e2a97ec`
+and its digest. It leaves the M04-4A Rust composition in place. That restores the
+VIEW-1 defect.
