@@ -524,7 +524,7 @@ fn a_cancelled_campaign_is_never_labelled_finished() {
 // ---- Read-only import of saved campaigns (TUI10) ----
 
 use tokenscope_model::{
-    ModelError,
+    Campaign, ModelError,
     evidence_view::{EvidenceKind, ImportedEvidence},
     trace::evidence_sha256,
 };
@@ -711,10 +711,15 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     let screen = saved_screen(&mut app, Screen::Dashboard);
     // The file records one passing run, but no applicability: it is unavailable, not held.
     assert!(screen.contains("passed: 1"), "{screen}");
-    assert!(screen.contains("unavailable: 1"), "{screen}");
+    assert!(
+        screen.contains("inconclusive: 1 (untested 0, unavailable 1"),
+        "{screen}"
+    );
     assert!(screen.contains("failed: 2"), "{screen}");
-    // No run is counted as held (the legend names the word, but no count row does).
-    assert!(!screen.contains("  held: "), "{screen}");
+    assert!(
+        screen.contains("property-verified (a check held): 0"),
+        "{screen}"
+    );
     assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
     // Live-run wording does not leak into a saved view.
     for live in ["suite:", "duration", "scenarios (finished)"] {
@@ -722,7 +727,7 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     }
     let mut control = saved_app("exact-amounts.json");
     let screen = saved_screen(&mut control, Screen::Dashboard);
-    assert!(screen.contains("untested: 1"), "{screen}");
+    assert!(screen.contains("inconclusive: 1 (untested 1"), "{screen}");
 }
 
 #[test]
@@ -928,4 +933,261 @@ fn a_rerun_stops_the_old_campaign_and_clears_the_cancelled_state() {
     assert!(old.load(Ordering::Relaxed), "the replaced campaign stops");
     assert!(!app.cancel.load(Ordering::Relaxed), "the new one does not");
     assert!(!app.cancelled && app.running);
+}
+
+// ---- Dashboard status separation, scope and provenance (TUI01) ----
+
+fn row(screen: &str, label: &str) -> String {
+    screen
+        .lines()
+        .find_map(|line| line.split(label).nth(1))
+        .unwrap_or_else(|| panic!("no row {label}\n{screen}"))
+        .split(['│', '('])
+        .next()
+        .unwrap()
+        .trim()
+        .to_string()
+}
+
+#[test]
+fn live_dashboard_separates_every_status_and_states_scope_and_provenance() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = finished_app(VULN, dir.path().to_path_buf());
+    let screen = render_to_string(&app, 160, 50);
+    assert!(screen.contains("Scope and provenance"), "{screen}");
+    assert!(screen.contains("local SVM run of demo-escrow-vulnerable"));
+    assert!(screen.contains("A held check is not a safety claim"));
+    assert!(screen.contains("Provenance: build lock "), "{screen}");
+    let campaign = app.campaign.clone().unwrap();
+    let report = Report::from_json(&render_json(&campaign)).unwrap();
+    let count = |label: &str| {
+        report
+            .runs
+            .iter()
+            .filter(|run| run.view_status().label() == label)
+            .count()
+            .to_string()
+    };
+    assert_eq!(
+        row(&screen, "property-verified (a check held): "),
+        count("held")
+    );
+    assert_eq!(row(&screen, "  failed: "), count("failed"));
+    assert_eq!(row(&screen, "  rejected: "), count("rejected"));
+    assert_eq!(row(&screen, "  setup-error: "), "0");
+    assert_eq!(row(&screen, "  cancelled, not run: "), "0");
+    assert_eq!(row(&screen, "  executed: "), app.runs.len().to_string());
+}
+
+#[test]
+fn cancelled_and_setup_errors_are_counted_apart() {
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 5 });
+    app.apply(RunEvent::Cancelled {
+        completed: 0,
+        total: 5,
+    });
+    let screen = render_to_string(&app, 160, 50);
+    assert_eq!(row(&screen, "  cancelled, not run: "), "5");
+    assert_eq!(row(&screen, "  executed: "), "0");
+    assert!(screen.contains("Provenance: unknown"), "{screen}");
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = opts(VULN, dir.path().to_path_buf());
+    options.program_dir = Some(dir.path().to_path_buf());
+    let mut app = App::new(options);
+    finish(
+        &mut app,
+        spawn(
+            VULN.into(),
+            0,
+            0,
+            tokenscope_scenarios::SuiteSelection::Core,
+            false,
+            Some(dir.path().to_path_buf()),
+        ),
+    );
+    let screen = render_to_string(&app, 160, 50);
+    assert_eq!(row(&screen, "  setup-error: "), app.runs.len().to_string());
+    assert_eq!(row(&screen, "  executed: "), "0");
+    assert_eq!(row(&screen, "property-verified (a check held): "), "0");
+}
+
+#[test]
+fn saved_dashboard_states_provenance_only_as_recorded() {
+    let mut held = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut held, Screen::Dashboard);
+    assert!(screen.contains("Provenance: build lock "), "{screen}");
+    assert!(screen.contains("cancelled, not run: not recorded in a saved file"));
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Dashboard);
+    assert!(
+        screen.contains("Provenance: unknown, no run records it."),
+        "{screen}"
+    );
+}
+
+// ---- Execution inspector (TUI03) ----
+
+/// An app holding one run whose trace is the generic observation sample.
+fn generic_live_app() -> App {
+    let campaign = Campaign::from_json(&saved_sample("exact-amounts.json")).unwrap();
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 1 });
+    app.apply(RunEvent::Run(Box::new(campaign.runs[0].clone())));
+    app.screen = Screen::Execution;
+    app
+}
+
+#[test]
+fn a_live_generic_trace_shows_observations_and_no_escrow_placeholders() {
+    let app = generic_live_app();
+    let screen = render_to_string(&app, 220, 90);
+    for expected in [
+        "model: generic",
+        "170141183460469231731687303715884105727 synthetic-share",
+        "9007199254740992 synthetic-token -> 9007199254740993 synthetic-token",
+        "raw before: total 18446744073709551615 lamports",
+        "status: untested",
+        "invocations",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    for placeholder in ["vault=", "withheld=", "recorded=", "depositor="] {
+        assert!(!screen.contains(placeholder), "{placeholder}\n{screen}");
+    }
+}
+
+#[test]
+fn the_invocation_tree_lists_only_observed_calls_by_depth() {
+    // Edit the text: the sample holds 128-bit integers that a JSON value tree cannot keep.
+    let sample = saved_sample("exact-amounts.json");
+    let marker = "\"observation\": {";
+    assert_eq!(sample.matches(marker).count(), 1);
+    let calls = r#""invocations": [
+        {"program_id": "Outer111", "program_label": "outer", "depth": 1, "succeeded": true},
+        {"program_id": "Inner222", "program_label": "inner", "depth": 2, "succeeded": false}
+    ],"#;
+    let campaign = sample.replacen(marker, &format!("{marker}{calls}"), 1);
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign).unwrap();
+    let mut app = App::from_saved(imported).unwrap();
+    let screen = saved_screen(&mut app, Screen::Execution);
+    let column = |name: &str| {
+        let line = screen
+            .lines()
+            .find(|line| line.contains(name))
+            .unwrap_or_else(|| panic!("{name}\n{screen}"));
+        line.find(name).unwrap()
+    };
+    assert_eq!(column("inner Inner222"), column("outer Outer111") + 2);
+    assert!(screen.contains("inner Inner222 failed"), "{screen}");
+}
+
+#[test]
+fn a_live_escrow_trace_keeps_its_snapshots_and_adds_recorded_raw_accounts() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = finished_app(VULN, dir.path().to_path_buf());
+    app.screen = Screen::Execution;
+    let screen = render_to_string(&app, 200, 120);
+    assert!(screen.contains("vault="), "{screen}");
+    assert!(screen.contains("status: "), "{screen}");
+    let raw = app.selected_run().unwrap().trace.as_ref().unwrap().steps[0]
+        .raw_before
+        .is_some();
+    assert_eq!(screen.contains("raw accounts"), raw, "{screen}");
+}
+
+// ---- Layout, accessibility and safe rendering (TUI16) ----
+
+/// A saved campaign whose strings carry terminal escapes, direction overrides and wide text.
+fn hostile_app() -> App {
+    let sample = saved_sample("exact-amounts.json");
+    let hostile = "evil\\u001b[31m\\u202etxt\\u0007 \\u7b2c\\u4e8c e\\u0301 ";
+    let long = "n".repeat(300);
+    let marker = "\"name\": \"exact-amounts\"";
+    assert_eq!(sample.matches(marker).count(), 1);
+    let campaign = sample.replacen(marker, &format!("\"name\": \"{hostile}{long}\""), 1);
+    let logs = "\"logs\": [";
+    assert!(campaign.contains(logs));
+    let campaign = campaign.replacen(logs, &format!("{logs}\"log {hostile}\\n{long}\","), 1);
+    // An empty array followed by nothing would leave a trailing comma.
+    let campaign = campaign.replace(",]", "]");
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign).unwrap();
+    App::from_saved(imported).unwrap()
+}
+
+#[test]
+fn file_text_cannot_drive_the_terminal_and_stays_visible() {
+    let mut app = hostile_app();
+    for screen in [Screen::Scenarios, Screen::Execution] {
+        let shown = saved_screen(&mut app, screen);
+        assert!(
+            !shown
+                .chars()
+                .any(|c| c != '\n' && (c.is_control() || c == '\u{202e}')),
+            "{screen:?}\n{shown}"
+        );
+        assert!(
+            shown.contains("evil\\x1b[31m\\u{202e}txt\\x07"),
+            "{screen:?}\n{shown}"
+        );
+    }
+}
+
+#[test]
+fn every_screen_renders_at_small_and_large_sizes() {
+    let mut apps = vec![hostile_app(), saved_app("legacy.json"), fresh()];
+    for app in &mut apps {
+        for screen in Screen::ALL {
+            app.screen = screen;
+            for (width, height) in [(1, 1), (10, 3), (40, 12), (80, 24), (111, 30), (300, 100)] {
+                let shown = render_to_string(app, width, height);
+                assert_eq!(shown.lines().count(), usize::from(height), "{screen:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_current_screen_is_marked_without_color_at_every_width() {
+    let mut app = saved_app("legacy.json");
+    for screen in Screen::ALL {
+        app.screen = screen;
+        for width in [60, 80, 160] {
+            let shown = render_to_string(&app, width, 24);
+            let tab = format!("[{} {}]", screen_number(screen), screen.title());
+            assert!(shown.contains(&tab), "{width} {tab}\n{shown}");
+        }
+        let narrow = render_to_string(&app, 60, 24);
+        assert!(narrow.contains("? help  q quit"), "{narrow}");
+    }
+}
+
+fn screen_number(screen: Screen) -> usize {
+    Screen::ALL.iter().position(|s| *s == screen).unwrap() + 1
+}
+
+#[test]
+fn long_names_wrap_in_detail_views_and_selection_stays_on_screen() {
+    let mut app = hostile_app();
+    app.screen = Screen::Execution;
+    let shown = render_to_string(&app, 80, 60);
+    assert!(
+        shown.lines().filter(|l| l.contains("nnnnnnnnnn")).count() > 3,
+        "the long name wraps: {shown}"
+    );
+    let mut list = saved_app("legacy.json");
+    list.screen = Screen::Scenarios;
+    press(&mut list, KeyCode::End);
+    let last = list.selected_run().unwrap().scenario.name.clone();
+    // Too short to show every row: the selected one is scrolled into view and marked.
+    let shown = render_to_string(&list, 80, 7);
+    assert!(
+        shown
+            .lines()
+            .any(|l| l.contains("> ") && l.contains(&last[..8])),
+        "{shown}"
+    );
+    press(&mut list, KeyCode::Home);
+    assert_eq!(list.selected, 0);
 }

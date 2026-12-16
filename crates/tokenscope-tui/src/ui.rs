@@ -9,14 +9,15 @@ use ratatui::{
 };
 use tokenscope_invariants::Verdict;
 use tokenscope_model::{
-    Action, MintExtension, OutcomeClass, RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus,
-    Totals,
+    Action, Campaign, MintExtension, ObservationModel, OutcomeClass, RunRecord, SCHEMA_VERSION,
+    Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
-        DisplayValue, Evidence, ExecutionView, FindingView, Quantity, RawSnapshotView, StepView,
-        ViewStatus,
+        DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
+        Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
     },
+    trace::ExecutionProvenance,
 };
-use tokenscope_report::render_finding_text;
+use tokenscope_report::{import_evidence, render_finding_text};
 
 use crate::app::{App, Screen};
 
@@ -57,6 +58,147 @@ pub fn live_totals(runs: &[RunRecord]) -> Totals {
         t.findings += r.findings.len();
     }
     t
+}
+
+/// Run counts by what each run establishes, using the shared Framework interpretation. Every
+/// run that happened falls in exactly one of the rows after `executed`, or in `setup_error`.
+#[derive(Default)]
+struct Breakdown {
+    executed: usize,
+    verified: usize,
+    untested: usize,
+    unavailable: usize,
+    unsupported: usize,
+    failed: usize,
+    rejected: usize,
+    setup_error: usize,
+}
+
+fn breakdown(app: &App) -> Breakdown {
+    let mut b = Breakdown::default();
+    for (index, run) in app.runs.iter().enumerate() {
+        if run.outcome == OutcomeClass::SetupError {
+            b.setup_error += 1;
+            continue;
+        }
+        b.executed += 1;
+        let status = if app.is_read_only() {
+            app.saved_run(index)
+                .map_or(ViewStatus::Unavailable, |view| view.status)
+        } else {
+            RunFacts::from_run(run).status()
+        };
+        match status {
+            ViewStatus::Held | ViewStatus::Succeeded => b.verified += 1,
+            ViewStatus::Untested => b.untested += 1,
+            ViewStatus::Unavailable => b.unavailable += 1,
+            ViewStatus::Unsupported => b.unsupported += 1,
+            ViewStatus::Failed => b.failed += 1,
+            ViewStatus::Rejected => b.rejected += 1,
+        }
+    }
+    b
+}
+
+/// The status rows of a dashboard. Words carry the meaning; color only accents it.
+fn status_lines(app: &App) -> Vec<Line<'static>> {
+    let b = breakdown(app);
+    let row =
+        |text: String, color: Color| Line::from(Span::styled(text, Style::default().fg(color)));
+    let cancelled = if app.is_read_only() {
+        // A cancelled campaign is never saved, and a saved file does not say so either way.
+        "not recorded in a saved file".to_string()
+    } else if app.cancelled {
+        app.total.saturating_sub(app.runs.len()).to_string()
+    } else {
+        "0".to_string()
+    };
+    vec![
+        plain("status (what each run establishes):"),
+        plain(format!("  executed: {}", b.executed)),
+        row(
+            format!("  property-verified (a check held): {}", b.verified),
+            Color::Green,
+        ),
+        row(
+            format!(
+                "  inconclusive: {} (untested {}, unavailable {}, unsupported {})",
+                b.untested + b.unavailable + b.unsupported,
+                b.untested,
+                b.unavailable,
+                b.unsupported
+            ),
+            Color::Gray,
+        ),
+        row(format!("  failed: {}", b.failed), Color::Red),
+        row(format!("  rejected: {}", b.rejected), Color::Yellow),
+        row(format!("  setup-error: {}", b.setup_error), Color::Magenta),
+        row(format!("  cancelled, not run: {cancelled}"), Color::Yellow),
+    ]
+}
+
+/// One line about what produced the evidence, from the provenance each run recorded.
+fn provenance_line<'a>(runs: impl Iterator<Item = Option<&'a ExecutionProvenance>>) -> String {
+    let mut total = 0;
+    let mut recorded = 0;
+    let mut locks = std::collections::BTreeSet::new();
+    let mut programs = std::collections::BTreeSet::new();
+    for run in runs {
+        total += 1;
+        if let Some(provenance) = run {
+            recorded += 1;
+            locks.insert(provenance.runtime_dependency_lock_sha256.as_str());
+            programs.extend(provenance.program_elf_sha256.values().map(String::as_str));
+        }
+    }
+    if recorded == 0 {
+        return "Provenance: unknown, no run records it.".into();
+    }
+    let lock = match locks.iter().next() {
+        Some(lock) if locks.len() == 1 => {
+            format!("build lock {}", lock.chars().take(16).collect::<String>())
+        }
+        _ => format!("{} different build locks", locks.len()),
+    };
+    let missing = if recorded < total {
+        format!(", unknown for {} of {total} runs", total - recorded)
+    } else {
+        String::new()
+    };
+    format!(
+        "Provenance: {lock}, {} program ELF digests{missing}.",
+        programs.len()
+    )
+}
+
+/// Width below which the nine tab titles no longer fit and only the current one is shown.
+const FULL_TAB_WIDTH: u16 = 112;
+
+/// Text from files, logs or programs, made safe to draw: control characters and characters that
+/// reorder or hide text are written out as visible escapes instead of reaching the terminal.
+fn safe(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '\t' => out.push_str("    "),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            c if c.is_control() => out.push_str(&format!("\\x{:02x}", u32::from(c))),
+            // Zero-width space, direction marks and overrides, separators and the byte order
+            // mark. Joiners stay, since scripts and emoji need them.
+            '\u{061c}'
+            | '\u{200b}'
+            | '\u{200e}'
+            | '\u{200f}'
+            | '\u{2028}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}' => {
+                out.push_str(&format!("\\u{{{:04x}}}", u32::from(ch)));
+            }
+            c => out.push(c),
+        }
+    }
+    out
 }
 
 fn block(title: impl Into<String>) -> Block<'static> {
@@ -139,7 +281,7 @@ fn para(lines: Vec<Line<'static>>, title: impl Into<String>, scroll: u16) -> Par
 }
 
 fn plain(s: impl Into<String>) -> Line<'static> {
-    Line::from(s.into())
+    Line::from(safe(&s.into()))
 }
 
 fn kv(k: &str, v: impl Into<String>) -> Line<'static> {
@@ -148,8 +290,18 @@ fn kv(k: &str, v: impl Into<String>) -> Line<'static> {
             format!("{k}: "),
             Style::default().add_modifier(Modifier::BOLD),
         ),
-        Span::raw(v.into()),
+        Span::raw(safe(&v.into())),
     ])
+}
+
+/// Status and key hint. On a narrow terminal the way out comes first so it is never cut off.
+fn footer_line(app: &App, hint: &str, width: u16) -> Paragraph<'static> {
+    let status = safe(&app.status);
+    Paragraph::new(if width < FULL_TAB_WIDTH {
+        format!("? help  q quit | {status}")
+    } else {
+        format!("{status} | {hint}")
+    })
 }
 
 /// Draw the whole UI.
@@ -160,27 +312,48 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Constraint::Length(1),
     ])
     .areas(frame.area());
-    let titles: Vec<String> = Screen::ALL
-        .iter()
-        .enumerate()
-        .map(|(i, s)| format!("{} {}", i + 1, s.title()))
-        .collect();
     let selected = Screen::ALL
         .iter()
         .position(|s| *s == app.screen)
         .unwrap_or(0);
-    frame.render_widget(
-        Tabs::new(titles)
-            .select(selected)
-            .block(Block::bordered().title(format!("TokenScope - {}", app.opts.target)))
-            .highlight_style(Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED)),
-        header,
-    );
+    let title = format!("TokenScope - {}", safe(&app.opts.target));
+    if header.width < FULL_TAB_WIDTH {
+        let current = format!(
+            "[{} {}]  screen {} of {}, Tab for next",
+            selected + 1,
+            app.screen.title(),
+            selected + 1,
+            Screen::ALL.len()
+        );
+        frame.render_widget(Paragraph::new(current).block(block(title)), header);
+    } else {
+        // Brackets mark the current screen where color and text styles are not shown.
+        let titles: Vec<String> = Screen::ALL
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                if i == selected {
+                    format!("[{} {}]", i + 1, s.title())
+                } else {
+                    format!("{} {}", i + 1, s.title())
+                }
+            })
+            .collect();
+        frame.render_widget(
+            Tabs::new(titles)
+                .select(selected)
+                .block(block(title))
+                .highlight_style(
+                    Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED),
+                ),
+            header,
+        );
+    }
     if app.is_read_only() {
         saved::draw(frame, app, body);
         let hint =
             "1-9/Tab screens  j/k move  / filter  PgUp/PgDn scroll  ? help  q quit  (read-only)";
-        frame.render_widget(Paragraph::new(format!("{} | {hint}", app.status)), footer);
+        frame.render_widget(footer_line(app, hint, footer.width), footer);
         return;
     }
     match app.screen {
@@ -195,11 +368,33 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Screen::Help => help(frame, app, body),
     }
     let hint = "1-9/Tab screens  j/k move  / filter  c cancel  r rerun  t target  x extended  e export  p replay  ? help  q quit";
-    frame.render_widget(Paragraph::new(format!("{} | {hint}", app.status)), footer);
+    frame.render_widget(footer_line(app, hint, footer.width), footer);
 }
 
 fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
-    let [top, bottom] = Layout::vertical([Constraint::Length(3), Constraint::Min(3)]).areas(area);
+    let [banner, top, bottom] = Layout::vertical([
+        Constraint::Length(4),
+        Constraint::Length(3),
+        Constraint::Min(3),
+    ])
+    .areas(area);
+    let scope = vec![
+        plain(format!(
+            "Scope: local SVM run of {}, {} invariants. A held check is not a safety claim.",
+            app.opts.target,
+            if app.opts.extended {
+                "extended"
+            } else {
+                "core"
+            }
+        )),
+        plain(provenance_line(app.runs.iter().map(|run| {
+            run.trace
+                .as_ref()
+                .and_then(|trace| trace.provenance.as_ref())
+        }))),
+    ];
+    frame.render_widget(para(scope, "Scope and provenance", 0), banner);
     let done = app.runs.len();
     let ratio = if app.total == 0 {
         0.0
@@ -272,7 +467,8 @@ fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(c) = &app.campaign {
         lines.push(kv("campaign", c.id.clone()));
     }
-    frame.render_widget(para(lines, "Campaign", 0), left);
+    lines.extend(status_lines(app));
+    frame.render_widget(para(lines, "Campaign", app.scroll), left);
     let skip = app
         .activity
         .len()
@@ -281,7 +477,7 @@ fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
         .activity
         .iter()
         .skip(skip)
-        .map(|l| ListItem::new(l.clone()))
+        .map(|l| ListItem::new(safe(l)))
         .collect();
     frame.render_widget(List::new(items).block(block("Activity")), right);
 }
@@ -295,13 +491,13 @@ fn scenarios(frame: &mut Frame, app: &App, area: Rect) {
             let (label, color) = outcome(r.outcome);
             ListItem::new(Line::from(vec![
                 Span::styled(format!("{label:<20}"), Style::default().fg(color)),
-                Span::raw(format!(
+                Span::raw(safe(&format!(
                     " {:<32} {} seed={} {}",
                     r.scenario.name,
                     r.scenario_id,
                     r.scenario.seed,
                     fee_label(r)
-                )),
+                ))),
             ]))
         })
         .collect();
@@ -339,15 +535,30 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
     let mut lines = vec![
         Line::from(vec![
             Span::styled("scenario: ", Style::default().add_modifier(Modifier::BOLD)),
-            Span::raw(format!("{} ({}) -> ", r.scenario.name, r.scenario_id)),
+            Span::raw(safe(&format!(
+                "{} ({}) -> ",
+                r.scenario.name, r.scenario_id
+            ))),
             Span::styled(label, Style::default().fg(color)),
         ]),
         kv("target", r.scenario.target.clone()),
+        kv("status", RunFacts::from_run(r).status().label()),
     ];
     if let Some(e) = &r.setup_error {
         lines.push(kv("setup error", e.clone()));
     }
-    if let Some(t) = &r.trace {
+    // A generic trace has no escrow state, so it is drawn from the shared projection instead of
+    // escrow snapshots whose zero values would be placeholders.
+    let generic = r
+        .trace
+        .as_ref()
+        .is_some_and(|t| t.observation_model == ObservationModel::Generic);
+    if generic {
+        match projected_execution(r) {
+            Some(execution) => saved::execution_lines(&execution, &mut lines),
+            None => lines.push(kv("execution", "unavailable")),
+        }
+    } else if let Some(t) = &r.trace {
         lines.push(plain("accounts:"));
         for a in &t.accounts {
             lines.push(plain(format!("  {:<22} {}", a.label, a.address)));
@@ -356,6 +567,9 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
         for s in &t.steps {
             let status = match &s.status {
                 StepStatus::Ok => "ok".to_string(),
+                StepStatus::Failed { error } if s.action.expects_rejection() => {
+                    format!("FAILED (rejection expected): {error}")
+                }
                 StepStatus::Failed { error } => format!("FAILED: {error}"),
             };
             lines.push(plain(""));
@@ -371,6 +585,10 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
                 lines.push(plain(format!("    log: {l}")));
             }
         }
+        // Raw accounts, when the trace recorded them, after the escrow view.
+        if let Some(execution) = projected_execution(r) {
+            saved::raw_account_lines(&execution, &mut lines);
+        }
     }
     frame.render_widget(
         para(
@@ -380,6 +598,18 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
         ),
         area,
     );
+}
+
+/// The shared projection of one live run's execution, as a saved campaign of it would read.
+fn projected_execution(run: &RunRecord) -> Option<ExecutionView> {
+    let campaign = Campaign::new(
+        run.scenario.target.clone(),
+        run.scenario.seed,
+        vec![run.clone()],
+    );
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign.to_json()).ok()?;
+    let runs = imported.view.runs.value()?;
+    runs.first()?.execution.value().cloned()
 }
 
 fn findings(frame: &mut Frame, app: &App, area: Rect) {
@@ -394,7 +624,7 @@ fn findings(frame: &mut Frame, app: &App, area: Rect) {
                     format!("{:<6?}", f.severity),
                     Style::default().fg(severity_color(f.severity)),
                 ),
-                Span::raw(format!(" {} {}", f.invariant_id, f.id)),
+                Span::raw(safe(&format!(" {} {}", f.invariant_id, f.id))),
             ]))
         })
         .collect();
@@ -481,7 +711,7 @@ fn invariants(frame: &mut Frame, app: &App, area: Rect) {
     let cat = app.invariant_catalog();
     let items: Vec<ListItem> = cat
         .iter()
-        .map(|d| ListItem::new(format!("{} {}", d.id, d.name)))
+        .map(|d| ListItem::new(safe(&format!("{} {}", d.id, d.name))))
         .collect();
     let title = format!(
         "Invariants ({} {})",
@@ -567,7 +797,7 @@ fn corpus(frame: &mut Frame, app: &App, area: Rect) {
                 Some(_) => "FAIL",
                 None => " -- ",
             };
-            ListItem::new(format!("[{mark}] {} {}", c.id, c.scenario.target))
+            ListItem::new(safe(&format!("[{mark}] {} {}", c.id, c.scenario.target)))
         })
         .collect();
     let n = items.len();
@@ -966,17 +1196,21 @@ mod saved {
             return;
         };
         let [top, bottom] =
-            Layout::vertical([Constraint::Length(3), Constraint::Min(3)]).areas(area);
-        frame.render_widget(
-            Paragraph::new(format!(
-                "Saved {} (schema {}): {} runs shown from the file. Nothing was run.",
+            Layout::vertical([Constraint::Length(4), Constraint::Min(3)]).areas(area);
+        let provenance = provenance_line(
+            (0..app.runs.len())
+                .map(|index| app.saved_run(index).and_then(|run| run.provenance.value())),
+        );
+        let banner = vec![
+            plain(format!(
+                "Scope: saved {} (schema {}), {} runs shown from the file. Nothing was run.",
                 snake(&view.source.kind),
                 shown(&view.source.schema_version, |v| v.to_string()),
                 app.runs.len()
-            ))
-            .block(block("Saved evidence (read-only)")),
-            top,
-        );
+            )),
+            plain(provenance),
+        ];
+        frame.render_widget(para(banner, "Saved evidence (read-only)", 0), top);
         let [left, right] =
             Layout::horizontal([Constraint::Percentage(55), Constraint::Percentage(45)])
                 .areas(bottom);
@@ -996,19 +1230,7 @@ mod saved {
             ),
             other => lines.push(plain(format!("  {}", state(other)))),
         }
-        lines.push(plain("run status (shared interpretation):"));
-        let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
-        for index in 0..app.runs.len() {
-            let label = app
-                .saved_run(index)
-                .map_or("unavailable", |run| run.status.label());
-            *counts.entry(label).or_default() += 1;
-        }
-        lines.extend(
-            counts
-                .iter()
-                .map(|(label, count)| plain(format!("  {label}: {count}"))),
-        );
+        lines.extend(status_lines(app));
         lines.push(kv(
             "findings",
             shown(&view.findings, |findings| findings.len().to_string()),
@@ -1016,7 +1238,7 @@ mod saved {
         frame.render_widget(para(lines, "Campaign", app.scroll), left);
         let notes = [
             "Scope: what this file records, nothing more.",
-            "held: an applicable check held.",
+            "property-verified / held: an applicable check held.",
             "untested: the file records no applicable check.",
             "unavailable / unknown: the file does not establish it.",
             "missing: a record the file should hold is absent.",
@@ -1047,12 +1269,12 @@ mod saved {
                 };
                 ListItem::new(Line::from(vec![
                     Span::styled(format!("{label:<12}"), Style::default().fg(color)),
-                    Span::raw(format!(
+                    Span::raw(safe(&format!(
                         " {:<30} {} {} verdicts {verdicts}",
                         r.scenario.name,
                         r.scenario_id,
                         outcome(r.outcome).0
-                    )),
+                    ))),
                 ]))
             })
             .collect();
@@ -1079,11 +1301,11 @@ mod saved {
                 step.status.label(),
                 Style::default().fg(status_color(step.status)),
             ),
-            Span::raw(format!(
+            Span::raw(safe(&format!(
                 "  {}  compute units {}",
                 text(&step.action),
                 amount(&step.compute_units)
-            )),
+            ))),
         ]));
         if let Evidence::Observed { value } = &step.error {
             lines.push(plain(format!("    error: {value}")));
@@ -1113,6 +1335,7 @@ mod saved {
                         display_value(&delta.after)
                     )));
                 }
+                observation_extras(value, lines);
             }
             other => lines.push(plain(format!("    observation: {}", state(other)))),
         }
@@ -1133,7 +1356,57 @@ mod saved {
         }
     }
 
-    fn execution_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
+    /// Privilege changes, violations and the invocation tree, only as the trace observed them.
+    fn observation_extras(value: &ObservationView, lines: &mut Vec<Line<'static>>) {
+        lines.push(plain(format!(
+            "    instructions: {}",
+            quantity(&value.instruction_count)
+        )));
+        for change in &value.privilege_changes {
+            lines.push(plain(format!(
+                "    privilege {} {} by {} ({}) on {}: {}",
+                change.subject,
+                change.action,
+                change.actor,
+                change.actor_role,
+                change.target,
+                change.detail
+            )));
+        }
+        for violation in &value.privilege_violations {
+            lines.push(plain(format!("    privilege violation: {violation}")));
+        }
+        if value.invocations.is_empty() {
+            lines.push(plain("    invocations: none observed"));
+        } else {
+            lines.push(plain("    invocations (observed):"));
+            lines.extend(value.invocations.iter().map(|call| {
+                let indent = "  ".repeat(call.depth.clamp(1, 16) as usize);
+                plain(format!(
+                    "    {indent}{} {} {}",
+                    call.program_label,
+                    call.program_id,
+                    if call.succeeded { "ok" } else { "failed" }
+                ))
+            }));
+        }
+    }
+
+    /// Raw account snapshots of each step, for traces drawn with their escrow state.
+    pub(super) fn raw_account_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
+        let recorded = execution
+            .steps
+            .iter()
+            .filter(|step| step.raw_before.value().is_some());
+        for step in recorded {
+            lines.push(plain(""));
+            lines.push(plain(format!("  step {} raw accounts", step.position)));
+            lines.extend(raw_lines("raw before", &step.raw_before));
+            lines.extend(raw_lines("raw after ", &step.raw_after));
+        }
+    }
+
+    pub(super) fn execution_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
         lines.push(kv("model", shown(&execution.model, snake)));
         lines.push(kv("trace target", text(&execution.target)));
         lines.push(kv(
@@ -1166,7 +1439,10 @@ mod saved {
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("scenario: ", Style::default().add_modifier(Modifier::BOLD)),
-                Span::raw(format!("{} ({}) -> ", r.scenario.name, r.scenario_id)),
+                Span::raw(safe(&format!(
+                    "{} ({}) -> ",
+                    r.scenario.name, r.scenario_id
+                ))),
                 Span::styled(
                     run.status.label(),
                     Style::default().fg(status_color(run.status)),
@@ -1251,7 +1527,7 @@ mod saved {
                         format!("{:<6?}", f.severity),
                         Style::default().fg(severity_color(f.severity)),
                     ),
-                    Span::raw(format!(" {} {}", text(&f.invariant_id), text(&f.id))),
+                    Span::raw(safe(&format!(" {} {}", text(&f.invariant_id), text(&f.id)))),
                 ]))
             })
             .collect();
@@ -1271,7 +1547,12 @@ mod saved {
         let definitions = app.saved_required_definitions();
         let items: Vec<ListItem> = definitions
             .iter()
-            .map(|d| ListItem::new(format!("{} v{}", d.property_id, d.definition_version)))
+            .map(|d| {
+                ListItem::new(safe(&format!(
+                    "{} v{}",
+                    d.property_id, d.definition_version
+                )))
+            })
             .collect();
         let (widget, mut list_state) = selectable(
             items,
