@@ -29,6 +29,28 @@ A component version bump does not silently bump a schema. Incompatible
 contract changes need an explicit compatibility/migration decision and tests
 in both provider and consumer before the product adopts them.
 
+## Product support and update policy
+
+Approved by the owner under TS-R2-7CB93BB6-P01 (R16). It covers the TokenScope product. **No
+release exists yet**, so no release is supported under it. Until the first one, only the latest
+commit of the default branch is supported, as the [security policy](../SECURITY.md#supported-versions)
+says. Choosing a tag, publishing artifacts and qualifying platforms are separate decisions (R05,
+R04, R19, V11).
+
+| Subject | Policy |
+| --- | --- |
+| Maturity | Pre-1.0. |
+| Versioning | Semantic Versioning. Breaking changes before 1.0 are allowed and are documented explicitly, under the rules [above](#versions-and-immutable-inputs). |
+| Support window | A superseded minor release is supported for 90 days from the publication of the minor release that supersedes it. |
+| Security fixes | The latest supported release comes first. Critical fixes reach older supported releases where feasible. |
+| Supported platforms | Linux x86-64 and macOS arm64, subject to successful final release qualification. |
+| Artifact compatibility | Historical schema-v1 artifacts stay readable, within the limits their contracts document. |
+| Breaking changes | Each names the affected commands, APIs or schemas and the migration it requires. |
+| Dependencies | Component revisions are pinned exactly, dependencies are locked, and a change arrives only through a verified M04 adoption. |
+| Updates | Each release carries a versioned changelog entry, release notes, checksums and migration instructions. |
+| Support | Best effort. There is no commercial service level and no guaranteed response time. |
+| End of support | Unsupported versions are documented explicitly. |
+
 ## Update procedure
 
 1. Implement the component change in its owning repository through a normal
@@ -352,3 +374,17 @@ approves these revisions in a separate change.
 
 **Rollback.** Revert this adoption with its approval to restore the M04-5 selectors, lock,
 fixture revision and allowlist.
+
+### Outstanding candidate: Web `72cd374`
+
+Recorded for a later M04. **Not adopted and not approved for redistribution.**
+
+| Input | Value |
+| --- | --- |
+| [Web #17](https://github.com/Zerovant-Labs/tokenscope-web/pull/17) merged revision | `72cd3743799e37b564929798037e0298c8570298` |
+| Bundle SHA-256 | `78d7d569e65d4e902441885328cffcbdb04386471c188d49b613b6b008658787` |
+| Web main run | [passed](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49897992651) |
+
+The next immutable candidate is chosen after Web's current documentation work finishes, so that
+intermediate revisions are not adopted twice. The chosen revision needs its own redistribution
+approval.

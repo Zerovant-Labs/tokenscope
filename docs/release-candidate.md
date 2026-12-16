@@ -16,6 +16,12 @@ the release version, the tag and the revision. Documentation-only commits after
 `8d5dbb2` do not change the inputs the hosted runs tested. This record names
 the revision that each run covered.
 
+## Support and update policy
+
+The owner-approved [product support and update policy](component-updates.md#product-support-and-update-policy)
+applies from the first release. It selects no tag, publishes nothing and claims no platform as
+qualified: Linux x86-64 and macOS arm64 still need final qualification (R04, R19, V11).
+
 ## Current baseline
 
 The product at `8d5dbb2` has package version `0.1.0` and composes the
