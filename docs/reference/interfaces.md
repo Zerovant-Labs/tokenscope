@@ -1,7 +1,7 @@
 # Interface reference
 
-The interfaces the TokenScope product provides at product base `b517bb3`,
-for master-14 / D04 under planning revision TS-R2-7CB93BB6-P01. The command list
+The interfaces the TokenScope product provides, written for master-14 / D04 under
+planning revision TS-R2-7CB93BB6-P01 and updated at product `c65c550`. The command list
 and exit codes come from `tokenscope --help` and the source. It lists only what
 exists. Anything planned appears in [Not available](#not-available) and nowhere
 else.
@@ -14,11 +14,14 @@ else.
 | --- | --- | --- |
 | `doctor` | Verify the environment: the demo programs, the bundled Token-2022 program and a real execution. | Reads the program directory. Runs a local execution. |
 | `inspect` | Show a target's configuration, accounts, instructions and invariants. | Read-only. |
-| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. |
+| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. |
 | `replay` | Re-run one scenario file. | Executes locally. `--against` compares a saved campaign. |
 | `minimize` | Minimize a finding's scenario while its invariant stays violated. | Executes locally. Writes the result. |
-| `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. |
-| `tui` | Open the interactive terminal UI over a live campaign. | Executes locally. Writes only on the export key. [Local boundary](../decisions/local-application-boundary.md) |
+| `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. `--junit-policy` and `--declaration` add the [strict and declaration results](../../FORMAT.md#junit-evidence-policy). |
+| `scenarios` | List the predefined control scenarios and their identities. | Read-only. Runs and loads nothing. |
+| `declaration` | Validate a PROFILE-1 declaration and print what it requires. | Read-only. |
+| `view` | Show a saved campaign, trace, report, redacted report or batch result. | Read-only. |
+| `tui` | Open the terminal UI: a live campaign, or with `--import`, `--compare` or `--spec` a read-only view. | Live mode executes locally and writes only on the export key. The other modes execute and write nothing. [Guide](../guides/tui.md) |
 | `corpus` | Manage the regression corpus: list, add, replay. | `add` writes a case. `replay` executes locally. |
 | `sbf-run` | Run a target-agnostic SBF batch spec. | Executes the spec's program locally. |
 | `sbf-session` | Run a persistent newline-delimited JSON-RPC worker over standard input and output. | Executes locally. No network listener. |
@@ -74,8 +77,8 @@ code and header.
 | `OPTIONS` | `204` for any path. |
 
 The browser consumer's reference is the Web component's
-[HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8/docs/http-contract-v1.md)
-and its [synthetic fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8/tests/http-v1.json),
+[HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/d406fa49f6fa814fb7a768fc2c453e1d15c042da/docs/http-contract-v1.md)
+and its [synthetic fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/d406fa49f6fa814fb7a768fc2c453e1d15c042da/tests/http-v1.json),
 at the revision the product pins. The product owns the provider. Web owns the
 consumer.
 
@@ -85,6 +88,7 @@ consumer.
 | --- | --- |
 | Scenarios, findings, traces, campaigns, reports and corpus cases, schema version 1 | [FORMAT.md](../../FORMAT.md). Framework owns the semantics. |
 | JSON, text, Markdown, JUnit and SARIF report projections | [FORMAT.md](../../FORMAT.md) |
+| Declarations, saved-evidence projections and instruction coverage | [FORMAT.md](../../FORMAT.md#required-property-declarations) |
 | `ScanReport`, carried by `/api/scan` | The Scan component. The [HTTP contract](../http-contract.md) lists the fields. |
 | `GenericBatchSpec`, the body of `POST /api/sbf-run` | The Framework generic target guide. |
 
@@ -106,7 +110,8 @@ These do not exist at this revision. Do not build on them.
 | A readiness endpoint, metrics or an uptime signal | Not implemented. `/health` is liveness only. |
 | Versioned HTTP routes | Not implemented. The routes carry no version prefix. |
 | A new read-only route for saved evidence or profiles | None exists. Any addition needs master acceptance and a versioned fixture first. |
-| Import of saved evidence in the CLI or TUI | Not implemented. It waits for accepted Framework samples. |
+| Running a generic spec in the terminal UI | Disabled. `tui --spec` only previews. |
+| A compatibility disposition | No command produces one. |
 | Hosted execution | Not enabled. |
 | Customer persistence, accounts or per-customer authorization | None. The provider holds no customer data. |
 | Request logging or an audit trail | None in the provider. |
