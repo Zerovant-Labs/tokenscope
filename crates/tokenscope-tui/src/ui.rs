@@ -1562,6 +1562,11 @@ fn operating_notes() -> Vec<Line<'static>> {
         plain(
             "  The corpus is read, never written. A saved campaign opens read-only with `tokenscope tui --import`.",
         ),
+        plain("  `--compare <second>` with `--import` compares two saved campaigns, read-only."),
+        plain(
+            "  `--spec <spec.json>` previews a generic spec. It executes nothing; running it here is disabled.",
+        ),
+        plain("  Live runs record no declaration evidence. Use `tokenscope run --declaration`."),
         plain(""),
         plain("Runtime and features"),
         plain(format!(
@@ -1596,6 +1601,7 @@ fn operating_notes() -> Vec<Line<'static>> {
             "  The activity log keeps the last 200 lines. Compute per instruction follows Mollusk's budget.",
         ),
         plain("  The TUI sets no wall-clock, memory or output limit on a run."),
+        plain("  Saved files: at most 32 MiB. Preview: 16 MiB per program and 64 MiB in total."),
         plain(""),
         plain("Schema compatibility"),
         plain(format!(
@@ -2626,6 +2632,10 @@ mod saved {
             ),
             plain(
                 "  Amounts are exact integers with their unit. Property results are those the file records, not re-derived.",
+            ),
+            plain("  Declaration binding is shown as recorded. It is not an acceptance."),
+            plain(
+                "  Instruction coverage has no total; a run without a record is not zero coverage.",
             ),
             plain(""),
             plain("Limits"),
