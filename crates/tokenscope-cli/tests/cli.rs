@@ -1451,9 +1451,7 @@ fn scan_and_serve_cli_surface_and_input_validation() {
 const SAVED_EVIDENCE_MANIFEST_SHA256: &str =
     "37f9a8d5a5adf3492dd6b53cb6a7089c9821e0043d0b5c69fcc33a9c0bc22733";
 
-/// Read one reviewed saved-evidence sample from the pinned Framework checkout, after
-/// checking the manifest digest and the sample's own digest.
-fn saved_evidence_sample(name: &str) -> String {
+fn framework_fixtures() -> std::path::PathBuf {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let components = fs::read_to_string(root.join("integration/components.toml")).unwrap();
     let revision = components
@@ -1466,10 +1464,15 @@ fn saved_evidence_sample(name: &str) -> String {
         })
         .and_then(|line| line.strip_suffix('"'))
         .expect("framework revision in the integration manifest");
-    let dir = root
-        .join("target/components/framework")
+    root.join("target/components/framework")
         .join(revision)
-        .join("fixtures/saved-evidence");
+        .join("fixtures")
+}
+
+/// Read one reviewed saved-evidence sample from the pinned Framework checkout, after
+/// checking the manifest digest and the sample's own digest.
+fn saved_evidence_sample(name: &str) -> String {
+    let dir = framework_fixtures().join("saved-evidence");
     let manifest =
         fs::read(dir.join("manifest.json")).expect("bootstrap the pinned Framework samples");
     assert_eq!(
@@ -2190,7 +2193,7 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
         (shown.code, shown.stdout, shown.stderr)
     };
 
-    // The file matches what is recorded. Nothing binds it to the recording, so it cannot pass.
+    // The historical ledger has no digest. Matching fields cannot establish consistency.
     let (code, xml, err) = check("matching", &declaration, &[]);
     assert_eq!(code, 1, "{xml}{err}");
     assert_eq!(
@@ -2199,7 +2202,7 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
     );
     assert_eq!(
         junit_property(&xml, "tokenscope.declaration.consistency"),
-        "satisfied"
+        "unavailable"
     );
     assert!(
         xml.contains("declaration identity binding is unavailable"),
@@ -2304,6 +2307,58 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
         fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
         json
     );
+}
+
+#[test]
+fn saved_declaration_identity_limits_consistency_without_changing_recorded_results() {
+    let samples = framework_fixtures().join("declaration-identity");
+    let sums = fs::read_to_string(samples.join("SHA256SUMS")).unwrap();
+    assert_eq!(
+        tokenscope_executor::sha256_hex(sums.as_bytes()),
+        "b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d"
+    );
+    for line in sums.lines() {
+        let (digest, file) = line.split_once("  ").unwrap();
+        assert_eq!(
+            tokenscope_executor::sha256_hex(&fs::read(samples.join(file)).unwrap()),
+            digest
+        );
+    }
+
+    for (campaign, declaration, consistency, satisfaction) in [
+        ("bound", "declaration", "satisfied", "held"),
+        ("bound", "declaration-edited", "unavailable", "held"),
+        (
+            "mismatched",
+            "declaration-other-binary",
+            "unavailable",
+            "not established",
+        ),
+        ("unbound", "declaration", "unavailable", "not established"),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let json =
+            fs::read_to_string(samples.join(format!("campaign-{campaign}-v1.json"))).unwrap();
+        let id = store_saved_campaign(dir.path(), &json);
+        let file = samples.join(format!("{declaration}-v1.json"));
+        let shown = strict_report(
+            dir.path(),
+            &id,
+            &["--declaration", s(&file), "--assessed-at", "2"],
+        );
+        assert_eq!(shown.code, 1, "{}", shown.stderr);
+        let property = |name| junit_property(&shown.stdout, name);
+        assert_eq!(property("tokenscope.declaration.consistency"), consistency);
+        assert_eq!(property("tokenscope.run.0.satisfaction"), satisfaction);
+        assert_eq!(
+            property("tokenscope.declaration.sha256"),
+            tokenscope_executor::sha256_hex(&fs::read(file).unwrap())
+        );
+        assert_eq!(
+            fs::read_to_string(dir.path().join(id).join("campaign.json")).unwrap(),
+            json
+        );
+    }
 }
 
 #[test]

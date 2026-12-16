@@ -1075,8 +1075,16 @@ Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a762
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
 behavior was changed.
 
-**Status: PARTIAL. V08 acceptance is not met.** G1 and G3 are resolved and G2 in part. G4, G5 and
-G6 are open, and composed-product parity is not verified.
+**V08 remains partial.** G1 and G3 are resolved, and G2 is partly resolved.
+Full cross-interface parity and checked recording remain open.
+
+**M04-3 candidate update.** The standalone WEB21/V16 receipt supports the G4 and
+G5 assessments, adds standalone evidence for G6, and meets the Web prerequisite
+for V09. The pinned viewer can display Complete and Satisfied on a VIEW-1
+projection with a violated or missing required position. V08 and V09 remain open
+at the product level. The corrected revision and composed smoke test scope are
+recorded in the [adoption ledger](component-updates.md#web21-and-v16-receipt).
+The comparison below describes the earlier composition.
 
 ### What was compared
 
@@ -1118,7 +1126,7 @@ Applicability true, false and unrecorded read alike in `view`, the TUI, `report`
 run outcome, which a producer would not normally write. It shows that no consumer may rely on
 the outcome alone. The Web column is from the first pass and was not re-run.
 
-### Gaps
+### Gaps at the earlier composition
 
 | # | Gap | State |
 | --- | --- | --- |
@@ -1129,9 +1137,9 @@ the outcome alone. The Web column is from the first pass and was not re-run.
 | G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
 | G6 | The embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view, so composed-product parity cannot be checked. | Open (M04, not authorized) |
 
-The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
+The `v08_*` tests assert the behavior recorded for this comparison.
 
-### Declaration reporting
+### Declaration reporting before M04-3
 
 The first correction let `report --declaration` pass evidence that matched a supplied file, with
 the file's digest written only into the report. Evidence records a declaration's ID and version,
@@ -1156,12 +1164,11 @@ not its digest, so that did not show which declaration governed the recording. I
 
 ### Remaining blockers
 
-1. **Framework identity binding.** A declaration digest in the recorded evidence and a program
-   and build-lock check before execution. Not yet accepted or adopted, and no Framework change has
-   been made. Until then product runs record no ledger and no declaration result can pass.
-2. **Recording during `run`** depends on the above and on its separate implementation approval.
-3. **Web:** G4 and G5.
-4. **Composed product:** G6 needs an M04 adoption, which is not authorized.
+1. **Framework identity binding.** The M04-3 candidate reads saved declaration identity.
+   Campaign-wide program and build-lock checks before execution still require a Framework interface.
+2. **Recording during `run`** depends on that interface and separate implementation approval.
+3. **Web and composed parity.** Review the corrected VIEW-1 reader in the next M04.
+   The current candidate's composed evidence covers the served bundle and a limited offline smoke test.
 
 ## Backlog status
 
@@ -1185,4 +1192,4 @@ not its digest, so that did not show which declaration governed the recording. I
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | Nine synthetic artifacts. G1 and G3 resolved, G2 in part; declaration binding unavailable. G4 to G6 open and composed-product parity unverified. |
+| V08 | PARTIAL | G1 and G3 resolved, G2 partly resolved. Standalone Web evidence supports the G4 to G6 assessments. The VIEW-1 limitation and composed parity remain open. |
