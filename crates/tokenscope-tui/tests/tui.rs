@@ -461,6 +461,10 @@ fn help_documents_mode_trust_runtime_cancellation_limits_and_schema() {
         "sets no wall-clock, memory or output limit",
         "Schema compatibility",
         "stay unknown",
+        "`--compare <second>`",
+        "`--spec <spec.json>` previews a generic spec. It executes nothing",
+        "Live runs record no declaration evidence",
+        "16 MiB per program and 64 MiB in total",
     ] {
         assert!(h.contains(needle), "missing {needle:?}\n{h}");
     }
@@ -485,7 +489,7 @@ fn help_sections_are_reachable_by_scrolling_a_small_terminal() {
         top.contains("Settings") && !top.contains("Schema compatibility"),
         "{top}"
     );
-    app.scroll = 40;
+    app.scroll = 44;
     let bottom = render_to_string(&app, 140, 30);
     assert!(bottom.contains("Schema compatibility"), "{bottom}");
 }
@@ -2607,4 +2611,22 @@ fn mismatched_coverage_identity_is_flagged() {
         &[(hostile, &other, &[1])],
     )));
     assert!(!shown.contains(['\u{1b}', '\u{202e}']), "{shown}");
+}
+
+#[test]
+fn saved_help_states_the_limits_of_binding_and_coverage() {
+    let help = snapshot_saved(
+        saved_app("campaign-v1.json"),
+        Screen::parse("help").unwrap(),
+        170,
+        60,
+    );
+    assert!(
+        help.contains("Declaration binding is shown as recorded. It is not an acceptance."),
+        "{help}"
+    );
+    assert!(
+        help.contains("a run without a record is not zero coverage"),
+        "{help}"
+    );
 }
