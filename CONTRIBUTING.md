@@ -17,6 +17,21 @@ exporting new revisions needs its own owner approval.
 Keep each change to the files it needs. Run the checks it affects once, reuse results recorded at
 the same revision, and say what was not verified.
 
+## Repository governance
+
+Policy (C08), for all four repositories:
+
+- No rewriting of published history by force push.
+- No routine direct pushes to `main`. Substantive changes go through a reviewable pull request.
+- Critical code changes pass the applicable verification. Documentation changes get
+  proportionate verification.
+- One authorized writer per repository at a time.
+- A component is adopted only with its producer's exact receipt.
+
+**These are procedural rules today.** No repository has a branch rule or ruleset, so GitHub does
+not enforce any of them. Settings that could enforce the first three have not been applied. Who
+the single writer is, and whether a receipt is complete, no setting can check.
+
 ## Setup
 
 Install the pinned Rust and SBF tools, then run these checks from the repository
