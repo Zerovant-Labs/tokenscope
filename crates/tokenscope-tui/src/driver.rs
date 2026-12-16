@@ -1,7 +1,7 @@
 //! Glue between the pure [`App`] and the outside world: terminal loop, side effects, snapshots.
 
 use std::{
-    io,
+    fs, io,
     path::Path,
     sync::{
         Arc,
@@ -96,6 +96,25 @@ pub fn load_corpus(app: &mut App) {
     }
 }
 
+/// Create the campaign's export directory, and only if nothing is there yet. An export never
+/// overwrites: the existing entry may be an earlier export or a campaign file someone imported.
+/// Creating the directory claims it atomically, so a file or link of that name also refuses.
+fn claim_export_dir(out_dir: &Path, campaign_id: &str) -> Result<(), String> {
+    let dir = out_dir.join(campaign_id);
+    fs::create_dir_all(out_dir)
+        .and_then(|()| fs::create_dir(&dir))
+        .map_err(|error| {
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                format!(
+                    "export refused: {} already exists; nothing was overwritten",
+                    dir.display()
+                )
+            } else {
+                format!("export failed: {error}")
+            }
+        })
+}
+
 /// Carry out a side effect requested by the UI. Returns a new event stream for [`Command::Rerun`].
 pub fn execute(app: &mut App, cmd: Command) -> Option<Receiver<RunEvent>> {
     // A saved view never runs, exports or replays, even if a command were queued.
@@ -114,12 +133,14 @@ pub fn execute(app: &mut App, cmd: Command) -> Option<Receiver<RunEvent>> {
         }
         Command::Export => {
             if let Some(c) = &app.campaign {
-                match write_artifacts(c, &app.opts.out_dir) {
+                match claim_export_dir(&app.opts.out_dir, &c.id).and_then(|()| {
+                    write_artifacts(c, &app.opts.out_dir).map_err(|e| format!("export failed: {e}"))
+                }) {
                     Ok(a) => {
                         app.status = format!("exported to {}", a.dir.display());
                         app.artifacts = Some(a);
                     }
-                    Err(e) => app.status = format!("export failed: {e}"),
+                    Err(message) => app.status = message,
                 }
             }
             None

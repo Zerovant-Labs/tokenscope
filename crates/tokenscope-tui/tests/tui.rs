@@ -1510,3 +1510,233 @@ fn a_saved_campaign_without_provenance_says_the_identity_is_unknown() {
         "{screen}"
     );
 }
+
+// ---- Report formats, provenance and redaction status (TUI08) ----
+
+const REPORT_FILES: [&str; 5] = [
+    "report.json",
+    "report.txt",
+    "report.md",
+    "report.sarif",
+    "report.junit.xml",
+];
+
+#[test]
+fn reports_list_all_five_formats_with_honest_availability() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut running = fresh();
+    running.screen = Screen::Reports;
+    let screen = render_to_string(&running, 200, 50);
+    assert!(
+        screen.contains("all unavailable until a campaign finishes"),
+        "{screen}"
+    );
+
+    let mut app = finished_app(VULN, dir.path().join("out"));
+    app.screen = Screen::Reports;
+    let before = render_to_string(&app, 200, 50);
+    for file in REPORT_FILES {
+        assert!(
+            before.contains(&format!("{file}, not exported yet")),
+            "{file}\n{before}"
+        );
+    }
+    assert!(!dir.path().join("out").exists(), "looking writes nothing");
+
+    press(&mut app, KeyCode::Char('e'));
+    let command = app.pending.take().unwrap();
+    execute(&mut app, command);
+    let artifacts = app.artifacts.clone().unwrap();
+    let after = render_to_string(&app, 260, 50);
+    for file in REPORT_FILES {
+        let path = artifacts.dir.join(file);
+        assert!(path.is_file(), "{file}");
+        assert!(
+            after.contains(&path.display().to_string()),
+            "{file}\n{after}"
+        );
+    }
+    for expected in [
+        "JUnit:",
+        "Provenance: build lock ",
+        "redaction: none.",
+        "not produced here",
+        "not confirmed exploitability",
+    ] {
+        assert!(after.contains(expected), "{expected}\n{after}");
+    }
+}
+
+#[test]
+fn a_saved_view_offers_no_export_and_states_why() {
+    let mut app = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut app, Screen::Reports);
+    for file in REPORT_FILES {
+        assert!(
+            screen.contains(&format!("{file}: unavailable here")),
+            "{screen}"
+        );
+    }
+    assert!(screen.contains("Export is disabled"));
+    assert!(screen.contains("redaction: none. This is a full campaign file"));
+    assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
+}
+
+// ---- No data loss or hidden side effects (TUI18) ----
+
+/// Every entry under `root` with its bytes (or link target), to compare before and after.
+fn snapshot_tree(root: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut entries = std::collections::BTreeMap::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let kind = std::fs::symlink_metadata(&path).unwrap().file_type();
+            let content = if kind.is_dir() {
+                pending.push(path.clone());
+                Vec::new()
+            } else if kind.is_symlink() {
+                std::fs::read_link(&path)
+                    .unwrap()
+                    .as_os_str()
+                    .as_encoded_bytes()
+                    .to_vec()
+            } else {
+                std::fs::read(&path).unwrap()
+            };
+            entries.insert(path, content);
+        }
+    }
+    entries
+}
+
+fn export(app: &mut App) {
+    press(app, KeyCode::Char('e'));
+    let command = app.pending.take().expect("an export request");
+    assert!(execute(app, command).is_none(), "an export starts no run");
+}
+
+#[test]
+fn import_navigation_filtering_and_preview_change_nothing_and_start_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let json = saved_sample("legacy.json");
+    let id = Campaign::from_json(&json).unwrap().id;
+    std::fs::create_dir_all(dir.path().join(&id)).unwrap();
+    let source = dir.path().join(&id).join("campaign.json");
+    std::fs::write(&source, &json).unwrap();
+    let before = snapshot_tree(dir.path());
+    let modified = std::fs::metadata(&source).unwrap().modified().unwrap();
+
+    let text = std::fs::read_to_string(&source).unwrap();
+    let mut app = App::from_saved(import_evidence(EvidenceKind::Campaign, &text).unwrap()).unwrap();
+    app.opts.out_dir = dir.path().to_path_buf();
+    let keys = [
+        KeyCode::Down,
+        KeyCode::Up,
+        KeyCode::End,
+        KeyCode::Home,
+        KeyCode::PageDown,
+        KeyCode::PageUp,
+        KeyCode::Enter,
+        KeyCode::Char('e'),
+        KeyCode::Char('p'),
+        KeyCode::Char('r'),
+        KeyCode::Char('c'),
+        KeyCode::Char('t'),
+        KeyCode::Char('x'),
+    ];
+    for screen in Screen::ALL {
+        app.screen = screen;
+        for code in keys {
+            press(&mut app, code);
+            assert!(app.pending.is_none(), "{screen:?} {code:?}");
+            render_to_string(&app, 140, 40);
+        }
+    }
+    app.screen = Screen::Scenarios;
+    for code in [
+        KeyCode::Char('/'),
+        KeyCode::Char('f'),
+        KeyCode::Enter,
+        KeyCode::Esc,
+    ] {
+        press(&mut app, code);
+    }
+    assert!(!app.running && app.artifacts.is_none());
+    assert_eq!(snapshot_tree(dir.path()), before);
+    assert_eq!(
+        std::fs::metadata(&source).unwrap().modified().unwrap(),
+        modified
+    );
+}
+
+#[test]
+fn a_live_export_is_explicit_and_never_overwrites() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let mut app = finished_app(VULN, out.clone());
+    // Navigation and previews alone write nothing.
+    for screen in Screen::ALL {
+        app.screen = screen;
+        press(&mut app, KeyCode::Down);
+        render_to_string(&app, 140, 40);
+    }
+    assert!(!out.exists() && app.pending.is_none());
+
+    export(&mut app);
+    assert!(app.status.starts_with("exported to"), "{}", app.status);
+    // Someone's edits to an earlier export survive a second request.
+    let report = app.artifacts.clone().unwrap().report_text;
+    std::fs::write(&report, "annotated by hand").unwrap();
+    let before = snapshot_tree(&out);
+    export(&mut app);
+    assert!(app.status.starts_with("export refused"), "{}", app.status);
+    assert_eq!(snapshot_tree(&out), before);
+}
+
+#[test]
+fn an_export_never_replaces_an_imported_campaign_file_or_follows_a_link() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    let mut app = finished_app(VULN, out.clone());
+    let id = app.campaign.as_ref().unwrap().id.clone();
+    std::fs::create_dir_all(out.join(&id)).unwrap();
+    std::fs::write(out.join(&id).join("campaign.json"), "imported evidence").unwrap();
+    let before = snapshot_tree(&out);
+    export(&mut app);
+    assert!(
+        app.status.contains("nothing was overwritten"),
+        "{}",
+        app.status
+    );
+    assert!(app.artifacts.is_none());
+    assert_eq!(snapshot_tree(&out), before);
+
+    #[cfg(unix)]
+    {
+        let elsewhere = dir.path().join("elsewhere");
+        std::fs::create_dir(&elsewhere).unwrap();
+        let linked = dir.path().join("linked");
+        std::fs::create_dir(&linked).unwrap();
+        std::os::unix::fs::symlink(&elsewhere, linked.join(&id)).unwrap();
+        app.opts.out_dir = linked;
+        export(&mut app);
+        assert!(app.status.starts_with("export refused"), "{}", app.status);
+        assert_eq!(std::fs::read_dir(&elsewhere).unwrap().count(), 0);
+    }
+}
+
+#[test]
+fn an_unusable_output_directory_reports_the_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let blocker = dir.path().join("file");
+    std::fs::write(&blocker, "not a directory").unwrap();
+    let mut app = finished_app(VULN, blocker.clone());
+    export(&mut app);
+    assert!(app.status.starts_with("export "), "{}", app.status);
+    assert!(app.artifacts.is_none());
+    assert_eq!(
+        std::fs::read_to_string(&blocker).unwrap(),
+        "not a directory"
+    );
+}

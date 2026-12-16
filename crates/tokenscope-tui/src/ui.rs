@@ -1220,17 +1220,32 @@ fn case_metadata_lines(app: &App, case: &CorpusCase) -> Vec<Line<'static>> {
     lines
 }
 
+/// The five campaign report formats, with the label and file each export writes.
+const FORMATS: [(&str, &str, &str); 5] = [
+    ("json", "JSON report:", "report.json"),
+    ("text", "text report:", "report.txt"),
+    ("markdown", "MD report:", "report.md"),
+    ("sarif", "SARIF:", "report.sarif"),
+    ("junit", "JUnit:", "report.junit.xml"),
+];
+
+/// What a report does and does not establish, shown with every list of formats.
+fn report_limitations() -> [Line<'static>; 3] {
+    [
+        plain(
+            "limitations: a finding is an observation, not confirmed exploitability. Severity is advisory.",
+        ),
+        plain(
+            "  A pass without an applicable check is not assurance. SARIF and JUnit are projections of",
+        ),
+        plain("  the campaign: keep campaign.json as the evidence."),
+    ]
+}
+
 fn reports(frame: &mut Frame, app: &App, area: Rect) {
     let mut lines = vec![];
     match &app.campaign {
-        Some(c) => {
-            lines.push(kv("campaign", c.id.clone()));
-            lines.push(plain(format!(
-                "view as JSON: tokenscope report {} --format json --out {}",
-                c.id,
-                app.opts.out_dir.display()
-            )));
-        }
+        Some(c) => lines.push(kv("campaign", c.id.clone())),
         None if app.cancelled => lines.push(plain(
             "Campaign was cancelled: results are incomplete and there is nothing to export.",
         )),
@@ -1238,38 +1253,54 @@ fn reports(frame: &mut Frame, app: &App, area: Rect) {
             "Campaign still running; reports are available when it finishes.",
         )),
     }
-    match &app.artifacts {
-        Some(a) => {
-            lines.push(plain(""));
-            lines.push(plain("exported artifacts:"));
-            lines.push(plain(format!("  directory:   {}", a.dir.display())));
-            lines.push(plain(format!("  campaign:    {}", a.campaign.display())));
-            lines.push(plain(format!("  JSON report: {}", a.report_json.display())));
-            lines.push(plain(format!("  text report: {}", a.report_text.display())));
-            lines.push(plain(format!(
-                "  MD report:   {}",
-                a.report_markdown.display()
-            )));
-            lines.push(plain(format!(
-                "  SARIF:       {}",
-                a.report_sarif.display()
-            )));
-            lines.push(plain(format!(
-                "  findings:    {} file(s)",
-                a.findings.len()
-            )));
-            lines.push(plain(format!(
-                "  scenarios:   {} file(s)",
-                a.scenarios.len()
-            )));
-        }
-        None => {
-            lines.push(plain(""));
-            lines.push(plain(format!(
-                "Press e to export artifacts to {}",
-                app.opts.out_dir.display()
-            )));
-        }
+    let artifacts = app.artifacts.as_ref();
+    lines.push(plain(match artifacts {
+        Some(a) => format!("exported artifacts: {}", a.dir.display()),
+        None if app.campaign.is_some() => format!(
+            "Press e to export to {}. An existing export is never overwritten.",
+            app.opts.out_dir.display()
+        ),
+        None => "formats, all unavailable until a campaign finishes:".into(),
+    }));
+    for (format, label, file) in FORMATS {
+        let where_to = artifacts.map_or_else(
+            || {
+                if app.campaign.is_some() {
+                    format!("{file}, not exported yet")
+                } else {
+                    "unavailable".into()
+                }
+            },
+            |a| a.dir.join(file).display().to_string(),
+        );
+        lines.push(plain(format!("  {format:<9}{label:<13} {where_to}")));
+    }
+    if let Some(a) = artifacts {
+        lines.push(plain(format!("  campaign:    {}", a.campaign.display())));
+        lines.push(plain(format!(
+            "  also: {} finding file(s), {} scenario file(s)",
+            a.findings.len(),
+            a.scenarios.len()
+        )));
+    }
+    lines.push(plain(provenance_line(app.runs.iter().map(|run| {
+        run.trace
+            .as_ref()
+            .and_then(|trace| trace.provenance.as_ref())
+    }))));
+    lines.push(plain(
+        "redaction: none. Exports hold full private detail (addresses, logs, reproduction).",
+    ));
+    lines.push(plain(
+        "  A redacted campaign report is a separate Framework format that is not produced here.",
+    ));
+    lines.extend(report_limitations());
+    if let Some(c) = &app.campaign {
+        lines.push(plain(format!(
+            "print one: tokenscope report {} --format <format> --out {}",
+            c.id,
+            app.opts.out_dir.display()
+        )));
     }
     if let Some(f) = app.selected_finding() {
         lines.push(plain(""));
@@ -2137,14 +2168,24 @@ mod saved {
         if let Some(view) = app.saved_view() {
             lines.push(kv("campaign", text(&view.source.id)));
             lines.push(kv("source sha256", view.source.sha256.clone()));
-            lines.push(plain(""));
-            lines.push(plain(
-                "The same projection as text or JSON: tokenscope view <campaign.json> --kind campaign --format json",
-            ));
-            lines.push(plain(
-                "A stored campaign as a report: tokenscope report <campaign-id> --format json",
-            ));
         }
+        lines.push(plain("formats, all unavailable from this view:"));
+        for (format, _, file) in FORMATS {
+            lines.push(plain(format!("  {format:<9}{file}: unavailable here")));
+        }
+        lines.push(plain(provenance_line((0..app.runs.len()).map(|index| {
+            app.saved_run(index).and_then(|run| run.provenance.value())
+        }))));
+        lines.push(plain(
+            "redaction: none. This is a full campaign file with its private detail.",
+        ));
+        lines.extend(report_limitations());
+        lines.push(plain(
+            "To print a format, run `tokenscope report <campaign-id> --format <format>` on a copy stored",
+        ));
+        lines.push(plain(
+            "  as <dir>/<campaign-id>/campaign.json, with --out <dir>. Or use `tokenscope view`.",
+        ));
         frame.render_widget(para(lines, "Reports and reproduction", app.scroll), area);
     }
 
