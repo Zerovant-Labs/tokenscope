@@ -1325,15 +1325,37 @@ varying order both before and after.
 product: no terminal control or direction character reaches any text output and no value starts a
 line. Markup stays inside code spans or is entity-escaped.
 
-**Remaining limits, for the V09 decision.**
+**Rerun on M04-6** (Framework `50425c1`, Scan `258fa46`). The hostile artifact was repeated on
+`view`, `declaration`, `corpus list`, both TUI screens and every `report` format. `scan` text was
+run against a local mock RPC with a hostile server error and a hostile IDL. No text output
+carries a terminal control or direction character, and no value starts a line. Framework now also
+shows invisible characters and runs of spaces in its reports.
 
-- Framework leaves zero-width spaces as they are, and does not escape runs of spaces, so a value
-  can imitate later columns on its own line in its reports.
-- Scan's `render_text`, used by `scan` text output, prints provider fields and has not been
-  assessed.
-- A very long value can still wrap in a narrow terminal.
+**Remaining limits.** Scan leaves zero-width spaces and runs of spaces as they are. A very long
+value can still wrap in a narrow terminal.
 
-**V09 is not accepted.** Its disposition needs the owner's decision.
+## V09 — UI import and report accuracy
+
+Comparison first taken at `fd978b001b76da257b8da06f81719fa2e106cdbe`. The rendering row is
+updated from the M04-6 rerun. The other rows rest on the committed tests, which pass at this
+composition (171), and on 56 selected tests of the pinned Web suite run against the served page,
+whose bytes are unchanged. The Web run was a temporary Chromium harness outside hosted CI.
+
+| Criterion | CLI | TUI | Embedded Web | Result |
+| --- | --- | --- | --- | --- |
+| Owned reviewed fixtures | yes | yes | yes | Met |
+| Schema validation | versions and kinds rejected | same | newer schema, wrong type and kind rejected | Met |
+| Read-only import, no execution | `view_*` tests | saved view and comparison never run or write | no request on import | Met |
+| Original evidence preserved | bytes unchanged | bytes unchanged | original downloads byte for byte | Met |
+| Exact large integers | past 2^53 and 2^127 | exact amounts | exact digits on screen and export | Met |
+| Missing and unavailable fields | stated | stated | stated | Met |
+| Malformed, unsupported, oversized | exit `2`, escaped message | rejected | rejected without page error | Met |
+| Historical and legacy artifacts | readable, not promoted | same | same | Met |
+| Safe rendering of untrusted text | escaped, including `scan` | sanitized | literal text | Met, with the limits above |
+| Integrity and comparison eligibility | source digest shown | ineligible comparisons show no differences | altered packages and incomparable sources refused | Met |
+| Declaration identity | binding and digest | binding and digest | binding and digest | Met |
+
+**Disposition: NOT ACCEPTED, awaiting the owner's decision.** Every criterion has evidence.
 
 ## Backlog status
 
@@ -1357,5 +1379,5 @@ line. Markup stays inside code spans or is entity-escaped.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V09 | NOT ACCEPTED | D-V09-1 corrected. Awaiting acceptance decision. |
+| V09 | NOT ACCEPTED | Criteria met on the M04-6 rerun. Awaiting the owner's decision. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |

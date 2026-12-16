@@ -81,6 +81,7 @@ restores them.
 | [M04-4A](#m04-4a) (TS-R2-7CB93BB6-P01) | `719fa6d` | `8729686` | unchanged, `e2a97ec` | `0aa37cfd…abb` | M04-3 pins above, lock `3ef9b318…ff838` |
 | [M04-4B](#m04-4b) (TS-R2-7CB93BB6-P01) | unchanged, `719fa6d` | unchanged, `8729686` | `d406fa4` | unchanged, `0aa37cfd…abb` | M04-4A pins above, Web `e2a97ec` |
 | [M04-5](#m04-5) (TS-R2-7CB93BB6-P01) | `6dcf21d` | `377ccdd` | unchanged, `d406fa4` | `8edeeae0…579d` | M04-4B pins above, lock `0aa37cfd…abb` |
+| [M04-6](#m04-6) (TS-R2-7CB93BB6-P01) | `50425c1` | `258fa46` | unchanged, `d406fa4` | `580bf4d6…968b` | M04-5 pins above, lock `8edeeae0…579d` |
 
 ### M04-2
 
@@ -317,3 +318,37 @@ approves these revisions in a separate change.
 
 **Rollback.** Revert this adoption with its approval to restore the M04-4B selectors, lock,
 fixture revision and allowlist. That restores the unescaped Framework report output.
+
+#### M04-5 acceptance
+
+Accepted at product revision `109fbfed9d7ac29df70ea630b29ffe70d7a84ee2`
+([#63](https://github.com/Zerovant-Labs/tokenscope/pull/63), with its approval
+[#64](https://github.com/Zerovant-Labs/tokenscope/pull/64)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49871476723) and
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49871477943). Archive SHA-256
+`c580c442dd6dabc7c5d7f0268bd70be24ab82260f3c88aa2b25cc60e86b39b71`, provenance
+`57e34ad11672246786edacbefbacc1a803a86ae95711c196582ff38f508e22f6`.
+
+### M04-6
+
+TS-R2-7CB93BB6-P01, product base `109fbfed9d7ac29df70ea630b29ffe70d7a84ee2`.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Framework #34](https://github.com/Zerovant-Labs/tokenscope-framework/pull/34) and fixtures | `50425c1d1cfd5f2bbed8545c1249974d32f16942` | [passed](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49870117949) |
+| Scan #15 (`scan` text escaping), [#16](https://github.com/Zerovant-Labs/tokenscope-scan/pull/16) | `258fa46487c68e9142856b6c29874eddecff7f1a` | [passed](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49873286255) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `580bf4d6d021265eb3d61e25316226bce950ee92e7f2a5ba59d0437edcc8968b` |
+| Scan `Cargo.lock` | `f08731d36dfeb6d56784d07efdb5fcab602769ba9007b54c01883b2fbb45f302` |
+
+Only the nine TokenScope source entries changed in the product lock, and all 516 package
+identities are unchanged. Fixtures and Web do not change. 171 workspace tests, both Clippy
+variants, formatting and 65 of 65 release checks passed locally.
+
+**Export approval.** The [M04-6 approval record](decisions/m04-6-evaluation-export-approval.md)
+approves these revisions in a separate change.
+
+**Rollback.** Revert this adoption with its approval to restore the M04-5 selectors, lock,
+fixture revision and allowlist.
