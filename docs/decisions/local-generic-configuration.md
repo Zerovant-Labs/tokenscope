@@ -87,24 +87,26 @@ Reject before preview, with exit code 2 and nothing run:
 
 ### Resource budget
 
-The per-program limit is the owner's decision. The aggregate figures are proposed here and checked
-before anything is staged.
+Both program limits are owner decisions. All limits are checked before anything is staged.
 
 | Resource | Limit | Source |
 | --- | --- | --- |
 | Spec file | 32 MiB | Product document limit |
 | One program | 16 MiB | Owner decision |
-| All programs together, target and companions | **64 MiB (proposed)** | New |
+| All programs together, target and companions | **64 MiB** | Owner decision |
 | Account data together | 32 MiB | Framework deployment limit |
 | Accounts, mints, extra programs, setup calls | 256, 64, 32, 256 | Framework deployment limits |
 | Peak memory and wall-clock time of execution | **none enforced** | Prerequisite above |
 
 ### Unknown fields
 
-The pinned spec types accept unknown fields, so rejecting them needs work. The preferred route is a
-strict reader in the Framework, adopted through the normal component update. A product-side list of
-allowed keys would duplicate the Framework's types and drift from them. Which route to take is open,
-and until one exists the preview cannot claim this check.
+The pinned spec types accept unknown fields. **Decision: a strict reader owned by the Framework**
+rejects them, at any depth. Master does **not** implement duplicate schema validation: no key
+list, no shadow types and no re-serialization comparison.
+
+This is a dependency. The Framework needs to publish the strict reader, and Master needs to adopt
+that revision through the component update procedure (M04), neither of which is authorized here.
+Until then the preview cannot claim this check, and it is not to be built without it.
 
 Paths resolve **relative to the working directory**, as the CLI does (owner decision). The preview
 prints the resolved absolute path of every file.
@@ -164,14 +166,16 @@ No new dependency, format or component change is planned for the preview.
 | --- | --- |
 | Enable generic execution in the TUI | **Not at this stage** |
 | Path resolution | Working directory, as the CLI |
-| Program size | 16 MiB each, with an explicit aggregate budget |
-| Unknown configuration fields | Reject |
+| Program size | 16 MiB each and 64 MiB for all programs together |
+| Unknown configuration fields | Reject, with a Framework-owned strict reader. No duplicate validation in Master |
 | Confirmation before a run | Type the target identity, retained for the future design |
 | File claims | Only what design and read-only preview require |
 
 ## Open items
 
 1. Hard resource isolation (blocks enabling execution).
-2. Acceptance of the 64 MiB aggregate program budget.
-3. The route for rejecting unknown fields.
-4. Whether and when to implement the read-only preview.
+2. The Framework strict spec reader, then its adoption (blocks the read-only preview's unknown-field
+   check).
+3. Whether and when to implement the read-only preview.
+
+TUI12 is **not accepted**, and generic execution in the terminal UI stays **disabled**.
