@@ -83,20 +83,22 @@ Agave adopted a CI exception based on its stable build configuration.
 TokenScope's maintainer approved a temporary exception for the stable host
 audit in CI. The workflow applies `--ignore RUSTSEC-2026-0620` when the
 declared toolchain and active `rustc` both match stable Rust 1.99.0, the host
-lock contains a single registry-sourced Dalek 4.1.3 entry, and the compiler
-override checks pass. Every other host configuration runs the default audit.
-Plain `cargo audit` and separate fixture and detached audits retain the
+lock contains a single registry-sourced Dalek 4.1.3 entry, the compiler
+override checks pass and the date is before the
+[expiry](#exceptions-scope-review-and-expiry). Every other host configuration runs the
+default audit. Plain `cargo audit` and separate fixture and detached audits retain the
 existing policy. Remove the exception once the pinned graph resolves a
 patched Dalek release. [Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153) · [Scoped workflow](../.github/workflows/ci.yml)
 
-**Existing exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
-`k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The existing exception in
-[`.cargo/audit.toml`](../.cargo/audit.toml) covers timing variability in secret-dependent
-arithmetic. TokenScope's host and bundled escrow and hook fixtures do not perform
-secret-dependent secp256k1 operations. The pinned `k256` 0.13 line requires
-`crypto-bigint` 0.5. The fix begins at `0.7.6` and upstream recommends `>=0.7.9`
-because `0.7.6` through `0.7.8` were yanked. Reassess the exception when the runtime graph
-changes. [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html)
+**Conditional exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
+`k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The exception covers timing
+variability in secret-dependent arithmetic. TokenScope's host and bundled escrow and hook
+fixtures do not perform secret-dependent secp256k1 operations. The pinned `k256` 0.13 line
+requires `crypto-bigint` 0.5. The fix begins at `0.7.6` and upstream recommends `>=0.7.9`
+because `0.7.6` through `0.7.8` were yanked. The host exception is now applied only by the
+[CI guard](../.github/workflows/ci.yml) on the reviewed graph;
+[`.cargo/audit.toml`](../.cargo/audit.toml) ignores nothing, so a local `cargo audit` reports
+it. [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html)
 
 The hosted baseline's unmaintained warnings were `bincode` 1.3.3, `derivative` 2.2.0,
 `libsecp256k1` 0.7.2 and `paste` 1.0.15. They are transitive in the pinned Agave/Mollusk
@@ -210,7 +212,7 @@ component revision after the product's pin (Framework `23cb3df`, Scan `3a15ee1`)
 | Framework host lock | Framework | Through the product lock | [R10 and R13 reviews](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md). Plain audit reports Dalek and the same four warnings. |
 | Framework fixture locks: escrow, hook, forwarder, share-ledger | Framework | The escrow, hook and forwarder ELFs ship in the archive. Share-ledger does not. | Audited by Framework's on-chain step. Earlier local audits here exited 0 with no findings. |
 | Framework detached locks: fuzz, Anchor demo | Framework | No | [R12](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md#r12--detached-dependency-scopes) reviews each lock digest. Anchor also reports `ecdsa` 0.17.0 (`RUSTSEC-2026-0675`). |
-| Scan standalone lock, SHA-256 `7cc12017…a124` | Scan | Through the product lock | [SC05](https://github.com/Zerovant-Labs/tokenscope-scan/blob/2217ec6b/docs/scanner.md#scan-dependency-advisory-review): exit 1, two vulnerability records, four warnings, no exceptions applied. |
+| Scan standalone lock at the adopted `258fa46`, SHA-256 `f08731d36dfeb6d56784d07efdb5fcab602769ba9007b54c01883b2fbb45f302` | Scan | Through the product lock | [SC05 record](https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md#scan-dependency-advisory-review): exit 1, two vulnerability records, four unmaintained packages, no exceptions applied. |
 | Installers and tools: `cargo-build-sbf`, platform-tools, `cargo-audit` | The operator | No | Installer warnings stay with the tool version and the install event. |
 
 The product lock holds `ecdsa` 0.16.9, so the Anchor-only `RUSTSEC-2026-0675`
@@ -261,25 +263,28 @@ This document records the risk. It does not accept it.
 An exception is a time-limited, scoped permission for one advisory. It is never a
 statement that the advisory is resolved.
 
-| Exception | Scope condition | Enforced by | Expires when |
+| Exception | Scope condition | Enforced by | Ends when |
 | --- | --- | --- | --- |
-| Dalek, `RUSTSEC-2026-0620` | Declared and active compiler is stable Rust 1.99.0, one registry Dalek 4.1.3 entry, no compiler override | The CI guard. If any condition fails, the default audit runs and fails. | A condition fails, a compatible patched Dalek resolves in the pinned graph, or the review date passes. |
-| `crypto-bigint`, `RUSTSEC-2026-0387` | The pinned runtime graph through `k256` 0.13 | [`.cargo/audit.toml`](../.cargo/audit.toml) only. Nothing enforces its scope or expiry. | A patched compatible version resolves, the secp256k1 usage changes, or the review date passes. |
+| Dalek, `RUSTSEC-2026-0620` | Declared and active compiler is stable Rust 1.99.0, one registry Dalek 4.1.3 entry, no compiler override | The CI guard | Any condition fails, or on 2027-03-15 |
+| `crypto-bigint`, `RUSTSEC-2026-0387` | Declared and active compiler is stable Rust 1.99.0; one registry entry each of `crypto-bigint` 0.5.5, `elliptic-curve` 0.13.8, `ecdsa` 0.16.9 and `k256` 0.13.4 with the reviewed checksums; each used only by the next, down to `solana-secp256k1-recover` | The CI guard | Any condition fails, or on 2027-03-15 |
+
+The owner decided this policy under TS-R2-7CB93BB6-P01:
+
+| Item | Decision |
+| --- | --- |
+| Responsible role | Product maintainer |
+| Review deadline | 2027-03-15 |
+| Reassessment | At every relevant lock or toolchain change and before a release |
+| Exception expiry | 2027-03-15. The guard stops applying both from 00:00 UTC that day. |
+
+These are bounded development exceptions. **They do not accept residual risk for a release.**
 
 Rules:
 
-1. Each exception records its advisory, scope, rationale, owner, review trigger
-   and review date. A missing field makes it expired.
-2. Review at each change to `Cargo.lock` or the toolchain, before each release
-   candidate is selected, and on the review date.
-3. The calendar review is manual. CI enforces only the Dalek scope conditions.
-   Nothing fails the build on a date.
-4. The proposed cadence is 90 days from owner approval, so a first review by
-   2027-03-15. **This is a proposal for the owner to accept or change.** No date
-   is in force.
-5. Renewal needs a new recorded rationale. Silence never renews an exception.
-6. A new advisory, or a changed classification, expires any exception it
-   touches until reviewed.
+1. When a condition fails, the audit runs without that exception and fails on the advisory.
+2. Renewal needs a new recorded rationale and a new date in the guard. Silence never renews.
+3. A new advisory is not covered by either exception and fails the audit.
+4. Framework and Scan keep their own audit policies.
 
 ### Periodic review
 
@@ -293,7 +298,6 @@ unchanged lock, so an advisory published later is not seen until the next run.
 ### Open decisions and gaps
 
 - Accept or reject the residual risk for a release (R05).
-- Accept or change the proposed review cadence and set the actual dates.
 - Decide whether to sign and attest builds, and where to publish the proof.
 - Schedule a periodic audit. Neither this change nor the CI workflow does.
 - GitHub reports Dependabot security updates and secret scanning as `disabled`
@@ -313,33 +317,20 @@ pending.
 TS-R2-7CB93BB6-P01, product lock `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35`.
 No production dependency is upgraded only to silence a warning. **No residual risk is accepted
 here.** Acceptance for a release needs the final candidate and its complete review. Owner and
-dates below are proposals, not in force.
+dates follow the [exception policy](#exceptions-scope-review-and-expiry).
 
 All six reach the shipped CLI through Mollusk 0.16.2.
 
 | Advisory and package | Path | Applicability to the production build | Compatible remediation | Exception scope | Mitigation |
 | --- | --- | --- | --- | --- | --- |
-| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | `solana-address` and curve syscalls | The affected AVX-512 backend needs a nightly compiler on x86-64. Release and CI builds use stable 1.99.0. | None: 5.1.0 exists, the locked Solana crates require 4.1. | CI step, only for stable 1.99.0, one registry 4.1.3 entry and no compiler override. No expiry date. | Keep the stable compiler. Do not build with nightly without the serial backend. |
-| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | `k256`, `solana-secp256k1-recover`, syscalls | Timing variability matters for secret inputs. The host holds no signing secret on this path; executed programs can call recovery on the inputs they are given. | None: `k256` 0.13 requires 0.5. | **`.cargo/audit.toml` ignore with no condition and no expiry.** It also applies to any build or later version that matches the advisory. | Recheck on every lock change. |
+| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | `solana-address` and curve syscalls | The affected AVX-512 backend needs a nightly compiler on x86-64. Release and CI builds use stable 1.99.0. | None: 5.1.0 exists, the locked Solana crates require 4.1. | CI guard: stable 1.99.0, one registry 4.1.3 entry, no compiler override. Expires 2027-03-15. | Keep the stable compiler. Do not build with nightly without the serial backend. |
+| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | `k256`, `solana-secp256k1-recover`, syscalls | Timing variability matters for secret inputs. The host holds no signing secret on this path; executed programs can call recovery on the inputs they are given. | None: `k256` 0.13 requires 0.5. | CI guard: stable 1.99.0 and the reviewed registry chain through `k256`. Expires 2027-03-15. | Recheck on every lock change. |
 | `RUSTSEC-2025-0141`, `bincode` 1.3.3 (unmaintained) | Mollusk | Shipped. | Waits for Mollusk. | Warning, not ignored. | Track upstream. |
 | `RUSTSEC-2024-0388`, `derivative` 2.2.0 (unmaintained) | `ark-ec`, Poseidon syscall | Build-time macro. | Waits for arkworks and Mollusk. | Warning. | Track upstream. |
 | `RUSTSEC-2025-0161`, `libsecp256k1` 0.7.2 (unmaintained) | syscalls | Shipped. | Waits for Agave. | Warning. | Track upstream. |
 | `RUSTSEC-2024-0436`, `paste` 1.0.15 (unmaintained) | `ark-ff`, Poseidon syscall | Build-time macro. | Waits for arkworks. | Warning. | Track upstream. |
 
-| Proposed for every row | Value |
+| For every row | Value |
 | --- | --- |
-| Responsible owner | The product maintainer |
-| Review | 2027-03-15, at every lock or toolchain change, and before a candidate is selected |
-| Expiry of an exception | 2027-03-15 unless renewed with a new recorded reason |
-
-### Proposed minimum correction for `crypto-bigint`
-
-Not implemented. It changes the workflow, so it needs its own assignment:
-
-1. Remove `RUSTSEC-2026-0387` from [`.cargo/audit.toml`](../.cargo/audit.toml).
-2. In the CI audit step, add `--ignore RUSTSEC-2026-0387` only when the lock holds exactly one
-   registry `crypto-bigint` 0.5.5 and `k256` is 0.13, and the current date is before the expiry.
-3. Give the Dalek exception the same date condition.
-
-A local `cargo audit` would then report the advisory, which is accurate. Framework keeps its own
-exceptions.
+| Responsible role | Product maintainer |
+| Review | By 2027-03-15, at every relevant lock or toolchain change, and before a release |

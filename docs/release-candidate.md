@@ -69,9 +69,12 @@ The audit loaded 1,651 advisories and scanned 516 locked packages. It passed und
 
 | Item | State |
 | --- | --- |
-| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Scoped CI exception for Rust 1.99.0 stable. Unresolved. |
-| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Ignored by [`.cargo/audit.toml`](../.cargo/audit.toml). Unresolved, and nothing enforces its scope or expiry. |
+| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Conditional CI exception, expires 2027-03-15. Unresolved. |
+| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Conditional CI exception, expires 2027-03-15. Unresolved. |
 | Unmaintained | `bincode`, `derivative`, `libsecp256k1`, `paste`. |
+
+The audit counts above come from the run at `62a1c1a`. The guard conditions are in the
+[exception policy](dependency-review.md#exceptions-scope-review-and-expiry).
 
 ## Qualification packet: R04, R19, V11
 
