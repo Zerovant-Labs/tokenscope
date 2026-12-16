@@ -92,17 +92,16 @@ using declared prefixes or scenario dimensions.
 
 ## Status and verification
 
-The original workspace baseline passed **373 default Rust tests**, nine
-opt-in executions, and **65 release checks**. That is historical evidence. The
-component migration records where those checks run and which revisions compose
-the product. Hosted CI, the demo workflow and the audit workflow passed on
-`main` at `8d5dbb2` with the pinned components. Framework and Scan continue
-independent development, and the product uses only its pinned revisions. No
-release is published and no release candidate is selected. The release handoff
-separates local, hosted and published evidence. It does not describe the
-deployment behind the hosted scanner link above, which this repository does not
-record.
-[Migration and verification](docs/migration-status.md) · [Release handoff](docs/release-candidate.md)
+**Current.** Version `0.2.0` is in qualification and not released. The latest verified product
+is [`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238), which composes Framework `50425c1`, Scan `e1f3606` and Web `bbd298a`. Its hosted CI
+(183 tests and 65 release checks), container, demo and audit workflows passed. No release
+candidate is nominated. The [release handoff](docs/release-candidate.md) separates local, hosted
+and published evidence. It does not describe the deployment behind the hosted scanner link above,
+which this repository does not record.
+
+**Historical.** The original workspace baseline passed **373 default Rust tests**, nine opt-in
+executions and 65 release checks before the component migration.
+[Migration and verification](docs/migration-status.md)
 
 See the [roadmap](docs/roadmap.md) for the Level 1 and Level 2 gates and the
 later technical milestones. The [docs index](docs/README.md) links the

@@ -5,22 +5,20 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Level 1.** Historical: candidate `a6a52e0` passed local workspace, release,
+- **Current.** The latest verified product is [`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238), version `0.2.0` in qualification, with
+  Framework `50425c1`, Scan `e1f3606` and Web `bbd298a`. Hosted CI, container, demo and audit
+  workflows passed. No candidate is nominated and no release is published. The private
+  disclosure channel remains unconfirmed. [Release handoff](release-candidate.md)
+- **Level 1, historical.** Candidate `a6a52e0` passed local workspace, release,
   and macOS arm64 distribution checks before the migration. The hosted
   follow-up matched the Dalek failure and removed four host audit warnings
-  with compatible lockfile updates. The maintainer approved the temporary
-  stable host audit exception. Current: hosted CI, the demo workflow and the
-  audit workflow passed on `main` at `8d5dbb2` with the pinned components,
-  including the dependency audit under that exception and a verified Linux
-  x86-64 archive. No candidate is selected and no release is published. The
-  private disclosure channel remains unconfirmed.
-  [Release handoff](release-candidate.md#hosted-status-and-remaining-release-gates)
-- **Level 2.** Historical: the final local candidate passed the synthetic
+  with compatible lockfile updates. After migration, `8d5dbb2` was the first
+  product baseline to pass hosted CI, demo and audit with pinned components.
+- **Level 2, historical.** The final local candidate passed the synthetic
   share-ledger lifecycle, escrow controls, and the optional instruction-location
-  regression. The generic onboarding guide covers the verified workflows.
-  Current: the share-ledger acceptance tests passed in product CI at `8d5dbb2`,
-  and the instruction-location regression passed in Framework CI at the pinned
-  revision. [Level 2 evidence](roadmap.md#level-2--reusable-framework)
+  regression, and the generic onboarding guide covers the verified workflows.
+  The share-ledger acceptance tests passed in product CI at `8d5dbb2`.
+  [Level 2 evidence](roadmap.md#level-2--reusable-framework)
 
 ## Checkpoint 49 — D02 current release evidence
 
