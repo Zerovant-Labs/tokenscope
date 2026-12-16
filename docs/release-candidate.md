@@ -234,6 +234,34 @@ Local candidate `0.1.0-a6a52e0` uses source revision
 The maintainer selects the public release version and tag.
 [Integration evidence](development-status.md#checkpoint-43--gate-final-integration-verification)
 
+## Release acceptance gate (RG-1)
+
+A release candidate is accepted only under the
+[regression governance policy](security/assessment-methodology.md#regression-governance-developer-releases),
+RG-1 version 1.0. This section records its state. It selects no candidate.
+
+The hosted evidence recorded above was produced at `8d5dbb2` with the pins it
+lists. Product `main` has moved since: at
+`c94da61f4ebaa83d1394c7385aef75da0765e411` the
+[component manifest](../integration/components.toml) pins other Framework and
+Scan revisions. Evidence does not carry across revisions.
+
+| RG-1 criterion | State for a candidate on current `main` |
+| --- | --- |
+| Declared revision, required properties, cases and approver | **None declared.** |
+| Hosted workflows on the exact revision | Not assessed here. Record them when a candidate is chosen. |
+| Required-property evidence | **Missing.** Product commands record none. |
+| Regression cases | Not assessed here for a candidate. |
+| Pins, lock and bundle digests | Recorded in the manifest. Verify for the chosen revision. |
+| Dependency advisory disposition | The recorded Dalek exception is for the earlier baseline. Confirm it for the candidate's lock. |
+| Format and compatibility documentation | Documented in [FORMAT.md](../FORMAT.md). Confirm for the candidate. |
+| Residual risk and exceptions | **None accepted.** |
+| Rollback | To be described for the candidate. |
+| Human approval | **Not given.** |
+
+**Result: no candidate passes RG-1.** The publication and reporting gates
+[below](#hosted-status-and-remaining-release-gates) are separate and also open.
+
 ## Draft release notes
 
 - Campaign reports distinguish held checks, violations, no applicable checks, and missing applicability evidence. Expected rejections are reported separately. Existing schema v1 files, outcomes, and CLI exit codes remain supported.
