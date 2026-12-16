@@ -146,8 +146,9 @@ These three are different products. Do not describe one as another.
 - **Compatibility observation.** What the tool observed about a program in a
   recorded scope: a loader, a hash, a fee comparison, a replayed case. It is
   evidence for a reader to weigh. Scan observations do not certify behavior.
-  The scoped compatibility profile that would name a verified disposition is a
-  proposed contract and is not available. [PROFILE-1](../planning/contracts.md#profile-1--scoped-compatibility-profile)
+  The scoped compatibility profile that names a verified disposition is a
+  Framework contract at the pinned revision. No product command produces that
+  disposition. [PROFILE-1](../planning/contracts.md#profile-1--scoped-compatibility-profile)
 - **Human assessment.** A reviewed judgment about named properties of a named
   revision, with its reasoning, limits and uncertainty stated. It uses
   observations as inputs and is the only place a severity rationale is made.
@@ -198,18 +199,17 @@ beyond the local machine needs, and keeps execution of target code off any
 public listener. Customer evidence and findings never pass through a public
 deployment.
 
-### Planned, not available
+### Adopted contracts and what is still planned
 
-Framework, Scan and Web are under independent development. Nothing below is
-part of this methodology until its producer has accepted it and the product
-has adopted it. The [contract catalog](../planning/contracts.md) lists each
-with its owner.
+The pinned components ([component manifest](../../integration/components.toml))
+carry the contracts below. Adopted means the product pins a revision that
+contains the work. It does not mean a product command applies it.
 
 | Capability | State |
 | --- | --- |
-| Scoped compatibility profile (PROFILE-1) | Proposed Framework contract. Not available. |
-| Property evidence and applicability catalog (PROPERTY-1) | Proposed Framework contract. Not available. |
-| Saved-evidence projection and local import (VIEW-1) | The [local boundary decision](../decisions/local-application-boundary.md) exists. Import waits for accepted Framework samples. |
+| Scoped compatibility profile (PROFILE-1) | In the pinned Framework. Library only: no product command declares a profile or produces a disposition. |
+| Property evidence and applicability (PROPERTY-1) | In the pinned Framework. Product commands record no required properties. `view` and the terminal UI display them when a saved campaign carries them. |
+| Saved-evidence projection and local import (VIEW-1) | Available: `tokenscope view` and `tokenscope tui --import`, read-only. [TUI guide](../guides/tui.md) |
 | Customer evidence and engagement service (CUSTOMER-1) | Proposed. Waits for owner policy and the Web service design. |
 
 ## Engagement methodology
@@ -334,3 +334,95 @@ new revision. It needs a new or amended scope record and a new disposition.
 | Response and disclosure policy | Owner decision, open. |
 | Triage, report delivery and retest procedures | Pending. This section sets their requirements only. |
 | Customer evidence and engagement service | Proposed. Waits for owner policy and the Web service design. |
+
+## Regression governance (developer releases)
+
+Policy **RG-1**, version 1.0, planning revision TS-R2-7CB93BB6-P01. It governs
+what a maintainer needs before calling a TokenScope revision, or a program
+revision checked with it, ready for release. It publishes nothing, approves no
+release and accepts no risk by itself. A change to any rule below needs a new
+policy version and a reviewed change to this document.
+
+### Declare before testing
+
+Before the evidence is produced, the release record names:
+
+1. The exact revision, artifact digests, component pins and runtime.
+2. The **required properties** as PROPERTY-1 identities (producer namespace,
+   property ID, definition version), with the scope and positions each covers.
+3. The saved regression cases that must be replayed.
+4. Exclusions, each with a reason.
+5. The approver, who is a named person and, where possible, not the author.
+
+Changing the required set after seeing results needs a new record and a stated
+reason. The earlier record is kept.
+
+### Required property evidence
+
+Each required position takes exactly one state.
+[PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/df4d6e09471a72a64b0621bd55d1bf4a126cff58/docs/specifications/property-evidence.md)
+
+| State | Gate result |
+| --- | --- |
+| Held, on an applicable check | Satisfies the position. |
+| Inapplicable, with an evidenced reason and declared permission to exclude | Satisfies the position. It adds no held check. |
+| Violated | **Blocks.** |
+| Missing, unknown, redacted or unavailable | **Incomplete. Blocks.** |
+| Untested, unsupported or inconclusive | **Incomplete. Blocks.** |
+
+A property is complete only when `held + violated + excluded = required` for a
+non-empty declaration. A scope with no applicable held check is not evidence of
+anything.
+
+These are never evidence that the gate passed: exit code `0`, a `pass` outcome,
+`has_applicable_verdicts: true`, an absent finding, a scan score, a JUnit or
+SARIF file, or a green CI run on its own.
+
+### Release acceptance criteria
+
+All of these, for the same revision:
+
+1. Required hosted workflows passed on the exact revision. A skipped, absent or
+   pending job is not a pass.
+2. Every required position satisfies the table above.
+3. Every saved regression case matches its expectation. Setup errors and
+   provenance mismatches are failures to produce evidence, not passes.
+4. Component pins, lock digest and Web bundle digest match the
+   [component manifest](../../integration/components.toml).
+5. Each dependency advisory has a recorded disposition with an owner and, for an
+   exception, an expiry.
+6. Format, command and exit code changes are documented in
+   [FORMAT.md](../../FORMAT.md), and older artifacts still read as documented.
+7. Open findings are fixed and retested, or listed as residual risk.
+8. A rollback is described.
+
+### Incomplete evidence and residual risk
+
+Incomplete evidence blocks. The options are to produce the evidence, narrow the
+declared scope through a new record, or ask the approver for an exception.
+
+An exception is written, names the position or criterion, states the residual
+risk and who carries it, gives an expiry and the follow-up owner, and is signed
+by the approver. A violated required property cannot be excepted under this
+policy. Silence, a passed deadline, a merged pull request or an automated job is
+not approval. An expired exception blocks again.
+
+### Human approval
+
+The approver records **approved**, **returned** or **rejected**, with the date
+and the record version. Approval covers that revision only. Tooling and
+assistants may assemble the record. They do not approve it or accept a risk.
+Publishing, tagging and visibility changes remain separate owner decisions.
+
+### What the product can check today
+
+| Step | Today |
+| --- | --- |
+| Replay saved cases | `tokenscope corpus replay --all`, `replay --against`. |
+| Required-property evidence | Not produced by product commands. It needs reviewed tooling on the pinned Framework library (`Engine::with_property_requirements`), recorded with its revision. |
+| Strict CI policy for incomplete passes | The Framework report library offers an opt-in JUnit policy, `RequireCompleteEvidence`. The product's commands use the legacy policy, so **this gate is not automated**. |
+| Reading recorded evidence | `tokenscope view`, `tokenscope tui --import`. |
+
+Until the product adopts those two, the property gate is a documented human
+check with library tooling. A release that cannot produce the evidence is
+incomplete under RG-1.
