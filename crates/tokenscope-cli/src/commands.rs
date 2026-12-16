@@ -13,7 +13,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokenscope_adapter::{
     EscrowFlavor, GenericBatchSpec, GenericSbfAdapter, SbfRpcHandler, SbfRpcRequest,
@@ -321,6 +321,11 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             Ok(code)
         }
         Command::Declaration { path } => show_declaration(&path, out),
+        Command::Scenarios {
+            target,
+            suite,
+            format,
+        } => list_scenarios(&target, suite.as_deref(), format, out),
         Command::View { path, kind, format } => {
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
@@ -977,6 +982,214 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Markdown => write!(out, "{}", render_markdown(&campaign))?,
         Format::Sarif => write!(out, "{}", render_sarif(&campaign))?,
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
+    }
+    Ok(EXIT_OK)
+}
+
+/// The corpus cases checked in with the product. Only these are read, so a case someone added
+/// to the directory is not listed as a predefined control.
+const PREDEFINED_CASES: [&str; 2] = ["rc_57eb493188fffb5c", "rc_887f80cfe420065b"];
+
+/// A base suite: whether it is wanted, how it is built and every suite that includes it.
+type BaseSuite = (bool, fn(&str) -> Vec<Scenario>, &'static [&'static str]);
+
+/// One predefined scenario. Its identity is the content hash the engine records.
+#[derive(Serialize)]
+struct InventoryEntry {
+    scenario_id: String,
+    name: String,
+    target: String,
+    suites: Vec<&'static str>,
+    actions: Vec<InventoryAction>,
+    corpus_case: Option<InventoryCase>,
+}
+
+#[derive(Serialize)]
+struct InventoryAction {
+    action: Action,
+    expects_rejection: bool,
+}
+
+/// The expectation a checked-in corpus case records for its scenario.
+#[derive(Serialize)]
+struct InventoryCase {
+    case_id: String,
+    expected_outcome: OutcomeClass,
+    expected_violations: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct Inventory {
+    schema_version: u32,
+    kind: &'static str,
+    scenarios: Vec<InventoryEntry>,
+    corpus_cases_not_installed: Vec<&'static str>,
+}
+
+fn inventory_entry(scenario: &Scenario) -> InventoryEntry {
+    InventoryEntry {
+        scenario_id: scenario.id(),
+        name: scenario.name.clone(),
+        target: scenario.target.clone(),
+        suites: Vec::new(),
+        actions: scenario
+            .actions
+            .iter()
+            .map(|&action| InventoryAction {
+                action,
+                expects_rejection: action.expects_rejection(),
+            })
+            .collect(),
+        corpus_case: None,
+    }
+}
+
+/// The entry for a scenario, added in first-seen order.
+fn entry_for<'a>(
+    entries: &'a mut Vec<InventoryEntry>,
+    scenario: &Scenario,
+) -> &'a mut InventoryEntry {
+    let id = scenario.id();
+    let index = entries
+        .iter()
+        .position(|entry| entry.scenario_id == id && entry.target == scenario.target)
+        .unwrap_or_else(|| {
+            entries.push(inventory_entry(scenario));
+            entries.len() - 1
+        });
+    &mut entries[index]
+}
+
+/// Build the inventory from the fixed suites and the checked-in cases. It constructs no engine,
+/// loads no program, generates nothing and writes nothing.
+fn inventory(target: &str, suite: Option<&str>, corpus: &Path) -> Result<Inventory> {
+    let targets: Vec<&str> = if target == "demo-escrow" {
+        TARGETS.to_vec()
+    } else {
+        TARGETS
+            .iter()
+            .copied()
+            .filter(|known| *known == target)
+            .collect()
+    };
+    if targets.is_empty() {
+        return Err(usage(format!(
+            "the inventory covers the built-in controls only: demo-escrow, {}",
+            TARGETS.join(", ")
+        )));
+    }
+    // Which base suites to list, and whether to add the corpus cases.
+    let (core, extensions, profiles, cases) = match suite {
+        None => (true, true, true, true),
+        Some("core") => (true, false, false, false),
+        Some("extensions") => (false, true, false, false),
+        Some("profiles") => (false, false, true, false),
+        Some("all") => (true, true, false, false),
+        Some("full") => (true, true, true, false),
+        Some("corpus") => (false, false, false, true),
+        Some(other) => {
+            return Err(usage(format!(
+                "unknown suite `{other}`; expected core, extensions, profiles, all, full or corpus"
+            )));
+        }
+    };
+    let mut entries = Vec::new();
+    for &target in &targets {
+        let base: [BaseSuite; 3] = [
+            (core, builtin_suite, &["core", "all", "full"]),
+            (extensions, extension_suite, &["extensions", "all", "full"]),
+            (profiles, mint_profile_suite, &["profiles", "full"]),
+        ];
+        for (_, build, membership) in base.into_iter().filter(|(wanted, ..)| *wanted) {
+            for scenario in build(target) {
+                let entry = entry_for(&mut entries, &scenario);
+                for name in membership {
+                    if !entry.suites.contains(name) {
+                        entry.suites.push(name);
+                    }
+                }
+            }
+        }
+    }
+    let mut not_installed = Vec::new();
+    if cases {
+        let corpus = Corpus::open(corpus.to_path_buf());
+        for id in PREDEFINED_CASES {
+            match corpus.get(id) {
+                Ok(case) if targets.contains(&case.scenario.target.as_str()) => {
+                    let entry = entry_for(&mut entries, &case.scenario);
+                    entry.suites.push("corpus");
+                    entry.corpus_case = Some(InventoryCase {
+                        case_id: case.id,
+                        expected_outcome: case.expect.outcome,
+                        expected_violations: case.expect.violated,
+                    });
+                }
+                Ok(_) => {}
+                Err(CorpusError::NotFound(_)) => not_installed.push(id),
+                Err(error) => return Err(corpus_err(error)),
+            }
+        }
+    }
+    Ok(Inventory {
+        schema_version: 1,
+        kind: "scenario_inventory",
+        scenarios: entries,
+        corpus_cases_not_installed: not_installed,
+    })
+}
+
+fn list_scenarios(
+    target: &str,
+    suite: Option<&str>,
+    format: ViewFormat,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    let inventory = inventory(target, suite, Path::new(DEFAULT_CORPUS))?;
+    if format == ViewFormat::Json {
+        let json =
+            serde_json::to_string_pretty(&inventory).map_err(|e| CliError::Setup(e.to_string()))?;
+        writeln!(out, "{json}")?;
+        return Ok(EXIT_OK);
+    }
+    for entry in &inventory.scenarios {
+        writeln!(
+            out,
+            "{}  {}  {}  [{}]",
+            entry.scenario_id,
+            entry.target,
+            entry.name,
+            entry.suites.join(",")
+        )?;
+        let actions: Vec<String> = entry
+            .actions
+            .iter()
+            .map(|step| {
+                let marker = if step.expects_rejection {
+                    " (rejection expected)"
+                } else {
+                    ""
+                };
+                format!("{:?}{marker}", step.action)
+            })
+            .collect();
+        writeln!(out, "  actions: {}", actions.join("; "))?;
+        match &entry.corpus_case {
+            Some(case) => writeln!(
+                out,
+                "  expectation: {:?}, violated {:?} (case {})",
+                case.expected_outcome, case.expected_violations, case.case_id
+            )?,
+            None => writeln!(out, "  expectation: no outcome recorded")?,
+        }
+    }
+    writeln!(
+        out,
+        "{} scenario(s); nothing was run",
+        inventory.scenarios.len()
+    )?;
+    for id in &inventory.corpus_cases_not_installed {
+        writeln!(out, "not installed: {id} (under {DEFAULT_CORPUS})")?;
     }
     Ok(EXIT_OK)
 }
