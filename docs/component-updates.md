@@ -104,6 +104,7 @@ restores them.
 | [M04-4B](#m04-4b) (TS-R2-7CB93BB6-P01) | unchanged, `719fa6d` | unchanged, `8729686` | `d406fa4` | unchanged, `0aa37cfd…abb` | M04-4A pins above, Web `e2a97ec` |
 | [M04-5](#m04-5) (TS-R2-7CB93BB6-P01) | `6dcf21d` | `377ccdd` | unchanged, `d406fa4` | `8edeeae0…579d` | M04-4B pins above, lock `0aa37cfd…abb` |
 | [M04-6](#m04-6) (TS-R2-7CB93BB6-P01) | `50425c1` | `258fa46` | unchanged, `d406fa4` | `580bf4d6…968b` | M04-5 pins above, lock `8edeeae0…579d` |
+| [M04-7](#m04-7) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | unchanged, `258fa46` | `bbd298a` | unchanged, `0afe362c…9b35` | M04-6 pins above, Web `d406fa4` |
 
 ### M04-2
 
@@ -375,16 +376,32 @@ approves these revisions in a separate change.
 **Rollback.** Revert this adoption with its approval to restore the M04-5 selectors, lock,
 fixture revision and allowlist.
 
-### Outstanding candidate: Web `72cd374`
+### M04-7
 
-Recorded for a later M04. **Not adopted and not approved for redistribution.**
+TS-R2-7CB93BB6-P01, product base `a24f0f5b5ee3ac59483b1a967c5d2b0ad372b7bf`. The Web bundle
+only, from Web's consolidated handoff. It replaces the intermediate candidates `72cd374` and
+`bee5726`, which were not adopted.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| Web [#17](https://github.com/Zerovant-Labs/tokenscope-web/pull/17) to [#21](https://github.com/Zerovant-Labs/tokenscope-web/pull/21) | `bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777` | [passed](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49908915624) |
 
 | Input | Value |
 | --- | --- |
-| [Web #17](https://github.com/Zerovant-Labs/tokenscope-web/pull/17) merged revision | `72cd3743799e37b564929798037e0298c8570298` |
-| Bundle SHA-256 | `78d7d569e65d4e902441885328cffcbdb04386471c188d49b613b6b008658787` |
-| Web main run | [passed](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49897992651) |
+| Web `dist/web.html` and embedded page | SHA-256 `4591a81c5f01190ece41d5b2bd46e11e12bfc6d5d6d714c888f4cbe16f55524d`, 159,827 bytes |
 
-The next immutable candidate is chosen after Web's current documentation work finishes, so that
-intermediate revisions are not adopted twice. The chosen revision needs its own redistribution
-approval.
+The bundle was rebuilt from the pinned source and matched before it was embedded. Framework,
+Scan, fixtures and `Cargo.lock` do not change. 183 workspace tests passed. A debug
+`tokenscope serve` returned those bytes on both page routes, and 70 selected tests of the pinned
+Web suite passed against it in Chromium: page delivery, exact integers, saved evidence and
+declaration identity, contradictory projections, the extension matrix, literal rendering and
+import without requests. This is not the whole Web suite.
+
+**Limits from the handoff.** Web performance was measured in Chromium on one host, and a large
+import still blocks the page for about 0.4 s near 32 MiB. No deployment was tested.
+
+**Export approval.** The [M04-7 approval record](decisions/m04-7-evaluation-export-approval.md)
+approves this Web revision in a separate change.
+
+**Rollback.** Revert this adoption with its approval to restore Web `d406fa4`, bundle
+`f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c`.
