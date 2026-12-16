@@ -61,6 +61,20 @@ The audit loaded 1,651 advisories and scanned 516 locked packages. It passed und
 
 ## Qualification packet: R04, R19, V11
 
+### Planning target
+
+The proposed next product version is `0.2.0`. It is a planning target until a final candidate is
+selected. The existing `v0.1.0` tag stays where it is.
+
+### Build attestation
+
+GitHub artifact attestations are the preferred provenance. For a public repository they are signed
+through Sigstore's public instance and **written to a public, immutable transparency log**, so
+enabling them is irreversible for every build attested.
+[GitHub documentation](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+The CI job would need `id-token: write` and `attestations: write`. Nothing is enabled. It needs
+the owner's authorization, and should be limited to the release candidate's build.
+
 ### Open changes before a candidate
 
 - The Web adoption M04-7 (waiting on Web's final `WEB23` handoff and a redistribution approval).

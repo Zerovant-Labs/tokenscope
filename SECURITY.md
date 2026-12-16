@@ -13,6 +13,10 @@ Their known test behavior is documented in the [local demo](docs/demo.md) and
 
 ## Reporting
 
+GitHub private vulnerability reporting is the preferred channel. **It is not enabled and nobody
+is confirmed to be monitoring it.** It counts as monitored only once a named responsible person
+has confirmed that its notifications reach them.
+
 Share technical details about an undisclosed vulnerability through a private
 channel.
 
@@ -45,4 +49,19 @@ project's disclosure process.
 
 ## Supported versions
 
-Only the latest commit of the default branch.
+No release exists, so only the latest commit of the default branch is supported. From the first
+release, the [product support and update policy](docs/component-updates.md#product-support-and-update-policy)
+applies.
+
+## Disclosure handling (draft, not adopted)
+
+A draft for the owner (O07). It commits to nothing until adopted.
+
+| Step | Draft rule | Still to decide |
+| --- | --- | --- |
+| Receive | Reports arrive privately. No technical detail goes into a public issue, pull request or commit before a fix. | Named response owner and backup |
+| Acknowledge | Confirm receipt to the reporter. | Time target, if any. None is promised now. |
+| Assess | Reproduce, rate impact, record affected versions. | Who decides severity |
+| Fix | Correct the supported versions under the support policy. | |
+| Disclose | Agree timing with the reporter, then publish an advisory with affected versions and the fix. | Default maximum embargo |
+| Credit | Credit the reporter if they wish. | |

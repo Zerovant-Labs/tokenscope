@@ -307,3 +307,39 @@ unchanged lock, so an advisory published later is not seen until the next run.
 Producer `tokenscope:O21` hands this review to the repository lead for
 acceptance, and to M04 when a composed input changes. Owner acceptance is
 pending.
+
+## Unresolved advisory register
+
+TS-R2-7CB93BB6-P01, product lock `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35`.
+No production dependency is upgraded only to silence a warning. **No residual risk is accepted
+here.** Acceptance for a release needs the final candidate and its complete review. Owner and
+dates below are proposals, not in force.
+
+All six reach the shipped CLI through Mollusk 0.16.2.
+
+| Advisory and package | Path | Applicability to the production build | Compatible remediation | Exception scope | Mitigation |
+| --- | --- | --- | --- | --- | --- |
+| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | `solana-address` and curve syscalls | The affected AVX-512 backend needs a nightly compiler on x86-64. Release and CI builds use stable 1.99.0. | None: 5.1.0 exists, the locked Solana crates require 4.1. | CI step, only for stable 1.99.0, one registry 4.1.3 entry and no compiler override. No expiry date. | Keep the stable compiler. Do not build with nightly without the serial backend. |
+| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | `k256`, `solana-secp256k1-recover`, syscalls | Timing variability matters for secret inputs. The host holds no signing secret on this path; executed programs can call recovery on the inputs they are given. | None: `k256` 0.13 requires 0.5. | **`.cargo/audit.toml` ignore with no condition and no expiry.** It also applies to any build or later version that matches the advisory. | Recheck on every lock change. |
+| `RUSTSEC-2025-0141`, `bincode` 1.3.3 (unmaintained) | Mollusk | Shipped. | Waits for Mollusk. | Warning, not ignored. | Track upstream. |
+| `RUSTSEC-2024-0388`, `derivative` 2.2.0 (unmaintained) | `ark-ec`, Poseidon syscall | Build-time macro. | Waits for arkworks and Mollusk. | Warning. | Track upstream. |
+| `RUSTSEC-2025-0161`, `libsecp256k1` 0.7.2 (unmaintained) | syscalls | Shipped. | Waits for Agave. | Warning. | Track upstream. |
+| `RUSTSEC-2024-0436`, `paste` 1.0.15 (unmaintained) | `ark-ff`, Poseidon syscall | Build-time macro. | Waits for arkworks. | Warning. | Track upstream. |
+
+| Proposed for every row | Value |
+| --- | --- |
+| Responsible owner | The product maintainer |
+| Review | 2027-03-15, at every lock or toolchain change, and before a candidate is selected |
+| Expiry of an exception | 2027-03-15 unless renewed with a new recorded reason |
+
+### Proposed minimum correction for `crypto-bigint`
+
+Not implemented. It changes the workflow, so it needs its own assignment:
+
+1. Remove `RUSTSEC-2026-0387` from [`.cargo/audit.toml`](../.cargo/audit.toml).
+2. In the CI audit step, add `--ignore RUSTSEC-2026-0387` only when the lock holds exactly one
+   registry `crypto-bigint` 0.5.5 and `k256` is 0.13, and the current date is before the expiry.
+3. Give the Dalek exception the same date condition.
+
+A local `cargo audit` would then report the advisory, which is accurate. Framework keeps its own
+exceptions.
