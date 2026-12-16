@@ -2389,3 +2389,170 @@ fn v08_no_unbound_artifact_is_accepted_for_a_declaration() {
         );
     }
 }
+
+// ---- Read-only scenario inventory ----
+
+/// Run in `dir` with no programs available, so anything that tried to execute would fail.
+fn inventory_in(dir: &Path, args: &[&str]) -> Out {
+    let output = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .arg("scenarios")
+        .args(args)
+        .current_dir(dir)
+        .env("TOKENSCOPE_PROGRAM_DIR", dir.join("no-programs"))
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+    Out {
+        code: output.status.code().unwrap(),
+        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+    }
+}
+
+fn listed(dir: &Path, args: &[&str]) -> Vec<serde_json::Value> {
+    let mut all = vec!["--format", "json"];
+    all.extend_from_slice(args);
+    let shown = inventory_in(dir, &all);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    let value: serde_json::Value = serde_json::from_str(&shown.stdout).unwrap();
+    assert_eq!(value["kind"], "scenario_inventory");
+    value["scenarios"].as_array().unwrap().clone()
+}
+
+fn root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+#[test]
+fn the_inventory_lists_predefined_scenarios_with_their_engine_identities() {
+    use tokenscope_scenarios::SuiteSelection;
+    for target in [VULN, FIXED] {
+        for (suite, selection) in [
+            ("core", SuiteSelection::Core),
+            ("extensions", SuiteSelection::Extensions),
+            ("profiles", SuiteSelection::Profiles),
+            ("all", SuiteSelection::All),
+            ("full", SuiteSelection::Full),
+        ] {
+            let entries = listed(&root(), &["--target", target, "--suite", suite]);
+            let expected = selection.scenarios(target);
+            let ids: Vec<&str> = entries
+                .iter()
+                .map(|e| e["scenario_id"].as_str().unwrap())
+                .collect();
+            let want: Vec<String> = expected.iter().map(Scenario::id).collect();
+            assert_eq!(ids, want, "{target} {suite}");
+            for (entry, scenario) in entries.iter().zip(&expected) {
+                assert_eq!(entry["name"], scenario.name.as_str());
+                assert_eq!(entry["target"], target);
+                assert!(entry["suites"].as_array().unwrap().contains(&suite.into()));
+                let actions = entry["actions"].as_array().unwrap();
+                assert_eq!(actions.len(), scenario.actions.len());
+                for (step, action) in actions.iter().zip(&scenario.actions) {
+                    assert_eq!(step["expects_rejection"], action.expects_rejection());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn inventory_identities_are_stable_and_carry_recorded_expectations() {
+    let entries = listed(&root(), &["--target", FIXED]);
+    let by_id = |id: &str| {
+        entries
+            .iter()
+            .find(|e| e["scenario_id"] == id)
+            .unwrap_or_else(|| panic!("{id}"))
+    };
+    // Pinned identities: a change here changes what a declaration would have to name.
+    assert_eq!(by_id("sc_f27bec5382497841")["name"], "control-no-fee");
+    let noisy = by_id("sc_887f80cfe420065b");
+    assert_eq!(noisy["name"], "noisy-min");
+    assert!(
+        noisy["suites"]
+            .as_array()
+            .unwrap()
+            .contains(&"corpus".into())
+    );
+    assert_eq!(noisy["corpus_case"]["case_id"], "rc_887f80cfe420065b");
+    assert_eq!(noisy["corpus_case"]["expected_outcome"], "pass");
+    // Named as a failure, but no step records that a rejection is expected.
+    let unfunded = entries
+        .iter()
+        .find(|e| e["name"] == "failure-insufficient-funds")
+        .unwrap();
+    assert!(
+        unfunded["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|step| step["expects_rejection"] == false)
+    );
+    assert!(unfunded["corpus_case"].is_null());
+
+    let vulnerable = listed(&root(), &["--target", VULN, "--suite", "corpus"]);
+    assert_eq!(vulnerable.len(), 1);
+    assert_eq!(
+        vulnerable[0]["corpus_case"]["expected_violations"],
+        serde_json::json!(["INV-ACCT-001", "INV-SOLV-001"])
+    );
+    assert_eq!(listed(&root(), &[]), listed(&root(), &[]));
+
+    // The identities are the ones a run records.
+    let dir = tempfile::tempdir().unwrap();
+    let run = tokenscope(&[
+        "run",
+        "--target",
+        FIXED,
+        "--count",
+        "0",
+        "--out",
+        s(dir.path()),
+    ]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let campaign = Campaign::from_json(
+        &fs::read_to_string(only_dir(dir.path()).join("campaign.json")).unwrap(),
+    )
+    .unwrap();
+    let core: Vec<String> = listed(&root(), &["--target", FIXED, "--suite", "core"])
+        .iter()
+        .map(|e| e["scenario_id"].as_str().unwrap().to_string())
+        .collect();
+    let recorded: Vec<String> = campaign
+        .runs
+        .iter()
+        .map(|r| r.scenario_id.clone())
+        .collect();
+    assert_eq!(recorded, core);
+}
+
+#[test]
+fn the_inventory_runs_nothing_and_reads_only_the_predefined_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    // Without programs or a corpus the suites still list, and nothing appears on disk.
+    let shown = inventory_in(dir.path(), &[]);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    assert!(shown.stdout.contains("nothing was run"));
+    assert!(shown.stdout.contains("not installed: rc_887f80cfe420065b"));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0);
+
+    // A file added to the corpus directory is never opened.
+    let corpus = dir.path().join("fixtures/corpus");
+    fs::create_dir_all(&corpus).unwrap();
+    fs::write(corpus.join("rc_0000000000000000.json"), "not json").unwrap();
+    assert_eq!(inventory_in(dir.path(), &[]).code, 0);
+
+    for args in [
+        &["--target", "share-ledger-corrected"][..],
+        &["--target", "nope"],
+        &["--suite", "none"],
+        &["--suite", "random"],
+        &["--corpus", "elsewhere"],
+        &["--spec", "spec.json"],
+    ] {
+        let shown = inventory_in(dir.path(), args);
+        assert_eq!(shown.code, 2, "{args:?}: {}", shown.stdout);
+        assert!(shown.stdout.is_empty(), "{args:?}");
+    }
+}

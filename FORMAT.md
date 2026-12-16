@@ -189,6 +189,28 @@ missing verdict and does not verify a run retroactively. Each run's recorded `co
 exclusions are **not** verified, and no compatibility disposition is produced. Without a
 declaration, strict reporting applies only what the campaign itself recorded.
 
+## Scenario inventory
+
+`tokenscope scenarios` lists the predefined local control scenarios of the built-in escrow
+targets. It runs nothing, loads no program, generates no seeded or guided scenario and writes
+nothing. `--target` takes `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow`,
+the default, for both. `--suite` takes `core`, `extensions`, `profiles`, `all`, `full` or
+`corpus`; without it every one is listed. Invalid input exits `2`.
+
+`--format json` writes `{schema_version: 1, kind: "scenario_inventory", scenarios[],
+corpus_cases_not_installed[]}`. Each scenario is `{scenario_id, name, target, suites[],
+actions[], corpus_case}`:
+
+- `scenario_id` is the content identity a campaign records. A scenario listed by several suites
+  appears once, with each in `suites`.
+- `actions[]` are `{action, expects_rejection}`. The flag is the scenario's own expectation. A
+  name that suggests failure records none.
+- `corpus_case` is `{case_id, expected_outcome, expected_violations[]}` for a checked-in corpus
+  case, else `null`. Suite scenarios record no outcome expectation.
+
+Only the checked-in cases are read, by ID, from `fixtures/corpus` under the working directory.
+Those not found there are listed in `corpus_cases_not_installed`.
+
 ## Framework-defined artifacts and projections
 
 The product writes only the artifacts above, at `schema_version` 1. The following

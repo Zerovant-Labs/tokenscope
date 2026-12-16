@@ -199,6 +199,19 @@ pub enum Command {
         #[arg(long, value_name = "SECONDS", requires = "declaration")]
         assessed_at: Option<u64>,
     },
+    /// List the predefined local control scenarios with their identities and recorded
+    /// expectations. Read-only: nothing is generated, run or loaded.
+    Scenarios {
+        /// `demo-escrow-vulnerable`, `demo-escrow-corrected` or `demo-escrow` for both.
+        #[arg(long, default_value = "demo-escrow")]
+        target: String,
+        /// `core`, `extensions`, `profiles`, `all`, `full` or `corpus` (default: every one).
+        #[arg(long)]
+        suite: Option<String>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: ViewFormat,
+    },
     /// Validate a PROFILE-1 required-property declaration and print what it requires.
     Declaration {
         /// Declaration file (`kind: "compatibility_profile"`, campaign scope, at most 32 MiB).
