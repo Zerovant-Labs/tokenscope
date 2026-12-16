@@ -1075,8 +1075,16 @@ Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a762
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
 behavior was changed.
 
-**Status: PARTIAL. V08 acceptance is not met.** G1 and G3 are resolved and G2 in part. G4, G5 and
-G6 are open, and composed-product parity is not verified.
+**V08 remains partial.** G1 and G3 are resolved, and G2 is partly resolved.
+Full cross-interface parity and checked recording remain open.
+
+**M04-3 candidate update.** The standalone WEB21/V16 receipt supports the G4 and
+G5 assessments, adds standalone evidence for G6, and meets the Web prerequisite
+for V09. The pinned viewer can display Complete and Satisfied on a VIEW-1
+projection with a violated or missing required position. V08 and V09 remain open
+at the product level. The corrected revision and composed smoke test scope are
+recorded in the [adoption ledger](component-updates.md#web21-and-v16-receipt).
+The comparison below describes the earlier composition.
 
 ### What was compared
 
@@ -1118,18 +1126,58 @@ Applicability true, false and unrecorded read alike in `view`, the TUI, `report`
 run outcome, which a producer would not normally write. It shows that no consumer may rely on
 the outcome alone. The Web column is from the first pass and was not re-run.
 
-### Gaps
+### Gaps at the earlier composition
 
 | # | Gap | State |
 | --- | --- | --- |
 | G1 | Product JUnit could not fail unestablished required evidence. | **Resolved:** opt-in `require-complete-evidence` policy. [Format](../FORMAT.md#junit-evidence-policy) |
-| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated and checked against saved evidence. **Product runs still record no required-property ledger**, so a campaign the product itself ran cannot pass the strict policy. Recording during `run` changes the execution path and needs separate review. |
+| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated, and saved evidence is checked for consistency with one. A declaration-specific strict result **cannot pass**: evidence is not bound to a declaration's digest. Product runs still record no ledger. [Blockers](#remaining-blockers) |
 | G3 | The TUI dashboard counted a run as `property-verified` from the any-applicable-check flag. | **Resolved:** counted only for complete, satisfied, applicable, readable evidence. Run status still reads `held` for an applicable check, and the dashboard says that is not property verification. |
 | G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Open (Web) |
 | G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
 | G6 | The embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view, so composed-product parity cannot be checked. | Open (M04, not authorized) |
 
-The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
+The `v08_*` tests assert the behavior recorded for this comparison.
+
+### Declaration reporting before M04-3
+
+The first correction let `report --declaration` pass evidence that matched a supplied file, with
+the file's digest written only into the report. Evidence records a declaration's ID and version,
+not its digest, so that did not show which declaration governed the recording. It is corrected:
+
+- `tokenscope.declaration.binding` is `unavailable` and the gate fails, with exit `1`, or `3` on
+  a setup error. No campaign the product can read today exits `0` with `--declaration`.
+- `tokenscope.declaration.consistency` reports separately whether the evidence agrees with the
+  file.
+- Each run's recorded completeness and satisfaction are the same with or without the file.
+- `legacy` reporting and strict reporting without a declaration are unchanged, so the table above
+  still holds. [Format](../FORMAT.md#junit-evidence-policy)
+
+### Merged revisions
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| First V08 record | #47 | `d9b07b8` |
+| G1, G2 declarations, G3 | #49 | `5d3a50daf72861dc0b7825937ef88e14319d76eb` |
+| Unbound declarations cannot pass | #51 | `e23e36939278a274eac296463ec88e9b7c300bba` |
+| Read-only scenario inventory (`tokenscope scenarios`) | #52 | `7fc635ca792751f7b9f28d3754e4c5583e6987b6` |
+
+### Dispositions after M04-4
+
+M04-4 adopts Framework `719fa6d`, Scan `8729686` and Web `d406fa4`
+([ledger](component-updates.md#m04-4b)). Framework now supplies declaration
+identity and checked campaign execution, and the corrected viewer resolves the
+VIEW-1 contradiction. No product command records a ledger yet.
+
+| ID | Disposition | What remains |
+| --- | --- | --- |
+| V08 | PARTIAL | Checked recording with `run --declaration` and the two-result report (Draft PR #50). Then the CLI, TUI, JUnit and embedded Web comparison on the same recorded artifacts, replacing the first-pass Web column above. |
+| V09 | NOT ACCEPTED, prerequisites available | Composed import and report accuracy over the adopted bundle, CLI and TUI: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. The M04-4B viewer selection is supporting evidence only. |
+| TUI12 | NOT STARTED, read-only preview only | The Framework strict reader arrived with M04-3. The preview needs its own assignment. Generic execution stays disabled without hard resource isolation. |
+| TUI15 | NOT STARTED, prerequisites available | Saved observation and coverage view over OBSERVATION-1. |
+
+**Next assignment:** Draft PR #50 recording. It and TUI12 and TUI15 each write
+files in this repository, so they run one at a time.
 
 ## Backlog status
 
@@ -1153,4 +1201,4 @@ The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | Nine synthetic artifacts. G1 and G3 resolved, G2 in part. G4 to G6 open and composed-product parity unverified. |
+| V08 | PARTIAL | G1 and G3 resolved, G2 partly resolved. The VIEW-1 correction is adopted. Checked recording and composed parity remain open. |

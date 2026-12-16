@@ -2,7 +2,7 @@
 
 This policy applies after TS-MULTIREPO-R1. The migration and its history are
 complete. Product, Framework, Scan and Web remain independently owned
-repositories. Their current source pins are unchanged in
+repositories. Their build inputs are pinned in
 [`integration/components.toml`](../integration/components.toml).
 
 ## Versions and immutable inputs
@@ -77,6 +77,11 @@ restores them.
 | Batch | Framework and fixtures | Scan | Web | `Cargo.lock` SHA-256 | Previous pins |
 | --- | --- | --- | --- | --- | --- |
 | M04-2 (TS-R2-7CB93BB6-P01) | [`df4d6e0`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/df4d6e09471a72a64b0621bd55d1bf4a126cff58) | [`ca42955`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/ca429554cfc4ffd270457cdb3877fe0850f3baea), merge of Scan PR 10 (COMPOSE-1) | unchanged, [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) | `d83d50d0…db6e3` | Framework `23cb3df`, Scan `3a15ee1`, lock `d722e7ba…6924` |
+| [M04-3](#m04-3) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
+| [M04-4A](#m04-4a) (TS-R2-7CB93BB6-P01) | `719fa6d` | `8729686` | unchanged, `e2a97ec` | `0aa37cfd…abb` | M04-3 pins above, lock `3ef9b318…ff838` |
+| [M04-4B](#m04-4b) (TS-R2-7CB93BB6-P01) | unchanged, `719fa6d` | unchanged, `8729686` | `d406fa4` | unchanged, `0aa37cfd…abb` | M04-4A pins above, Web `e2a97ec` |
+
+### M04-2
 
 The three fixture checksum manifests are byte-identical at `df4d6e0`, so their
 pinned digests did not change. Every `tokenscope-*` Framework package in the
@@ -88,4 +93,196 @@ that same identity. The Web bundle and its digest are untouched.
 [M04 · Evaluation export approval](decisions/m04-evaluation-export-approval.md).
 Before it, the exporter failed closed for this composition, as designed. The
 allowlist holds one revision per component, so the older pair is no longer
-exportable from `main`. Its snapshot stays valid with its own lockfile.
+exportable from `main`. M04-3 later replaced this approval. Its snapshot stays valid with its own lockfile.
+
+### M04-3
+
+TS-R2-7CB93BB6-P01, product base `ae0c73bcbad557bd3373993365d27730b26058e8`.
+The owner authorized completion, including the separate redistribution review
+below. This composition is **not the final release candidate**. Each merge tree matches
+its tested PR head. Both hosted runs passed for each component.
+
+| Component and handoff | Selected main revision | Tested head and hosted receipts |
+| --- | --- | --- |
+| [Framework #31](https://github.com/Zerovant-Labs/tokenscope-framework/pull/31) and fixtures, [HANDOFF-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/declaration-identity.md#handoff-1-consumer-amendments) | `2f14789c5fb161cd155032805d57f07c7d0a1b3b` | [da359abd779aca192fe630ef0fe014161fb42437](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49742782308) · [main](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49743777394) |
+| [Scan #11](https://github.com/Zerovant-Labs/tokenscope-scan/pull/11), [X28](https://github.com/Zerovant-Labs/tokenscope-scan/blob/4f3cfa1d08d80d468210b13c43f28754fd58d6cd/docs/scanner.md#declaration-identity-handoff) | `4f3cfa1d08d80d468210b13c43f28754fd58d6cd` | [fa120a3016c0fb9facd42f984bb7434174b892c0](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49745578407) · [main](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49747306936) |
+| [Web #15, WEB10 and WEB12](https://github.com/Zerovant-Labs/tokenscope-web/pull/15) | `e2a97ecc50d8c3d216be73073004eb61286ed9b0` | [6ffa007ee267e221a25318041aa3f83493de76db](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49746452567) · [main](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49747367355) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `3ef9b3187b21c9b43320543263bd8b38379eaf3b5ffaf89d7c936cc22d8ff838` |
+| Framework `Cargo.lock` | `c61b81beb96f0809336b50bf4fd9b6c3238ea6c5bf13df22ed85c47d7e652e69` |
+| Scan `Cargo.lock` | `7111343a67b0a4ced7b71ed2cb7fdda1bc48afa54eadf0b8ac824086e78f3ebc` |
+| Web `package-lock.json` | `8bdb186699e2539888e630931f4445c2502fbdb31bb02a917252835648a4a2ff` |
+| Web `dist/web.html` and embedded page | `b201e7728d20b8542af737a5761d646fabb8591a41371075efb083ebc69005f9` |
+| `integration/web/SHA256SUMS` | `2025366d6ccc96e473751c71e9e91ab0ed13eda66b64320b3bc3c852e4dd3f7b` |
+| `integration/fixtures/SHA256SUMS` | `a862b4f7ee2e933b8c0fb504c169ecfc0574210f2ae60ae391c1e7c737fdf23e` |
+| `anchor-darwin-arm64.SHA256SUMS` | `ad3820e25a49bc7b3c5942b6741da51c5e248898e5eeed54f7e97a11c7bfd0b4` |
+| `anchor-linux-x86_64.SHA256SUMS` | `1789cef5db843fad66248d015f83d677504494704ddc5743f040c48c210eadb8` |
+| Framework `fixtures/saved-evidence/manifest.json` | `37f9a8d5a5adf3492dd6b53cb6a7089c9821e0043d0b5c69fcc33a9c0bc22733` |
+| Framework and Web `declaration-identity/SHA256SUMS` | `b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d` |
+| Scan `fixtures/responses/manifest.json` | `22f7de356476cece558b33a6467aaac345a0c3636f4d69c5b62724a1c82fd651` |
+| `integration/components.toml` | `4e57eecea2233c7817225dbf7e9dc1efd25c52aef798ab70ddba95a0ef7b6125` |
+| M04-2 `integration/evaluation-sources.toml`, restored on revert | `bd71c73a9a0f7f43a287330ab90924a2229cc20903f5a89087fb52089579457a` |
+| M04-3 `integration/evaluation-sources.toml` | `2633d3fb0c2f6bbd4b1dcb66a3bdfd8765f08b32610bd8c6df161a5242761324` |
+
+**Composed verification.** Scan's adapter, executor and model selectors and lock
+use the same exact Framework URL and revision as the product. Only eight Framework
+sources and one Scan source changed in the product lock. All three fixture
+manifests match Framework byte for byte. Local metadata and digest checks,
+formatting, both Clippy variants and 153 frozen workspace tests passed
+(30 CLI unit, 45 CLI integration, 15 HTTP, 63 TUI). HTTP v1 still round-trips
+SCAN-V1. Both page routes serve the exact Web bytes.
+
+Two test expectations changed. The page title changed, and a historical ledger
+with matching fields no longer establishes consistency with a supplied file.
+The [strict report](../FORMAT.md#required-property-declarations) checks the
+original bytes using Framework's campaign assessment. The bound sample gives
+satisfied consistency. Edited bytes, a mismatched primary ELF and a missing
+lock give unavailable consistency. The product gate still refuses declaration
+acceptance. Campaign-wide refusal before execution remains blocked on the
+Framework interface. TUI12, V08 and V09 remain outside this acceptance.
+
+**Offline check.** A temporary local build used `cargo vendor --frozen
+--versioned-dirs`, source replacement and `cargo build --frozen -p tokenscope-cli`
+with Rust 1.99.0, a scrubbed environment and an empty Cargo home. The lock and
+all 516 package identities matched. Version and help passed. With external
+requests blocked, Chromium loaded the served page and imported the missing-lock
+and historical samples offline. Satisfaction was unknown and historically
+satisfied respectively. Campaign disposition stayed unavailable and neither
+import sent requests.
+
+#### WEB21 and V16 receipt
+
+Web returned standalone WEB21 and V16 acceptance for the pinned revision
+`e2a97ecc50d8c3d216be73073004eb61286ed9b0`. Its Chromium receipt supports the
+V08 G4 assessment of stale ledgers and the G5 assessment of completeness and
+satisfaction display. It supplies standalone viewer evidence for G6 and meets
+the WEB21/V16 prerequisite for V09. The M04-3 served-page smoke test covers
+historical and missing-lock imports. [Web handoff](https://github.com/Zerovant-Labs/tokenscope-web/pull/15) · [Hosted Web verification](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49747367355)
+
+**Known limitation.** In the pinned viewer, an imported VIEW-1 projection can
+display **Complete** and **Satisfied** beside a required position marked
+`violated` or `missing`. A positive summary on a contradictory projection
+cannot support an acceptance decision. V08 and V09 remain open at the product
+level. M04-3 accepts the composition with this defect recorded, not the
+viewer's verdict on a contradictory projection.
+
+**Next M04.** Review the Web correction at merged revision
+`d406fa49f6fa814fb7a768fc2c453e1d15c042da` alongside the upcoming Framework and
+Scan handoffs. The corrected bundle has SHA-256
+`f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c`. Web verified
+that it flags conflicting summaries, withholds the positive claims, and
+preserves the recorded positions and original bytes. [Correction handoff](https://github.com/Zerovant-Labs/tokenscope-web/pull/16) · [Hosted main verification](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49752219453)
+
+**Redistribution decision.** The adoption change alone failed closed: the
+exporter refused Framework before fetch or output. The
+[M04-3 approval record](decisions/m04-3-evaluation-export-approval.md) then
+reviewed and approved exactly these three revisions in a separate change under
+the [distribution policy](distribution-policy.md). Publication still needs
+separate authorization. The [M04-2 decision](decisions/m04-evaluation-export-approval.md)
+and snapshots remain intact.
+
+#### M04-3 acceptance
+
+Accepted at product revision `2ff529a6478993eb304c866370c2c5b2b62c8f1b`
+([#54](https://github.com/Zerovant-Labs/tokenscope/pull/54), then
+[#55](https://github.com/Zerovant-Labs/tokenscope/pull/55)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728482),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728568),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728244) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728371).
+The evaluation archive for that revision has SHA-256
+`13c542f100fb1f68dd8916c9abfed14eebbe729690b58d30f440b7f8156cf58b`, 20,177
+content checksums and 516 packages. Its provenance file has SHA-256
+`238e9f45ca9da09b6f0568d56f8e999a902cb7becf844c9bfc8f405ae0138b25`. The known
+VIEW-1 limitation above applies to this composition.
+
+**Rollback.** Revert the product adoption together to restore M04-2 selectors,
+lock, fixture revision, embedded page and checksums. Retain original saved
+bytes. Older readers can discard identity fields on rewrite and cannot establish
+declaration-bound acceptance.
+
+### M04-4A
+
+TS-R2-7CB93BB6-P01, product base `2ff529a6478993eb304c866370c2c5b2b62c8f1b`.
+One Rust composition: Framework with its aligned Scan. Web is unchanged here
+and follows as M04-4B, so each has its own rollback.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Framework #32](https://github.com/Zerovant-Labs/tokenscope-framework/pull/32) and fixtures | `719fa6d2c9833cafa20599239832b84eb4751bc5` | [passed](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49753273620) |
+| [Scan #12](https://github.com/Zerovant-Labs/tokenscope-scan/pull/12) | `8729686c76fdf7f699b1a92c8028da8d58d52ce5` | [passed](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49766641761) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `0aa37cfde7b48af0405b21791b4539e8014c6439e54547a0927e7618bf214abb` |
+| Scan `Cargo.lock` | `2d9283ff801c12a3724a3066c4b112eed71f0f0e482e138a69b68d395e2cdfa0` |
+
+Only eight Framework source entries and one Scan source entry changed in the
+product lock. All 516 package identities are unchanged, and Scan resolves the
+same Framework source as the product. The three fixture checksum manifests are
+byte-identical at `719fa6d`. Local metadata and fixture-manifest checks,
+formatting, both Clippy variants and 153 workspace tests passed (30 CLI unit,
+45 CLI integration, 15 HTTP, 63 TUI).
+
+The composition makes `Engine::run_campaign_checked` available. No product
+command calls it, so `run` records no required-property ledger and no V08 or
+V09 acceptance is claimed. HTTP v1 and SCAN-V1 are unchanged.
+
+**Export approval.** The
+[M04-4A approval record](decisions/m04-4a-evaluation-export-approval.md) approves
+exactly these revisions in a separate change. Without it the exporter refuses
+this composition.
+
+**Rollback.** Revert this adoption with its approval to restore the M04-3
+selectors, lock, fixture revision and allowlist. Retain original declaration
+bytes and saved evidence.
+
+#### M04-4A acceptance
+
+Accepted at product revision `c8b6705c1830acd0167e3a19e7e04b6221bb645d`
+([#56](https://github.com/Zerovant-Labs/tokenscope/pull/56), then
+[#57](https://github.com/Zerovant-Labs/tokenscope/pull/57)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818257),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818601),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818249) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49831818156).
+The evaluation archive has SHA-256
+`aa12d22fa876419448b5f4f254acf43ec641916dac2bb9dda91e71d1cd899ef6` and 20,178
+content checksums. Its provenance file has SHA-256
+`31cdcee40cb49f7dfd34b0d62a674a0f32e4456420a298e464ce73ca9e29afb5`.
+
+### M04-4B
+
+TS-R2-7CB93BB6-P01, product base `c8b6705c1830acd0167e3a19e7e04b6221bb645d`.
+The corrected Web bundle only. Rust pins, `Cargo.lock` and fixtures do not change.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Web #16](https://github.com/Zerovant-Labs/tokenscope-web/pull/16), WEB12 | `d406fa49f6fa814fb7a768fc2c453e1d15c042da` | [passed](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49752219453) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Web `dist/web.html` and embedded page | `f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c` |
+
+The bundle was rebuilt from the pinned source and matched before it was embedded.
+153 workspace tests passed. A debug `tokenscope serve` returned those bytes on
+both page routes. With that server in place of Web's mock preview, 28 selected
+tests from the pinned suite passed in Chromium: page delivery, exact integers,
+saved evidence, declaration identity and every contradictory VIEW-1 control.
+The viewer withholds the positive claims, keeps the recorded positions and
+original bytes, and the import tests observe no requests. This selection is not
+the whole Web suite, uses no manual screen-reader pass and covers Chromium only.
+
+**Export approval.** The
+[M04-4B approval record](decisions/m04-4b-evaluation-export-approval.md)
+approves this Web revision in a separate change.
+
+**Remaining limits.** The page's documentation links name earlier Framework and
+Scan revisions, and `FORMAT.md` links name the M04-3 revisions. This composition
+is not a release candidate.
+
+**Rollback.** Revert this adoption with its approval to restore Web `e2a97ec`
+and its digest. It leaves the M04-4A Rust composition in place. That restores the
+VIEW-1 defect.

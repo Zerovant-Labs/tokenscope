@@ -191,8 +191,8 @@ pub enum Command {
         #[arg(long, value_enum, default_value = "legacy")]
         junit_policy: JunitPolicyArg,
         /// Reviewed PROFILE-1 declaration to check the saved evidence against. Needs the strict
-        /// policy. Evidence is not yet bound to a declaration, so this reports consistency,
-        /// shows binding as unavailable and never passes. The file is only read.
+        /// policy. This read-only check reports consistency, shows binding as unavailable
+        /// for acceptance and never passes.
         #[arg(long, value_name = "PROFILE_JSON")]
         declaration: Option<PathBuf>,
         /// Unix seconds at which the declaration's validity is judged (default: now).
