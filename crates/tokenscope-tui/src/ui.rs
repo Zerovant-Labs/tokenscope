@@ -19,7 +19,7 @@ use tokenscope_model::{
 };
 use tokenscope_report::{import_evidence, render_finding_text};
 
-use crate::app::{App, Screen};
+use crate::app::{App, Comparison, Screen};
 
 fn outcome(o: OutcomeClass) -> (&'static str, Color) {
     match o {
@@ -306,6 +306,10 @@ fn footer_line(app: &App, hint: &str, width: u16) -> Paragraph<'static> {
 
 /// Draw the whole UI.
 pub fn draw(frame: &mut Frame, app: &App) {
+    if let Some(comparison) = &app.comparison {
+        compare::draw(frame, app, comparison);
+        return;
+    }
     let [header, body, footer] = Layout::vertical([
         Constraint::Length(3),
         Constraint::Min(5),
@@ -1476,7 +1480,7 @@ mod saved {
     }
 
     /// Availability of a field, showing a value only when the file records one.
-    fn shown<T>(evidence: &Evidence<T>, show: impl FnOnce(&T) -> String) -> String {
+    pub(super) fn shown<T>(evidence: &Evidence<T>, show: impl FnOnce(&T) -> String) -> String {
         match evidence {
             Evidence::Observed { value } => show(value),
             Evidence::Absent => "absent".into(),
@@ -2236,5 +2240,179 @@ mod saved {
             kv("source file sha256", digest),
         ];
         frame.render_widget(para(lines, "Configuration and help", app.scroll), area);
+    }
+}
+
+/// The comparison of two saved artifacts. Every judgement shown is the Framework's: this module
+/// only lays out its eligibility, issues and differences, with what each source records.
+mod compare {
+    use tokenscope_model::evidence_view::{
+        ComparisonEligibility, ComparisonValue, EvidenceView, ImportedEvidence, SavedComparison,
+    };
+
+    use super::*;
+
+    pub(super) fn draw(frame: &mut Frame, app: &App, comparison: &Comparison) {
+        let [body, footer] =
+            Layout::vertical([Constraint::Min(3), Constraint::Length(1)]).areas(frame.area());
+        let result = &comparison.result;
+        let mut lines = verdict(result);
+        lines.push(plain(""));
+        for (side, imported) in [("left", &comparison.left), ("right", &comparison.right)] {
+            lines.extend(source(side, imported));
+            lines.push(plain(""));
+        }
+        lines.extend(differences(result));
+        frame.render_widget(
+            para(lines, "Saved comparison (read-only)", app.scroll),
+            body,
+        );
+        frame.render_widget(
+            Paragraph::new("j/k PgUp PgDn Home scroll  q quit | nothing is run or written"),
+            footer,
+        );
+    }
+
+    fn eligibility(state: ComparisonEligibility) -> &'static str {
+        match state {
+            ComparisonEligibility::Eligible => "eligible",
+            ComparisonEligibility::Incompatible => "incompatible",
+            ComparisonEligibility::Missing => "missing",
+            ComparisonEligibility::Redacted => "redacted",
+            ComparisonEligibility::Unavailable => "unavailable",
+        }
+    }
+
+    /// Whether the pair can be compared, and every reason it cannot, before anything else.
+    fn verdict(result: &SavedComparison) -> Vec<Line<'static>> {
+        let comparable = result.eligibility == ComparisonEligibility::Eligible;
+        let (text, color) = if comparable {
+            (
+                "COMPARABLE: scope and identity match".to_string(),
+                Color::Green,
+            )
+        } else {
+            (
+                format!("NOT COMPARABLE: {}", eligibility(result.eligibility)),
+                Color::Red,
+            )
+        };
+        let mut lines = vec![Line::from(Span::styled(
+            text,
+            Style::default().fg(color).add_modifier(Modifier::BOLD),
+        ))];
+        lines.extend(result.issues.iter().map(|issue| {
+            let run = issue
+                .run_position
+                .map_or_else(String::new, |run| format!("run {run} "));
+            plain(format!(
+                "  {run}{}: {}",
+                issue.field,
+                eligibility(issue.state)
+            ))
+        }));
+        lines
+    }
+
+    /// One side's identity, scope, provenance, applicability and evidence availability.
+    fn source(side: &str, imported: &ImportedEvidence) -> Vec<Line<'static>> {
+        let view: &EvidenceView = &imported.view;
+        let src = &view.source;
+        let id = |evidence: &Evidence<String>| saved::shown(evidence, Clone::clone);
+        let mut lines = vec![
+            plain(format!("{side} source:")),
+            plain(format!(
+                "  {} schema {}  id {}  campaign {}",
+                saved::snake(&src.kind),
+                saved::shown(&src.schema_version, |v| v.to_string()),
+                id(&src.id),
+                id(&src.campaign_id)
+            )),
+            plain(format!("  sha256 {}", src.sha256)),
+            plain(format!(
+                "  scope: target {}  seed {}",
+                id(&view.target),
+                saved::shown(&view.seed, saved::quantity)
+            )),
+        ];
+        match &view.runs {
+            Evidence::Observed { value } => {
+                for run in value {
+                    let execution = run.execution.value();
+                    let provenance = run.provenance.value().map_or_else(
+                        || "provenance unknown".to_string(),
+                        |p| {
+                            format!(
+                                "lock {} elfs {}",
+                                p.runtime_dependency_lock_sha256
+                                    .chars()
+                                    .take(16)
+                                    .collect::<String>(),
+                                p.program_elf_sha256.len()
+                            )
+                        },
+                    );
+                    let required = execution.map_or_else(
+                        || "unavailable".to_string(),
+                        |e| match &e.required_properties {
+                            Evidence::Observed { value } if value.complete => "complete".into(),
+                            Evidence::Observed { .. } => "incomplete".into(),
+                            other => saved::state(other),
+                        },
+                    );
+                    lines.push(plain(format!(
+                        "  run {}: {}  verdicts {}  required properties {required}  trace {}  {provenance}",
+                        run.position,
+                        run.status.label(),
+                        saved::flag(&run.has_applicable_verdicts),
+                        saved::state(&run.trace),
+                    )));
+                }
+            }
+            other => lines.push(plain(format!("  runs: {}", saved::state(other)))),
+        }
+        lines
+    }
+
+    fn value(evidence: &Evidence<ComparisonValue>) -> String {
+        saved::shown(evidence, |value| match value {
+            ComparisonValue::Quantity(quantity) => saved::quantity(quantity),
+            ComparisonValue::Boolean(flag) => flag.to_string(),
+            ComparisonValue::Outcome(o) => outcome(*o).0.into(),
+            ComparisonValue::Status(status) => status.label().into(),
+            ComparisonValue::Property(status) => saved::snake(status),
+            ComparisonValue::Present => "present".into(),
+        })
+    }
+
+    fn differences(result: &SavedComparison) -> Vec<Line<'static>> {
+        if result.eligibility != ComparisonEligibility::Eligible {
+            return vec![plain(
+                "differences: not computed, because the evidence is not comparable.",
+            )];
+        }
+        if result.differences.is_empty() {
+            return vec![plain(
+                "differences: none in the displayed fields. This is not a claim of equivalence.",
+            )];
+        }
+        let mut lines = vec![plain(format!(
+            "differences ({}):",
+            result.differences.len()
+        ))];
+        lines.extend(result.differences.iter().map(|d| {
+            let position = match (d.run_position, d.step_position) {
+                (Some(run), Some(step)) => format!("run {run} step {step} "),
+                (Some(run), None) => format!("run {run} "),
+                _ => String::new(),
+            };
+            plain(format!(
+                "  {position}{}: {} -> {}",
+                d.field,
+                value(&d.left),
+                value(&d.right)
+            ))
+        }));
+        lines
     }
 }
