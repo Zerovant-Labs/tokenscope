@@ -9,8 +9,8 @@ use ratatui::{
 };
 use tokenscope_invariants::{Verdict, extended_catalog};
 use tokenscope_model::{
-    Action, Campaign, CorpusCase, MintExtension, ObservationModel, OutcomeClass, RunRecord,
-    SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
+    Action, Campaign, CorpusCase, IdentityBinding, MintExtension, ObservationModel, OutcomeClass,
+    RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
         DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
         Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
@@ -336,6 +336,17 @@ fn snap_line(label: &str, s: &Snapshot) -> String {
         line.push_str(&format!(" issuer={}", s.issuer_balance));
     }
     line
+}
+
+/// How a recorded ledger stands against the declaration it names, in Framework's terms. This
+/// labels what was recorded. It is not an acceptance result.
+fn declaration_binding(identity: Option<IdentityBinding>, digest: Option<&str>) -> &'static str {
+    match (identity, digest) {
+        (Some(IdentityBinding::Bound), Some(_)) => "bound (as recorded, not an acceptance)",
+        (Some(IdentityBinding::Mismatched), _) => "mismatched",
+        (None, None) => "historical: no declaration digest recorded",
+        _ => "unestablished",
+    }
 }
 
 fn para(lines: Vec<Line<'static>>, title: impl Into<String>, scroll: u16) -> Paragraph<'static> {
@@ -1863,6 +1874,13 @@ mod saved {
             "  required properties: {}",
             required.unwrap_or_else(|| "unavailable".to_string())
         )));
+        if let Some(Evidence::Observed { value }) = view
+            .and_then(|v| v.execution.value())
+            .map(|execution| &execution.required_properties)
+        {
+            let binding = declaration_binding(value.identity, value.declaration_sha256.as_deref());
+            lines.push(plain(format!("  declaration binding: {binding}")));
+        }
         lines.push(plain("relocation: the file holds no program binaries."));
         lines.push(plain(
             "  Replay elsewhere needs the same programs, and a generic target's spec file.",
@@ -2165,6 +2183,10 @@ mod saved {
                     "declaration",
                     format!("{} {}", value.profile_id, value.profile_version),
                 ));
+                let digest = value.declaration_sha256.as_deref();
+                lines.push(kv("binding", declaration_binding(value.identity, digest)));
+                lines.push(plain("declaration sha256:"));
+                lines.push(plain(format!("  {}", digest.unwrap_or("not recorded"))));
                 lines.push(kv("namespace", snake(&value.producer_namespace)));
                 lines.push(kv("complete", value.complete.to_string()));
                 lines.push(kv("satisfied", flag(&value.satisfied)));
@@ -2187,6 +2209,12 @@ mod saved {
             }
             Some(other) => {
                 lines.push(kv("required properties", state(other)));
+                if matches!(
+                    other,
+                    Evidence::Unavailable | Evidence::Redacted | Evidence::Missing
+                ) {
+                    lines.push(kv("binding", state(other)));
+                }
                 lines.push(plain(
                     "This file does not establish which properties were required, so it supports no coverage or completeness claim.",
                 ));

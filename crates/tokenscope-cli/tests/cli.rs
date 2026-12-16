@@ -3072,6 +3072,73 @@ fn v08_recorded_campaigns_read_alike_on_every_interface() {
     );
 }
 
+#[test]
+fn view_text_names_the_recorded_declaration_binding_and_digest() {
+    let dir = tempfile::tempdir().unwrap();
+    let samples = framework_fixtures().join("declaration-identity");
+    let show = |name: &str, json: &str| {
+        let path = dir.path().join(name);
+        fs::write(&path, json).unwrap();
+        let shown = view(&path, "campaign", "text");
+        assert_eq!(shown.code, 0, "{name}: {}", shown.stderr);
+        assert_eq!(fs::read_to_string(&path).unwrap(), json, "{name}");
+        shown.stdout
+    };
+    let digest =
+        tokenscope_executor::sha256_hex(&fs::read(samples.join("declaration-v1.json")).unwrap());
+    let sample = |name: &str| fs::read_to_string(samples.join(name)).unwrap();
+    for (name, binding, complete) in [
+        (
+            "campaign-bound-v1.json",
+            "bound (as recorded, not an acceptance)",
+            "complete true",
+        ),
+        (
+            "campaign-mismatched-v1.json",
+            "mismatched",
+            "complete false",
+        ),
+        (
+            "campaign-unbound-v1.json",
+            "unestablished",
+            "complete false",
+        ),
+    ] {
+        let text = show(name, &sample(name));
+        assert!(
+            text.contains(&format!("declaration binding {binding}\n")),
+            "{text}"
+        );
+        assert!(text.contains(complete), "{name}: {text}");
+        if binding != "mismatched" {
+            assert!(
+                text.contains(&format!("declaration sha256 {digest}\n")),
+                "{text}"
+            );
+        }
+    }
+
+    let historical = show(
+        "historical.json",
+        &saved_evidence_sample("campaign-v1.json"),
+    );
+    assert!(historical.contains("declaration binding historical: no declaration digest recorded"));
+    assert!(historical.contains("declaration sha256 not recorded"));
+    assert!(!historical.contains("binding bound"), "{historical}");
+
+    let mut stale: serde_json::Value =
+        serde_json::from_str(&sample("campaign-bound-v1.json")).unwrap();
+    stale["runs"][0]["trace"]["required_property_evidence"]["observation_sha256"] =
+        "0".repeat(64).into();
+    let text = show("stale.json", &stale.to_string());
+    assert!(text.contains("declaration binding unavailable"), "{text}");
+    assert!(!text.contains("declaration sha256"), "{text}");
+
+    // Archived evidence that records no ledger gains no binding line.
+    let legacy = show("legacy.json", &saved_evidence_sample("legacy.json"));
+    assert!(!legacy.contains("declaration binding"), "{legacy}");
+}
+
 // ---- Read-only scenario inventory ----
 
 /// Run in `dir` with no programs available, so anything that tried to execute would fail.
