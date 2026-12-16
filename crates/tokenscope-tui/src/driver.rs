@@ -2,6 +2,7 @@
 
 use std::{
     io,
+    path::Path,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -18,11 +19,13 @@ use ratatui::{
 use tokenscope_core::{
     Engine,
     corpus::{Corpus, replay_case},
+    read_document,
 };
+use tokenscope_model::trace::evidence_sha256;
 use tokenscope_report::write_artifacts;
 
 use crate::{
-    app::{App, CaseOutcome, Command, Options, READ_ONLY, Screen},
+    app::{App, CaseMetadata, CaseOutcome, Command, Options, READ_ONLY, Screen},
     runner::{RunEvent, build_engine, spawn_cancellable},
     ui,
 };
@@ -63,10 +66,32 @@ pub fn interrupt_flag() -> Arc<AtomicBool> {
     flag
 }
 
-/// Load the corpus directory into the app (errors are shown in the status line).
+/// Load the corpus directory into the app (errors are shown in the status line). Also records
+/// what identifies each case. Reads the case files only: no spec is loaded and nothing runs.
 pub fn load_corpus(app: &mut App) {
     match Corpus::open(app.opts.corpus_dir.clone()).list() {
-        Ok(cases) => app.corpus_cases = cases,
+        Ok(cases) => {
+            let engine = engine(&app.opts);
+            app.corpus_meta = cases
+                .iter()
+                .map(|case| {
+                    let path = app.opts.corpus_dir.join(format!("{}.json", case.id));
+                    let metadata = CaseMetadata {
+                        sha256: read_document(&path)
+                            .ok()
+                            .map(|text| evidence_sha256(text.as_bytes())),
+                        has_adapter: engine.resolve_adapter(&case.scenario.target).is_some(),
+                        spec_present: case
+                            .target_spec
+                            .as_ref()
+                            .map(|spec| Path::new(spec).is_file()),
+                        path,
+                    };
+                    (case.id.clone(), metadata)
+                })
+                .collect();
+            app.corpus_cases = cases;
+        }
         Err(e) => app.status = format!("corpus: {e}"),
     }
 }

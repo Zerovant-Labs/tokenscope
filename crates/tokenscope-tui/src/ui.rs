@@ -9,8 +9,8 @@ use ratatui::{
 };
 use tokenscope_invariants::Verdict;
 use tokenscope_model::{
-    Action, Campaign, MintExtension, ObservationModel, OutcomeClass, RunRecord, SCHEMA_VERSION,
-    Severity, Snapshot, StepStatus, Totals,
+    Action, Campaign, CorpusCase, MintExtension, ObservationModel, OutcomeClass, RunRecord,
+    SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
         DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
         Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
@@ -836,11 +836,67 @@ fn corpus(frame: &mut Frame, app: &App, area: Rect) {
                 )),
                 None => l.push(plain("Press p or Enter to replay this case.")),
             }
+            l.extend(case_metadata_lines(app, c));
             l
         }
         None => vec![plain("The corpus is empty.")],
     };
     frame.render_widget(para(lines, "Case", app.scroll), right);
+}
+
+/// Identity, compatibility and relocation notices of a trusted local case.
+fn case_metadata_lines(app: &App, case: &CorpusCase) -> Vec<Line<'static>> {
+    let meta = app.corpus_meta.get(&case.id);
+    let mut lines = vec![
+        plain(""),
+        kv("schema version", case.schema_version.to_string()),
+        kv("target", case.scenario.target.clone()),
+        kv("seed", case.scenario.seed.to_string()),
+        kv("actions", case.scenario.actions.len().to_string()),
+        kv(
+            "identity",
+            "the case id matches its scenario content (checked on load)",
+        ),
+    ];
+    if let Some(meta) = meta {
+        lines.push(kv("file", meta.path.display().to_string()));
+        lines.push(kv(
+            "file sha256",
+            meta.sha256
+                .clone()
+                .unwrap_or_else(|| "unknown, the file is not named after the case id".into()),
+        ));
+    }
+    let compatibility = match meta {
+        None => "unknown".into(),
+        Some(meta) if !meta.has_adapter => format!(
+            "not replayable here: no adapter for {}, and the TUI loads no target spec",
+            case.scenario.target
+        ),
+        Some(_) if case.extended && !app.opts.extended => {
+            "needs the 13-invariant set: press x before replaying".into()
+        }
+        Some(_) => "replayable here".into(),
+    };
+    lines.push(kv("compatibility", compatibility));
+    if let Some(spec) = &case.target_spec {
+        let found = if meta.and_then(|m| m.spec_present) == Some(true) {
+            "found"
+        } else {
+            "not found from this working directory"
+        };
+        lines.push(kv(
+            "target spec",
+            format!("{spec} ({found}); `tokenscope corpus replay` uses it, this view does not"),
+        ));
+    }
+    lines.push(plain(
+        "relocation: a case holds no program binaries, and a relative spec path resolves from where the command runs.",
+    ));
+    lines.push(plain(
+        "Cases stay in this directory. Treat cases from customer work as private.",
+    ));
+    lines
 }
 
 fn reports(frame: &mut Frame, app: &App, area: Rect) {

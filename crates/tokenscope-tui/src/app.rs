@@ -136,6 +136,20 @@ pub struct CaseOutcome {
 pub const READ_ONLY: &str =
     "read-only saved evidence: runs, exports and corpus replay are disabled";
 
+/// What identifies a local corpus case file and whether this build could replay it. Gathered
+/// when the corpus is loaded, from the case and its own file only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CaseMetadata {
+    /// Where the case would be read from: `<corpus dir>/<id>.json`.
+    pub path: PathBuf,
+    /// SHA-256 of that file, unknown when no file of that name exists.
+    pub sha256: Option<String>,
+    /// Whether this build has an adapter for the case's target.
+    pub has_adapter: bool,
+    /// Whether the stored target spec path resolves to a file. `None` when the case stores none.
+    pub spec_present: Option<bool>,
+}
+
 /// Full UI state.
 #[derive(Debug)]
 pub struct App {
@@ -171,6 +185,8 @@ pub struct App {
     pub activity: Vec<String>,
     /// Corpus cases loaded from disk.
     pub corpus_cases: Vec<CorpusCase>,
+    /// Identity and compatibility of each loaded case, by case id.
+    pub corpus_meta: HashMap<String, CaseMetadata>,
     /// Replay results by case id.
     pub corpus_results: HashMap<String, CaseOutcome>,
     /// Last exported artifacts.
@@ -210,6 +226,7 @@ impl App {
             scroll: 0,
             activity: vec![],
             corpus_cases: vec![],
+            corpus_meta: HashMap::new(),
             corpus_results: HashMap::new(),
             artifacts: None,
             status: "running campaign...".into(),
