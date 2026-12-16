@@ -1305,7 +1305,7 @@ samples. A digest field that is not a SHA-256 is shown as `malformed`, never pri
 
 **Next eligible assignment:** V09.
 
-## D-V09-1 — Safe text rendering (corrected)
+## D-V09-1 — Safe text rendering (corrected across the composed product)
 
 Planning revision TS-R2-7CB93BB6-P01, base `fd978b001b76da257b8da06f81719fa2e106cdbe`. V09 verification
 found that some text outputs printed strings from untrusted files without escaping them. **V09 is
@@ -1355,7 +1355,26 @@ whose bytes are unchanged. The Web run was a temporary Chromium harness outside 
 | Integrity and comparison eligibility | source digest shown | ineligible comparisons show no differences | altered packages and incomparable sources refused | Met |
 | Declaration identity | binding and digest | binding and digest | binding and digest | Met |
 
-**Disposition: NOT ACCEPTED, awaiting the owner's decision.** Every criterion has evidence.
+**Disposition: V09 ACCEPTED** by the owner against its original task card, with the limits
+recorded above. D-V09-1 is corrected across the composed product.
+
+### M04-6 acceptance
+
+Accepted at product revision `1663b75d56c9491c60a84a11f7824d14a4bba6f9`
+([#65](https://github.com/Zerovant-Labs/tokenscope/pull/65), with its approval
+[#66](https://github.com/Zerovant-Labs/tokenscope/pull/66)). Framework
+`50425c1d1cfd5f2bbed8545c1249974d32f16942`, Scan `258fa46487c68e9142856b6c29874eddecff7f1a`, Web
+`d406fa49f6fa814fb7a768fc2c453e1d15c042da`. All four hosted main workflows passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865194),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865319),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865232) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49878865138).
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `580bf4d6d021265eb3d61e25316226bce950ee92e7f2a5ba59d0437edcc8968b` |
+| Evaluation archive (20,182 content files, 516 packages) | `fe93d3e151da0bbd61ca87ba79aaed5d5eca4eea7c14c29b1889fdc83d964225` |
+| Archive provenance | `27b2e4c59280eb20804feb097e7df2dd6296525ce834af17b64f86c01dbc203f` |
 
 ## Backlog status
 
@@ -1379,5 +1398,5 @@ whose bytes are unchanged. The Web run was a temporary Chromium harness outside 
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V09 | NOT ACCEPTED | Criteria met on the M04-6 rerun. Awaiting the owner's decision. |
+| V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |
