@@ -97,6 +97,13 @@ def main():
     else:
         ok &= check(f"fault binary present at {a.fault_binary}", False, "build it with --features fault-injection")
 
+    # Cancel a running campaign with `c`, then quit: a long campaign keeps the worker busy.
+    long_run = ["tui", "--target", "demo-escrow-corrected", "--no-suite", "--count", "10000"]
+    code, out, restored, err = run_case(a.normal_binary, long_run, {}, b"cq")
+    ok &= check("cancel (c) then quit: exit code 0", code == 0, f"code={code} stderr={err[:200]}")
+    ok &= check("cancel then quit: terminal restored",
+                restored and LEAVE_ALT in out and SHOW_CURSOR in out, f"restored={restored}")
+
     for sig, name in ((signal.SIGTERM, "SIGTERM"), (signal.SIGHUP, "SIGHUP")):
         code, out, restored, err = run_case(a.normal_binary, tui, {}, None, kill_signal=sig)
         ok &= check(f"{name}: exits cleanly (code 0) and restores the terminal",

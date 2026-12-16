@@ -1,7 +1,13 @@
 //! TUI tests: key handling on the pure state machine, rendering of every screen from real engine
 //! results (via ratatui's TestBackend), and consistency with the engine and report outputs.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tokenscope_core::Engine;
@@ -11,7 +17,7 @@ use tokenscope_tui::{
     App, Command, Options, Screen,
     driver::{execute, load_corpus},
     render_to_string,
-    runner::{RunEvent, build_scenarios, spawn},
+    runner::{RunEvent, build_scenarios, spawn, spawn_cancellable},
 };
 
 const VULN: &str = "demo-escrow-vulnerable";
@@ -447,7 +453,7 @@ fn help_documents_mode_trust_runtime_cancellation_limits_and_schema() {
         "Runtime and features",
         "pinned Mollusk SVM",
         "fault injection (test-only): off",
-        "There is no cancel key",
+        "c cancels the running campaign",
         "A scenario in progress is not interrupted",
         "Export is refused until the campaign finishes",
         "at most 10,000",
@@ -484,14 +490,35 @@ fn help_sections_are_reachable_by_scrolling_a_small_terminal() {
 }
 
 #[test]
-fn documented_absence_of_a_cancel_key_matches_key_handling() {
+fn the_cancel_key_acts_only_on_a_running_campaign() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = App::new(opts(VULN, dir.path().to_path_buf()));
-    for c in ['c', 'a', 'C'] {
+    for c in ['a', 'C'] {
         press(&mut app, KeyCode::Char(c));
-        assert!(!app.should_quit, "{c} must not quit");
-        assert!(app.pending.is_none(), "{c} must not request a side effect");
+        assert!(!app.should_quit && app.pending.is_none(), "{c}");
     }
+    press(&mut app, KeyCode::Char('c'));
+    assert_eq!(app.pending.take(), Some(Command::Cancel));
+    app.running = false;
+    press(&mut app, KeyCode::Char('c'));
+    assert!(app.pending.is_none() && !app.should_quit);
+}
+
+#[test]
+fn a_cancelled_campaign_is_never_labelled_finished() {
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 3 });
+    app.apply(RunEvent::Cancelled {
+        completed: 0,
+        total: 3,
+    });
+    let dashboard = render_to_string(&app, 140, 40);
+    assert!(dashboard.contains("(cancelled, incomplete)"), "{dashboard}");
+    assert!(!dashboard.contains("(finished)"), "{dashboard}");
+    app.screen = Screen::Reports;
+    let reports = render_to_string(&app, 140, 40);
+    assert!(reports.contains("nothing to export"), "{reports}");
+    assert!(!reports.contains("still running"), "{reports}");
 }
 
 // ---- Read-only import of saved campaigns (TUI10) ----
@@ -581,7 +608,7 @@ fn a_saved_view_never_requests_a_run_export_or_replay() {
     let (target, runs, extended) = (app.opts.target.clone(), app.runs.len(), app.opts.extended);
     for screen in Screen::ALL {
         app.screen = screen;
-        for code in ['r', 't', 'x', 'e', 'p'] {
+        for code in ['r', 't', 'x', 'e', 'p', 'c'] {
             press(&mut app, KeyCode::Char(code));
             assert!(app.pending.is_none(), "{screen:?} {code}");
             assert!(app.status.contains("read-only") || code == 'p', "{code}");
@@ -797,4 +824,108 @@ fn saved_selection_moves_over_runs_and_required_definitions() {
         press(&mut held, KeyCode::Down);
     }
     assert!(held.invariant_sel < held.saved_required_definitions().len().max(1));
+}
+
+// ---- Ordered progress and cooperative cancellation (TUI13) ----
+
+fn cancellable(count: usize, flag: &Arc<AtomicBool>) -> std::sync::mpsc::Receiver<RunEvent> {
+    spawn_cancellable(
+        FIXED.into(),
+        0,
+        count,
+        tokenscope_scenarios::SuiteSelection::None,
+        false,
+        None,
+        Arc::clone(flag),
+    )
+}
+
+#[test]
+fn events_arrive_in_scenario_order_with_one_terminal_event() {
+    let flag = Arc::new(AtomicBool::new(false));
+    let events: Vec<RunEvent> = cancellable(5, &flag).iter().collect();
+    let expected = build_scenarios(FIXED, 0, 5, tokenscope_scenarios::SuiteSelection::None);
+    assert!(matches!(
+        events.first(),
+        Some(RunEvent::Started { total: 5 })
+    ));
+    assert!(matches!(events.last(), Some(RunEvent::Finished(_))));
+    let order: Vec<&str> = events
+        .iter()
+        .filter_map(|event| match event {
+            RunEvent::Run(record) => Some(record.scenario.name.as_str()),
+            _ => None,
+        })
+        .collect();
+    let names: Vec<&str> = expected.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(order, names);
+    assert_eq!(events.len(), 7);
+}
+
+#[test]
+fn a_flag_set_before_the_start_runs_nothing() {
+    let flag = Arc::new(AtomicBool::new(true));
+    let events: Vec<RunEvent> = cancellable(5, &flag).iter().collect();
+    assert!(matches!(
+        events.as_slice(),
+        [
+            RunEvent::Started { total: 5 },
+            RunEvent::Cancelled {
+                completed: 0,
+                total: 5
+            }
+        ]
+    ));
+}
+
+#[test]
+fn cancelling_mid_campaign_ends_without_a_campaign() {
+    let flag = Arc::new(AtomicBool::new(false));
+    let events = cancellable(5_000, &flag);
+    let mut app = App::new(opts(FIXED, PathBuf::from("unused")));
+    app.apply(events.recv().unwrap());
+    app.apply(events.recv().unwrap());
+    assert!(app.activity.last().unwrap().starts_with("1/5000 "));
+    press(&mut app, KeyCode::Char('c'));
+    assert_eq!(app.pending, Some(Command::Cancel));
+    app.cancel = Arc::clone(&flag);
+    let command = app.pending.take().unwrap();
+    assert!(execute(&mut app, command).is_none());
+    for event in events.iter() {
+        assert!(
+            !matches!(event, RunEvent::Finished(_)),
+            "no complete result"
+        );
+        app.apply(event);
+    }
+    assert!(!app.running && app.cancelled);
+    assert!(app.campaign.is_none());
+    assert!(!app.runs.is_empty() && app.runs.len() < 5_000);
+    assert!(app.status.contains("cancelled") && app.status.contains("incomplete"));
+    assert!(
+        app.status.contains(&format!("{} of 5000", app.runs.len())),
+        "{}",
+        app.status
+    );
+    // Nothing to export from an incomplete campaign, and nothing left to cancel.
+    press(&mut app, KeyCode::Char('e'));
+    assert!(app.pending.is_none());
+    assert!(app.status.contains("nothing to export"), "{}", app.status);
+    press(&mut app, KeyCode::Char('c'));
+    assert!(app.pending.is_none());
+    assert!(app.status.contains("nothing to cancel"), "{}", app.status);
+}
+
+#[test]
+fn a_rerun_stops_the_old_campaign_and_clears_the_cancelled_state() {
+    let mut app = fresh();
+    app.apply(RunEvent::Cancelled {
+        completed: 0,
+        total: 3,
+    });
+    let old = Arc::clone(&app.cancel);
+    app.reset_run();
+    assert!(old.load(Ordering::Relaxed), "the replaced campaign stops");
+    assert!(!app.cancel.load(Ordering::Relaxed), "the new one does not");
+    assert!(!app.cancelled && app.running);
 }

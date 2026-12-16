@@ -1,8 +1,20 @@
 //! Background campaign runner. Execution happens on a worker thread; the UI only receives events.
+//!
+//! **Event order.** One [`RunEvent::Started`], then one [`RunEvent::Run`] per completed scenario
+//! in scenario order, then exactly one terminal event: [`RunEvent::Finished`] or
+//! [`RunEvent::Cancelled`].
+//!
+//! **Cancellation** is cooperative, matching the engine's campaign contract: the flag is checked
+//! before each scenario, a scenario already running finishes, and a cancelled campaign produces
+//! no [`Campaign`], so there is nothing to export or to mistake for a complete result.
 
 use std::{
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
 };
 
@@ -22,6 +34,13 @@ pub enum RunEvent {
     Run(Box<RunRecord>),
     /// The whole campaign finished.
     Finished(Box<Campaign>),
+    /// The campaign was cancelled. Terminal: the runs already sent are incomplete evidence.
+    Cancelled {
+        /// Scenarios that ran to completion.
+        completed: usize,
+        /// Scenarios the campaign would have run.
+        total: usize,
+    },
 }
 
 /// Construct an [`Engine`] matching the configured program directory and invariant mode.
@@ -59,6 +78,27 @@ pub fn spawn(
     extended: bool,
     program_dir: Option<PathBuf>,
 ) -> mpsc::Receiver<RunEvent> {
+    spawn_cancellable(
+        target,
+        seed,
+        count,
+        suite,
+        extended,
+        program_dir,
+        Arc::default(),
+    )
+}
+
+/// [`spawn`] with a cancellation flag. See the module documentation for what cancelling does.
+pub fn spawn_cancellable(
+    target: String,
+    seed: u64,
+    count: usize,
+    suite: SuiteSelection,
+    extended: bool,
+    program_dir: Option<PathBuf>,
+    cancelled: Arc<AtomicBool>,
+) -> mpsc::Receiver<RunEvent> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let engine = build_engine(program_dir.as_deref(), extended);
@@ -73,15 +113,24 @@ pub fn spawn(
         }
         let mut runs = Vec::with_capacity(scenarios.len());
         for s in &scenarios {
+            if cancelled.load(Ordering::Relaxed) {
+                break;
+            }
             let record = engine.run_scenario(s);
             runs.push(record.clone());
             if tx.send(RunEvent::Run(Box::new(record))).is_err() {
                 return;
             }
         }
-        let _ = tx.send(RunEvent::Finished(Box::new(Campaign::new(
-            target, seed, runs,
-        ))));
+        // A cancel that arrives during the last scenario still cancels, as in the engine.
+        let _ = tx.send(if cancelled.load(Ordering::Relaxed) {
+            RunEvent::Cancelled {
+                completed: runs.len(),
+                total: scenarios.len(),
+            }
+        } else {
+            RunEvent::Finished(Box::new(Campaign::new(target, seed, runs)))
+        });
     });
     rx
 }

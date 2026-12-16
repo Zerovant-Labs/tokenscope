@@ -194,7 +194,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Screen::Reports => reports(frame, app, body),
         Screen::Help => help(frame, app, body),
     }
-    let hint = "1-9/Tab screens  j/k move  / filter  r rerun  t target  x extended  e export  p replay  ? help  q quit";
+    let hint = "1-9/Tab screens  j/k move  / filter  c cancel  r rerun  t target  x extended  e export  p replay  ? help  q quit";
     frame.render_widget(Paragraph::new(format!("{} | {hint}", app.status)), footer);
 }
 
@@ -211,6 +211,8 @@ fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
             .block(block("Progress"))
             .gauge_style(Style::default().fg(if app.running {
                 Color::Cyan
+            } else if app.cancelled {
+                Color::Yellow
             } else {
                 Color::Green
             }))
@@ -220,6 +222,8 @@ fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
                 app.total,
                 if app.running {
                     " (running)"
+                } else if app.cancelled {
+                    " (cancelled, incomplete)"
                 } else {
                     " (finished)"
                 }
@@ -620,6 +624,9 @@ fn reports(frame: &mut Frame, app: &App, area: Rect) {
                 app.opts.out_dir.display()
             )));
         }
+        None if app.cancelled => lines.push(plain(
+            "Campaign was cancelled: results are incomplete and there is nothing to export.",
+        )),
         None => lines.push(plain(
             "Campaign still running; reports are available when it finishes.",
         )),
@@ -704,13 +711,13 @@ fn operating_notes() -> Vec<Line<'static>> {
         plain(""),
         plain("Cancellation"),
         plain(
-            "  There is no cancel key. q or Ctrl-C quits; SIGTERM and SIGHUP also exit and restore the terminal.",
+            "  c cancels the running campaign. q or Ctrl-C quits; SIGTERM and SIGHUP also exit and restore the terminal.",
         ),
         plain(
-            "  r, t and x start a new run and drop the old one. The old worker stops after its current scenario.",
+            "  r, t and x start a new run and stop the old one. A worker stops before its next scenario.",
         ),
         plain(
-            "  A scenario in progress is not interrupted. Export is refused until the campaign finishes.",
+            "  A scenario in progress is not interrupted. Export is refused until the campaign finishes, and after a cancel.",
         ),
         plain(""),
         plain("Resource limits"),
@@ -789,7 +796,7 @@ fn help(frame: &mut Frame, app: &App, area: Rect) {
             "  PgUp PgDn  scroll details (page lists)       /  filter scenarios (Enter keeps, Esc clears)",
         ),
         plain(
-            "  r  re-run   t  toggle vulnerable/corrected   x  toggle 6/13 invariants   e  export   p/Enter  replay case",
+            "  r  re-run   t  toggle vulnerable/corrected   x  toggle 6/13 invariants   e  export   p/Enter  replay case   c  cancel",
         ),
         plain("  ?  help     q or Ctrl-C  quit"),
     ];

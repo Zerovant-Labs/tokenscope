@@ -2,7 +2,11 @@
 
 use std::{
     io,
-    sync::mpsc::{Receiver, TryRecvError},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{Receiver, TryRecvError},
+    },
     time::{Duration, Instant},
 };
 
@@ -19,7 +23,7 @@ use tokenscope_report::write_artifacts;
 
 use crate::{
     app::{App, CaseOutcome, Command, Options, READ_ONLY, Screen},
-    runner::{RunEvent, build_engine, spawn},
+    runner::{RunEvent, build_engine, spawn_cancellable},
     ui,
 };
 
@@ -27,15 +31,36 @@ fn engine(opts: &Options) -> Engine {
     build_engine(opts.program_dir.as_deref(), opts.extended)
 }
 
-fn start(opts: &Options) -> Receiver<RunEvent> {
-    spawn(
+fn start(app: &App) -> Receiver<RunEvent> {
+    let opts = &app.opts;
+    spawn_cancellable(
         opts.target.clone(),
         opts.seed,
         opts.count,
         opts.suite,
         opts.extended,
         opts.program_dir.clone(),
+        Arc::clone(&app.cancel),
     )
+}
+
+/// A flag that Ctrl-C (SIGINT) sets, for cooperative cancellation of a command running outside
+/// the terminal UI. A second Ctrl-C exits at once with status 130, so a stuck process can still
+/// be stopped. Elsewhere than unix the flag is never set and Ctrl-C keeps its default behavior.
+pub fn interrupt_flag() -> Arc<AtomicBool> {
+    let flag = Arc::new(AtomicBool::new(false));
+    #[cfg(unix)]
+    {
+        // Order matters: the exit is armed only once the flag is already set. A registration
+        // failure only means Ctrl-C keeps its default behavior.
+        let _ = signal_hook::flag::register_conditional_shutdown(
+            signal_hook::consts::SIGINT,
+            130,
+            Arc::clone(&flag),
+        );
+        let _ = signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&flag));
+    }
+    flag
 }
 
 /// Load the corpus directory into the app (errors are shown in the status line).
@@ -56,7 +81,11 @@ pub fn execute(app: &mut App, cmd: Command) -> Option<Receiver<RunEvent>> {
     match cmd {
         Command::Rerun => {
             app.reset_run();
-            Some(start(&app.opts))
+            Some(start(app))
+        }
+        Command::Cancel => {
+            app.cancel.store(true, Ordering::Relaxed);
+            None
         }
         Command::Export => {
             if let Some(c) = &app.campaign {
@@ -125,7 +154,7 @@ pub fn render_to_string(app: &App, width: u16, height: u16) -> String {
 pub fn snapshot(opts: Options, screen: Screen, width: u16, height: u16) -> String {
     let mut app = App::new(opts);
     load_corpus(&mut app);
-    let rx = start(&app.opts);
+    let rx = start(&app);
     let t0 = Instant::now();
     while app.running {
         match rx.recv() {
@@ -168,7 +197,7 @@ pub fn run_interactive_saved(app: App) -> io::Result<()> {
 fn event_loop(terminal: &mut ratatui::DefaultTerminal, opts: Options) -> io::Result<()> {
     let mut app = App::new(opts);
     load_corpus(&mut app);
-    let rx = start(&app.opts);
+    let rx = start(&app);
     run_loop(terminal, app, Some(rx))
 }
 
@@ -183,7 +212,7 @@ fn run_loop(
     #[cfg(feature = "fault-injection")]
     let mut frames = 0u32;
     loop {
-        if terminate.load(std::sync::atomic::Ordering::Relaxed) {
+        if terminate.load(Ordering::Relaxed) {
             return Ok(()); // SIGTERM/SIGHUP: leave the loop so the terminal is restored
         }
         if let Some(rx) = &rx {
@@ -215,6 +244,7 @@ fn run_loop(
             }
         }
         if app.should_quit {
+            app.cancel.store(true, Ordering::Relaxed);
             return Ok(());
         }
     }
@@ -232,12 +262,12 @@ fn inject_fault(frames: u32) -> io::Result<()> {
 
 /// A flag set when the process receives SIGTERM or SIGHUP (unix only). Registering uses
 /// `signal-hook`'s safe API; the TUI polls the flag every 50 ms.
-fn termination_flag() -> std::sync::Arc<std::sync::atomic::AtomicBool> {
-    let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+fn termination_flag() -> Arc<AtomicBool> {
+    let flag = Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
     for signal in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGHUP] {
         // A registration failure only means the signal keeps its default behavior.
-        let _ = signal_hook::flag::register(signal, std::sync::Arc::clone(&flag));
+        let _ = signal_hook::flag::register(signal, Arc::clone(&flag));
     }
     flag
 }

@@ -9,7 +9,7 @@ use std::{
     io::{self, BufRead, Write},
     num::NonZeroUsize,
     path::{Path, PathBuf},
-    sync::atomic::AtomicBool,
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 use serde::Deserialize;
@@ -268,7 +268,10 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
             };
-            run_campaigns(&spec, out_dir(out_path), out)
+            // Ctrl-C asks for cooperative cancellation: workers stop before their next
+            // scenario, a running one finishes, and the stopped target writes no artifact.
+            let interrupted = tokenscope_tui::driver::interrupt_flag();
+            run_campaigns(&spec, out_dir(out_path), out, &interrupted)
         }
         Command::Replay {
             scenario_file,
@@ -582,6 +585,25 @@ fn parse_strategy(name: &str) -> Result<Strategy> {
     }
 }
 
+/// Status of a `run` that was cancelled. `run` has one job per target, in order: earlier jobs
+/// are complete and keep their artifacts, the stopped job has none, later jobs never started.
+fn cancelled_run(targets: &[String], stopped: usize, completed: &[PathBuf]) -> CliError {
+    let total = targets.len();
+    let mut message = String::from("campaign cancelled: results are incomplete");
+    for (index, target) in targets.iter().enumerate() {
+        let job = format!("\n  job {}/{total} {target}: ", index + 1);
+        message.push_str(&job);
+        match completed.get(index) {
+            Some(dir) => message.push_str(&format!("completed, artifacts {}", dir.display())),
+            None if index == stopped => {
+                message.push_str("cancelled before completion, no artifact written");
+            }
+            None => message.push_str("not started"),
+        }
+    }
+    CliError::Setup(message)
+}
+
 /// Everything that defines a `run` campaign.
 struct RunSpec {
     target: String,
@@ -647,7 +669,12 @@ fn generic_guided_scenarios(
     scenarios
 }
 
-fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Result<i32> {
+fn run_campaigns(
+    spec: &RunSpec,
+    out_path: PathBuf,
+    out: &mut dyn Write,
+    cancelled: &AtomicBool,
+) -> Result<i32> {
     let jobs = NonZeroUsize::new(spec.jobs)
         .filter(|jobs| jobs.get() <= MAX_CAMPAIGN_JOBS)
         .ok_or_else(|| usage(format!("jobs must be between 1 and {MAX_CAMPAIGN_JOBS}")))?;
@@ -689,7 +716,12 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
         })
         .collect();
     let mut code = EXIT_OK;
-    for t in targets {
+    let mut completed = Vec::new();
+    for (index, t) in targets.iter().enumerate() {
+        let t = t.clone();
+        if cancelled.load(Ordering::Relaxed) {
+            return Err(cancelled_run(&targets, index, &completed));
+        }
         let scenarios = if let Some((_, batch)) = generic {
             let scenario = batch.scenario.clone().ok_or_else(|| {
                 usage(format!(
@@ -740,11 +772,14 @@ fn run_campaigns(spec: &RunSpec, out_path: PathBuf, out: &mut dyn Write) -> Resu
             }
             scenarios
         };
-        let campaign = engine
-            .run_campaign_parallel(&t, spec.seed, &scenarios, jobs, &AtomicBool::new(false))
-            .ok_or_else(|| CliError::Setup("campaign cancelled".into()))?;
+        let Some(campaign) =
+            engine.run_campaign_parallel(&t, spec.seed, &scenarios, jobs, cancelled)
+        else {
+            return Err(cancelled_run(&targets, index, &completed));
+        };
         let artifacts =
             write_artifacts(&campaign, &out_path).map_err(|e| CliError::Setup(e.to_string()))?;
+        completed.push(artifacts.dir.clone());
         write!(out, "{}", render_text(&campaign))?;
         writeln!(out, "artifacts: {}\n", artifacts.dir.display())?;
         code = code.max(exit_for(&campaign).max(0));
@@ -1277,4 +1312,63 @@ fn scan(
         ScanStatus::RpcError => EXIT_SETUP,
         _ => EXIT_USAGE,
     })
+}
+
+#[cfg(test)]
+mod cancellation_tests {
+    //! A cancelled `run` is reported as incomplete and writes no artifact for the stopped job.
+
+    use super::*;
+
+    fn spec(target: &str) -> RunSpec {
+        RunSpec {
+            target: target.into(),
+            seed: 0,
+            count: 0,
+            jobs: 2,
+            suite: SuiteSelection::Core,
+            strategy: Strategy::Random,
+            corpus: PathBuf::from(DEFAULT_CORPUS),
+            extended: false,
+            specs: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_cancelled_run_writes_nothing_and_lists_every_job() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let mut out = Vec::new();
+        let flag = AtomicBool::new(true);
+        let error = run_campaigns(&spec("demo-escrow"), out_dir.clone(), &mut out, &flag)
+            .expect_err("a cancelled run is not a success");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        let message = error.to_string();
+        assert!(message.contains("results are incomplete"), "{message}");
+        assert!(
+            message.contains("job 1/2 demo-escrow-vulnerable: cancelled before completion"),
+            "{message}"
+        );
+        assert!(
+            message.contains("job 2/2 demo-escrow-corrected: not started"),
+            "{message}"
+        );
+        assert!(out.is_empty(), "no result may look complete");
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
+    #[test]
+    fn completed_jobs_keep_their_artifacts_in_the_report() {
+        let targets = ["a".to_string(), "b".to_string(), "c".to_string()];
+        let message = cancelled_run(&targets, 1, &[PathBuf::from("out/cp_1")]).to_string();
+        assert!(
+            message.contains("job 1/3 a: completed, artifacts out/cp_1"),
+            "{message}"
+        );
+        assert!(
+            message.contains("job 2/3 b: cancelled before completion, no artifact written"),
+            "{message}"
+        );
+        assert!(message.contains("job 3/3 c: not started"), "{message}");
+    }
 }
