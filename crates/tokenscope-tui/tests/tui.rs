@@ -1510,3 +1510,74 @@ fn a_saved_campaign_without_provenance_says_the_identity_is_unknown() {
         "{screen}"
     );
 }
+
+// ---- Report formats, provenance and redaction status (TUI08) ----
+
+const REPORT_FILES: [&str; 5] = [
+    "report.json",
+    "report.txt",
+    "report.md",
+    "report.sarif",
+    "report.junit.xml",
+];
+
+#[test]
+fn reports_list_all_five_formats_with_honest_availability() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut running = fresh();
+    running.screen = Screen::Reports;
+    let screen = render_to_string(&running, 200, 50);
+    assert!(
+        screen.contains("all unavailable until a campaign finishes"),
+        "{screen}"
+    );
+
+    let mut app = finished_app(VULN, dir.path().join("out"));
+    app.screen = Screen::Reports;
+    let before = render_to_string(&app, 200, 50);
+    for file in REPORT_FILES {
+        assert!(
+            before.contains(&format!("{file}, not exported yet")),
+            "{file}\n{before}"
+        );
+    }
+    assert!(!dir.path().join("out").exists(), "looking writes nothing");
+
+    press(&mut app, KeyCode::Char('e'));
+    let command = app.pending.take().unwrap();
+    execute(&mut app, command);
+    let artifacts = app.artifacts.clone().unwrap();
+    let after = render_to_string(&app, 260, 50);
+    for file in REPORT_FILES {
+        let path = artifacts.dir.join(file);
+        assert!(path.is_file(), "{file}");
+        assert!(
+            after.contains(&path.display().to_string()),
+            "{file}\n{after}"
+        );
+    }
+    for expected in [
+        "JUnit:",
+        "Provenance: build lock ",
+        "redaction: none.",
+        "not produced here",
+        "not confirmed exploitability",
+    ] {
+        assert!(after.contains(expected), "{expected}\n{after}");
+    }
+}
+
+#[test]
+fn a_saved_view_offers_no_export_and_states_why() {
+    let mut app = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut app, Screen::Reports);
+    for file in REPORT_FILES {
+        assert!(
+            screen.contains(&format!("{file}: unavailable here")),
+            "{screen}"
+        );
+    }
+    assert!(screen.contains("Export is disabled"));
+    assert!(screen.contains("redaction: none. This is a full campaign file"));
+    assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
+}
