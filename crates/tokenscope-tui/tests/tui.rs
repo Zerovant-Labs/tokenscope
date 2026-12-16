@@ -524,7 +524,7 @@ fn a_cancelled_campaign_is_never_labelled_finished() {
 // ---- Read-only import of saved campaigns (TUI10) ----
 
 use tokenscope_model::{
-    ModelError,
+    Campaign, ModelError,
     evidence_view::{EvidenceKind, ImportedEvidence},
     trace::evidence_sha256,
 };
@@ -1025,4 +1025,74 @@ fn saved_dashboard_states_provenance_only_as_recorded() {
         screen.contains("Provenance: unknown, no run records it."),
         "{screen}"
     );
+}
+
+// ---- Execution inspector (TUI03) ----
+
+/// An app holding one run whose trace is the generic observation sample.
+fn generic_live_app() -> App {
+    let campaign = Campaign::from_json(&saved_sample("exact-amounts.json")).unwrap();
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 1 });
+    app.apply(RunEvent::Run(Box::new(campaign.runs[0].clone())));
+    app.screen = Screen::Execution;
+    app
+}
+
+#[test]
+fn a_live_generic_trace_shows_observations_and_no_escrow_placeholders() {
+    let app = generic_live_app();
+    let screen = render_to_string(&app, 220, 90);
+    for expected in [
+        "model: generic",
+        "170141183460469231731687303715884105727 synthetic-share",
+        "9007199254740992 synthetic-token -> 9007199254740993 synthetic-token",
+        "raw before: total 18446744073709551615 lamports",
+        "status: untested",
+        "invocations",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    for placeholder in ["vault=", "withheld=", "recorded=", "depositor="] {
+        assert!(!screen.contains(placeholder), "{placeholder}\n{screen}");
+    }
+}
+
+#[test]
+fn the_invocation_tree_lists_only_observed_calls_by_depth() {
+    // Edit the text: the sample holds 128-bit integers that a JSON value tree cannot keep.
+    let sample = saved_sample("exact-amounts.json");
+    let marker = "\"observation\": {";
+    assert_eq!(sample.matches(marker).count(), 1);
+    let calls = r#""invocations": [
+        {"program_id": "Outer111", "program_label": "outer", "depth": 1, "succeeded": true},
+        {"program_id": "Inner222", "program_label": "inner", "depth": 2, "succeeded": false}
+    ],"#;
+    let campaign = sample.replacen(marker, &format!("{marker}{calls}"), 1);
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign).unwrap();
+    let mut app = App::from_saved(imported).unwrap();
+    let screen = saved_screen(&mut app, Screen::Execution);
+    let column = |name: &str| {
+        let line = screen
+            .lines()
+            .find(|line| line.contains(name))
+            .unwrap_or_else(|| panic!("{name}\n{screen}"));
+        line.find(name).unwrap()
+    };
+    assert_eq!(column("inner Inner222"), column("outer Outer111") + 2);
+    assert!(screen.contains("inner Inner222 failed"), "{screen}");
+}
+
+#[test]
+fn a_live_escrow_trace_keeps_its_snapshots_and_adds_recorded_raw_accounts() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = finished_app(VULN, dir.path().to_path_buf());
+    app.screen = Screen::Execution;
+    let screen = render_to_string(&app, 200, 120);
+    assert!(screen.contains("vault="), "{screen}");
+    assert!(screen.contains("status: "), "{screen}");
+    let raw = app.selected_run().unwrap().trace.as_ref().unwrap().steps[0]
+        .raw_before
+        .is_some();
+    assert_eq!(screen.contains("raw accounts"), raw, "{screen}");
 }

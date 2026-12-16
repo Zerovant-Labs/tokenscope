@@ -9,15 +9,15 @@ use ratatui::{
 };
 use tokenscope_invariants::Verdict;
 use tokenscope_model::{
-    Action, MintExtension, OutcomeClass, RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus,
-    Totals,
+    Action, Campaign, MintExtension, ObservationModel, OutcomeClass, RunRecord, SCHEMA_VERSION,
+    Severity, Snapshot, StepStatus, Totals,
     evidence_view::{
-        DisplayValue, Evidence, ExecutionView, FindingView, Quantity, RawSnapshotView, RunFacts,
-        StepView, ViewStatus,
+        DisplayValue, Evidence, EvidenceKind, ExecutionView, FindingView, ObservationView,
+        Quantity, RawSnapshotView, RunFacts, StepView, ViewStatus,
     },
     trace::ExecutionProvenance,
 };
-use tokenscope_report::render_finding_text;
+use tokenscope_report::{import_evidence, render_finding_text};
 
 use crate::app::{App, Screen};
 
@@ -478,11 +478,23 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
             Span::styled(label, Style::default().fg(color)),
         ]),
         kv("target", r.scenario.target.clone()),
+        kv("status", RunFacts::from_run(r).status().label()),
     ];
     if let Some(e) = &r.setup_error {
         lines.push(kv("setup error", e.clone()));
     }
-    if let Some(t) = &r.trace {
+    // A generic trace has no escrow state, so it is drawn from the shared projection instead of
+    // escrow snapshots whose zero values would be placeholders.
+    let generic = r
+        .trace
+        .as_ref()
+        .is_some_and(|t| t.observation_model == ObservationModel::Generic);
+    if generic {
+        match projected_execution(r) {
+            Some(execution) => saved::execution_lines(&execution, &mut lines),
+            None => lines.push(kv("execution", "unavailable")),
+        }
+    } else if let Some(t) = &r.trace {
         lines.push(plain("accounts:"));
         for a in &t.accounts {
             lines.push(plain(format!("  {:<22} {}", a.label, a.address)));
@@ -491,6 +503,9 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
         for s in &t.steps {
             let status = match &s.status {
                 StepStatus::Ok => "ok".to_string(),
+                StepStatus::Failed { error } if s.action.expects_rejection() => {
+                    format!("FAILED (rejection expected): {error}")
+                }
                 StepStatus::Failed { error } => format!("FAILED: {error}"),
             };
             lines.push(plain(""));
@@ -506,6 +521,10 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
                 lines.push(plain(format!("    log: {l}")));
             }
         }
+        // Raw accounts, when the trace recorded them, after the escrow view.
+        if let Some(execution) = projected_execution(r) {
+            saved::raw_account_lines(&execution, &mut lines);
+        }
     }
     frame.render_widget(
         para(
@@ -515,6 +534,18 @@ fn execution(frame: &mut Frame, app: &App, area: Rect) {
         ),
         area,
     );
+}
+
+/// The shared projection of one live run's execution, as a saved campaign of it would read.
+fn projected_execution(run: &RunRecord) -> Option<ExecutionView> {
+    let campaign = Campaign::new(
+        run.scenario.target.clone(),
+        run.scenario.seed,
+        vec![run.clone()],
+    );
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign.to_json()).ok()?;
+    let runs = imported.view.runs.value()?;
+    runs.first()?.execution.value().cloned()
 }
 
 fn findings(frame: &mut Frame, app: &App, area: Rect) {
@@ -1240,6 +1271,7 @@ mod saved {
                         display_value(&delta.after)
                     )));
                 }
+                observation_extras(value, lines);
             }
             other => lines.push(plain(format!("    observation: {}", state(other)))),
         }
@@ -1260,7 +1292,57 @@ mod saved {
         }
     }
 
-    fn execution_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
+    /// Privilege changes, violations and the invocation tree, only as the trace observed them.
+    fn observation_extras(value: &ObservationView, lines: &mut Vec<Line<'static>>) {
+        lines.push(plain(format!(
+            "    instructions: {}",
+            quantity(&value.instruction_count)
+        )));
+        for change in &value.privilege_changes {
+            lines.push(plain(format!(
+                "    privilege {} {} by {} ({}) on {}: {}",
+                change.subject,
+                change.action,
+                change.actor,
+                change.actor_role,
+                change.target,
+                change.detail
+            )));
+        }
+        for violation in &value.privilege_violations {
+            lines.push(plain(format!("    privilege violation: {violation}")));
+        }
+        if value.invocations.is_empty() {
+            lines.push(plain("    invocations: none observed"));
+        } else {
+            lines.push(plain("    invocations (observed):"));
+            lines.extend(value.invocations.iter().map(|call| {
+                let indent = "  ".repeat(call.depth.clamp(1, 16) as usize);
+                plain(format!(
+                    "    {indent}{} {} {}",
+                    call.program_label,
+                    call.program_id,
+                    if call.succeeded { "ok" } else { "failed" }
+                ))
+            }));
+        }
+    }
+
+    /// Raw account snapshots of each step, for traces drawn with their escrow state.
+    pub(super) fn raw_account_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
+        let recorded = execution
+            .steps
+            .iter()
+            .filter(|step| step.raw_before.value().is_some());
+        for step in recorded {
+            lines.push(plain(""));
+            lines.push(plain(format!("  step {} raw accounts", step.position)));
+            lines.extend(raw_lines("raw before", &step.raw_before));
+            lines.extend(raw_lines("raw after ", &step.raw_after));
+        }
+    }
+
+    pub(super) fn execution_lines(execution: &ExecutionView, lines: &mut Vec<Line<'static>>) {
         lines.push(kv("model", shown(&execution.model, snake)));
         lines.push(kv("trace target", text(&execution.target)));
         lines.push(kv(
