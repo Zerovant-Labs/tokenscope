@@ -4,13 +4,13 @@ Status as of 2026-12-17, after nomination of the `0.2.0` candidate. Read each cl
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| [Qualification candidate](#qualification-candidate-020) | The nominated revision `b3df807`, its evidence and what blocks it | Verified, hosted. Not a qualification of any candidate. |
-| [Qualification packet](#qualification-packet-r04-r19-v11) | What R04, R19 and V11 will need | Prepared. Not executed. |
+| [Qualification candidate](#qualification-candidate-020) | The nominated revision `b3df807`, its evidence and what blocks it | Nominated. Hosted checks and R04 passed. RG-1 not passed. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 run for the candidate. R19 and V11 not done. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
-**No release candidate has been selected**, and none should be while the
-[open changes](#open-before-release) remain.
+**The candidate is not approved for release**, and it cannot be while the
+[open items](#open-before-release) remain.
 
 ## Qualification candidate 0.2.0
 
@@ -136,6 +136,8 @@ the owner's authorization, and should be limited to the release candidate's buil
 - Some documents outside this handoff still link earlier component revisions, among them
   [`FORMAT.md`](../FORMAT.md) (Scan) and the [interface reference](reference/interfaces.md) (Web).
 - README banner images still show `v0.1.0`.
+- The `0.2.0` changelog and the draft release notes do not yet describe the Scan change: the
+  `not-compared` outcome and the missing score when nothing was compared ([M04-8](component-updates.md#m04-8)).
 
 ### Steps, in order
 
