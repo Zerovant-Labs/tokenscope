@@ -166,34 +166,59 @@ The strict report ends with a `tokenscope.required-evidence` test suite. Its pro
 `tokenscope.junit_policy` and, for each run by position, `completeness` (`complete`,
 `incomplete`, `unavailable` or `undeclared`) and, separately, `satisfaction` (`held`,
 `violated` or `not established`). Its one test case gates the campaign: it fails for a failed
-or unestablished run, a rejected run (which JUnit would only mark skipped), a setup error, a
-campaign with no runs or a supplied declaration (see below). The strict command exits `0` when
-the gate passes, `1` when it does not and `3` when a run had a setup error.
+or unestablished run, a rejected run (which JUnit would only mark skipped), a setup error or a
+campaign with no runs. The strict command exits `0` when the gate passes, `1` when it does not
+and `3` when a run had a setup error. With `--declaration` the report differs, as
+[below](#required-property-declarations).
 
 ### Required-property declarations
 
 A declaration is a PROFILE-1 `compatibility_profile` v1 file with campaign scope, as the
-Framework specifies it. `tokenscope declaration <file>` validates and prints one.
+Framework specifies it. `tokenscope declaration <file>` validates and prints one. A declaration
+is requirements, never evidence. Its identity is the SHA-256 of its exact bytes.
 
-**The product gate still fails with a supplied declaration.** The strict report
-separates the following results.
+#### Recording: `run --declaration`
 
-- `tokenscope.declaration.binding` stays `unavailable` for product acceptance.
-  The command exits `1` (`3` on a setup error), even for a consistent saved ledger.
-- `tokenscope.declaration.consistency` uses Framework's saved-campaign assessment
-  against the supplied bytes. A matching bound control can report `satisfied`.
-  A historical ledger alone, changed declaration bytes, a different primary ELF or
-  a missing lock cannot establish the match. The single-run controls for those
-  cases report `unavailable`. Recorded run results remain separate.
+`run --target <target> --declaration <file>` records required-property evidence as the campaign
+executes. The target must be the one built-in escrow the declaration names:
+`demo-escrow-vulnerable` or `demo-escrow-corrected`. It cannot be combined with `--config`.
+`runtime.dependency_lock_sha256` must name this build's product lock, `cargo_lock_sha256` in the
+[component manifest](integration/components.toml). The declaration changes no scenario,
+invariant or outcome.
 
-Validity is judged at `--assessed-at <unix seconds>` or now. The report records
-the supplied file's ID, version, SHA-256 and assessment time. A stored digest
-identifies a declaration independently of the observation digest.
+The Framework checks the whole scenario set before anything runs and executes the bytes it
+checked.
 
-A declaration is requirements, never evidence. It is not written into a campaign, fills in no
-missing verdict and does not verify a run retroactively. Each run's recorded `completeness` and
-`satisfaction` are the same with or without it. Runtime name and version, issuer policy and
-exclusions are **not** verified, and no compatibility disposition is produced. Without a
+| Refusal or result | Exit | Artifact |
+| --- | --- | --- |
+| Invalid or batch-scope declaration, unsupported or different target | `2` | none |
+| Known target, program, ELF or lock mismatch, naming the field, expected and actual values | `2` | none |
+| Programs or scenarios cannot be prepared | `3` | none |
+| Cancelled | as for any cancelled run | none for the stopped campaign |
+| Completed | as without a declaration | the campaign with the Framework's ledgers |
+
+`run` judges no evidence. Declaration identity is attached for declared scenarios only, and
+identity that cannot be established is recorded as `unestablished`. Without `--declaration`, `run`
+behaves and writes as before. Nothing adds a ledger or digest to a saved campaign.
+
+#### Report
+
+`report <id> --format junit --junit-policy require-complete-evidence --declaration <file>`
+renders the historical test cases and adds two separate results.
+
+- `tokenscope.declared_scope` is the Framework's saved-campaign evidence result: `satisfied`,
+  `violated`, `incomplete`, `no_applicable_verdicts`, `missing` or `unavailable`. Outside the
+  validity window at `--assessed-at <unix seconds>` or now, it is `outside_validity_window`.
+  `satisfied` needs a ledger bound to these bytes for every declared scenario, complete, without
+  a violation and with an applicable held verdict.
+- `tokenscope.campaign_disposition` is `accepted` or `not_accepted`. It is `accepted` only when
+  the declared scope is satisfied and **no run**, declared or not, has a setup error, an
+  unexpected rejection or a recorded violation.
+
+Exit `0` is accepted, `1` not accepted, `3` a setup error in any run and `2` invalid input.
+A ledger without a digest, or with a mismatched or unestablished identity, cannot satisfy a
+declaration. Runtime name and version, issuer policy and exclusions are **not** verified, the
+target context is not observed, and no compatibility disposition is produced. Without a
 declaration, strict reporting applies only what the campaign itself recorded.
 
 ## Scenario inventory

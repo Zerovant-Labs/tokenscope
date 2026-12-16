@@ -1,8 +1,8 @@
 # Required-property evidence in product runs
 
-**Status: design approved in principle by the owner with amendments. Producer dependencies are
-delivered and adopted. Recording is not implemented** and needs its own assignment. V08 stays
-PARTIAL.
+**Status: implemented as designed, awaiting review.** The owner authorized the implementation
+after M04-4B was accepted at `498c4b26fad89f7c061cd6cb7bd96d7b563818f2`. V08 stays PARTIAL until
+composed parity is verified. [Implementation record](../development-status.md#checked-recording).
 
 Planning revision TS-R2-7CB93BB6-P01. The sections from *Problem* to *Verification* describe the
 design as written against product `7fc635ca792751f7b9f28d3754e4c5583e6987b6` and Framework
@@ -307,9 +307,14 @@ work.
 `run --config`, the terminal UI and its runner, `replay`, `minimize`, `corpus`, `sbf-run`, `scan`,
 the HTTP provider and Web. No new scenario, target or execution capability.
 
-### Open items
+### As implemented
 
-1. Separate approval to implement.
-2. Owner choice, not blocking: whether to add a clean owned control for an end-to-end `accepted`
-   run. Without it, acceptance is shown only by the reviewed saved sample.
-3. The embedded viewer and composed-product parity are verified under V08 after recording.
+Claims were the five files above and this document. Differences from the plan:
+
+- An end-to-end `accepted` result does not need a new control. Generated scenarios without
+  rejections, declared over those with an applicable verdict, are accepted from `run`.
+- Framework attaches declaration identity to declared scenarios only.
+- Cancellation is tested before the first scenario. Mid-campaign cancellation shares the
+  unchecked path's handling and has no separate declared-run test.
+
+Open: composed CLI, TUI, JUnit and Web parity under V08.
