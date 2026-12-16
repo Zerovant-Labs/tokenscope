@@ -712,12 +712,12 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     // The file records one passing run, but no applicability: it is unavailable, not held.
     assert!(screen.contains("passed: 1"), "{screen}");
     assert!(
-        screen.contains("inconclusive: 1 (untested 0, unavailable 1"),
+        screen.contains("inconclusive: 1 (untested 0, unknown 1"),
         "{screen}"
     );
     assert!(screen.contains("failed: 2"), "{screen}");
     assert!(
-        screen.contains("property-verified (a check held): 0"),
+        screen.contains("property-verified (required evidence held): 0"),
         "{screen}"
     );
     assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
@@ -970,8 +970,13 @@ fn live_dashboard_separates_every_status_and_states_scope_and_provenance() {
             .count()
             .to_string()
     };
+    // Product runs declare no required properties, so held checks are never "verified".
     assert_eq!(
-        row(&screen, "property-verified (a check held): "),
+        row(&screen, "property-verified (required evidence held): "),
+        "0"
+    );
+    assert_eq!(
+        row(&screen, "check held, nothing required: "),
         count("held")
     );
     assert_eq!(row(&screen, "  failed: "), count("failed"));
@@ -1012,7 +1017,10 @@ fn cancelled_and_setup_errors_are_counted_apart() {
     let screen = render_to_string(&app, 160, 50);
     assert_eq!(row(&screen, "  setup-error: "), app.runs.len().to_string());
     assert_eq!(row(&screen, "  executed: "), "0");
-    assert_eq!(row(&screen, "property-verified (a check held): "), "0");
+    assert_eq!(
+        row(&screen, "property-verified (required evidence held): "),
+        "0"
+    );
 }
 
 #[test]
@@ -1994,36 +2002,44 @@ fn v08_saved_screens_show_recorded_applicability_and_completeness() {
     }
 }
 
-/// V08 gap: the dashboard's `property-verified` count and the run status follow the
-/// any-applicable-check flag, not required-property completeness. A run whose declared property
-/// is missing, unknown, violated or stale is still counted. This records today's behavior. It
-/// is not acceptance: fixing it must change this test.
+/// Every run lands in exactly one dashboard row, and only established required evidence
+/// is `property-verified`.
 #[test]
-fn v08_gap_dashboard_counts_runs_whose_required_evidence_is_not_established() {
-    let mut counted = Vec::new();
+fn v08_dashboard_verifies_only_established_required_evidence() {
+    const ROWS: [&str; 7] = [
+        "property-verified (required evidence held): ",
+        "check held, nothing required: ",
+        "violated (required): ",
+        "  incomplete: ",
+        "  unavailable: ",
+        "  inconclusive: ",
+        "  failed: ",
+    ];
     for (name, json, _, _) in v08_cases() {
         let mut app =
             App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
         let dashboard = saved_screen(&mut app, Screen::Dashboard);
-        let verified = row(&dashboard, "property-verified (a check held): ");
-        if name != "held" && verified != "0" {
-            counted.push(name);
-        }
-        // Zero applicable and unrecorded applicability are never counted as verified.
-        if matches!(name, "none-applicable" | "unrecorded") {
-            assert_eq!(verified, "0", "{name}\n{dashboard}");
-        }
+        let counts: Vec<usize> = ROWS
+            .iter()
+            .map(|label| row(&dashboard, label).parse().unwrap())
+            .collect();
+        let executed: usize = row(&dashboard, "  executed: ").parse().unwrap();
+        let rejected: usize = row(&dashboard, "  rejected: ").parse().unwrap();
+        assert_eq!(counts.iter().sum::<usize>() + rejected, executed, "{name}");
+        // The legacy campaign holds three runs: one unrecorded pass and two failures.
+        let expected = match name {
+            "held" => [1, 0, 0, 0, 0, 0, 0],
+            "violated-position" => [0, 0, 1, 0, 0, 0, 0],
+            "missing-position" | "unknown-position" | "inapplicable-not-permitted" => {
+                [0, 0, 0, 1, 0, 0, 0]
+            }
+            "stale-digest" => [0, 0, 0, 0, 1, 0, 0],
+            "inapplicable-excluded" | "none-applicable" => [0, 0, 0, 0, 0, 1, 0],
+            "unrecorded" => [0, 0, 0, 0, 0, 1, 2],
+            other => panic!("no expectation for {other}"),
+        };
+        assert_eq!(counts, expected, "{name}\n{dashboard}");
+        assert!(dashboard.contains("Not property verification."), "{name}");
+        assert_eq!(app.pending, None, "{name}");
     }
-    assert_eq!(
-        counted,
-        [
-            "violated-position",
-            "missing-position",
-            "unknown-position",
-            "inapplicable-not-permitted",
-            "inapplicable-excluded",
-            "stale-digest",
-        ],
-        "the recorded dashboard gap changed"
-    );
 }
