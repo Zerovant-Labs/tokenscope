@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - in qualification, not released
+
+Selected on 2026-12-17 as the next version to qualify. No tag or release exists.
+
+A declaration written for an earlier build names an earlier product lock. The `0.2.0` lock differs,
+so update `runtime.dependency_lock_sha256` in new declarations. Keep saved declarations and their
+campaigns unchanged; they describe the build that ran them.
+
 - Split Framework, Scan, and Web into independently built repositories. The
   product pins component revisions and verifies fixture and Web artifacts.
 
