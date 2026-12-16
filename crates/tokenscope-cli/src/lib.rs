@@ -190,8 +190,9 @@ pub enum Command {
         /// `1` when any run does not establish its required evidence, `3` on a setup error.
         #[arg(long, value_enum, default_value = "legacy")]
         junit_policy: JunitPolicyArg,
-        /// Reviewed PROFILE-1 declaration the saved evidence must also satisfy. Needs the
-        /// strict policy. It is only read: nothing is added to the campaign.
+        /// Reviewed PROFILE-1 declaration to check the saved evidence against. Needs the strict
+        /// policy. Evidence is not yet bound to a declaration, so this reports consistency,
+        /// shows binding as unavailable and never passes. The file is only read.
         #[arg(long, value_name = "PROFILE_JSON")]
         declaration: Option<PathBuf>,
         /// Unix seconds at which the declaration's validity is judged (default: now).

@@ -1165,7 +1165,8 @@ fn strict_junit(
         )),
         Some(Declaration { profile, sha256 }) => {
             // Runtime, issuer policy and target are not observed here, so only the Framework's
-            // evidence result is used and no compatibility disposition is claimed.
+            // evidence result is used, as a consistency check, and no compatibility disposition
+            // is claimed.
             let unobserved = ObservedProfileContext {
                 target: Evidence::Unavailable,
                 runtime: Evidence::Unavailable,
@@ -1176,7 +1177,7 @@ fn strict_junit(
                 .assess_compatibility_profile(profile, &unobserved, assessed_at)
                 .ok()
                 .map(|scoped| scoped.assessment.evidence);
-            let state = match &evidence {
+            let consistency = match &evidence {
                 Some(Evidence::Observed { value }) => serde_json::to_value(value)
                     .ok()
                     .and_then(|v| v.as_str().map(str::to_string))
@@ -1189,16 +1190,29 @@ fn strict_junit(
             if !in_window {
                 reasons.push("the declaration is outside its validity window".into());
             }
-            if state != "satisfied" {
-                reasons.push(format!("declared required evidence is {state}"));
+            if consistency != "satisfied" {
+                reasons.push(format!(
+                    "the evidence is not consistent with the declaration: {consistency}"
+                ));
             }
+            // The evidence records a declaration's ID and version, not its digest, so nothing
+            // shows that this file governed the recording. A matching file is consistency only.
+            reasons.push(
+                "declaration identity binding is unavailable: the evidence does not record which \
+                 declaration governed it"
+                    .into(),
+            );
             properties.extend([
                 (
                     "tokenscope.declaration".into(),
                     format!("{} {}", profile.profile.id, profile.profile.version),
                 ),
                 ("tokenscope.declaration.sha256".into(), sha256.clone()),
-                ("tokenscope.declaration.evidence".into(), state),
+                (
+                    "tokenscope.declaration.binding".into(),
+                    "unavailable".into(),
+                ),
+                ("tokenscope.declaration.consistency".into(), consistency),
                 (
                     "tokenscope.declaration.assessed_at".into(),
                     assessed_at.to_string(),
