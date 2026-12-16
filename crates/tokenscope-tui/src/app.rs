@@ -199,6 +199,9 @@ pub struct App {
     pub pending: Option<Command>,
     /// Cancellation flag of the current campaign. A new campaign gets a new flag.
     pub cancel: Arc<AtomicBool>,
+    /// Whether the runs held were produced with the extended invariant registry. A toggle of
+    /// [`Options::extended`] does not change it until a new campaign starts.
+    pub runs_extended: bool,
     /// The last campaign was cancelled: [`App::runs`] is incomplete and there is no campaign.
     pub cancelled: bool,
     /// Saved evidence this app only displays. When set, no run, export or replay is ever
@@ -209,7 +212,9 @@ pub struct App {
 impl App {
     /// New app in the "running" state for `opts`.
     pub fn new(opts: Options) -> Self {
+        let runs_extended = opts.extended;
         Self {
+            runs_extended,
             opts,
             screen: Screen::Dashboard,
             runs: vec![],
@@ -315,6 +320,7 @@ impl App {
         self.cancel.store(true, Ordering::Relaxed);
         self.cancel = Arc::default();
         self.cancelled = false;
+        self.runs_extended = self.opts.extended;
         self.runs.clear();
         self.total = 0;
         self.campaign = None;

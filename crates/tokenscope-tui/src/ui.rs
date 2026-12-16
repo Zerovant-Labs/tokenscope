@@ -7,7 +7,7 @@ use ratatui::{
     text::{Line, Span, Text},
     widgets::{Block, Gauge, List, ListItem, ListState, Paragraph, Tabs, Wrap},
 };
-use tokenscope_invariants::Verdict;
+use tokenscope_invariants::{Verdict, extended_catalog};
 use tokenscope_model::{
     Action, Campaign, CorpusCase, MintExtension, ObservationModel, OutcomeClass, RunRecord,
     SCHEMA_VERSION, Severity, Snapshot, StepStatus, Totals,
@@ -784,9 +784,16 @@ fn invariants(frame: &mut Frame, app: &App, area: Rect) {
     let [left, right] =
         Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)]).areas(area);
     let cat = app.invariant_catalog();
+    let violated = |id: &str| {
+        app.selected_run()
+            .is_some_and(|r| r.findings.iter().any(|f| f.invariant_id == id))
+    };
     let items: Vec<ListItem> = cat
         .iter()
-        .map(|d| ListItem::new(safe(&format!("{} {}", d.id, d.name))))
+        .map(|d| {
+            let mark = if violated(d.id) { " [violated]" } else { "" };
+            ListItem::new(safe(&format!("{} {}{mark}", d.id, d.name)))
+        })
         .collect();
     let title = format!(
         "Invariants ({} {})",
@@ -825,31 +832,8 @@ fn invariants(frame: &mut Frame, app: &App, area: Rect) {
     lines.push(plain("legitimate exceptions:"));
     lines.extend(d.exceptions.iter().map(|p| plain(format!("  - {p}"))));
     lines.push(plain(""));
-    match app
-        .selected_run()
-        .and_then(|r| r.trace.as_ref().map(|t| (r, t)))
-    {
-        Some((r, t)) => {
-            lines.push(kv("verdicts for scenario", r.scenario.name.clone()));
-            let reg = app.invariant_registry();
-            for e in reg
-                .evaluate(t)
-                .into_iter()
-                .filter(|e| e.invariant_id == d.id)
-            {
-                let (txt, color) = match &e.verdict {
-                    Verdict::Held => ("held".to_string(), Color::Green),
-                    Verdict::NotApplicable => ("not applicable".to_string(), Color::Gray),
-                    Verdict::Violated { observed } => {
-                        (format!("VIOLATED - observed: {observed}"), Color::Red)
-                    }
-                };
-                lines.push(Line::from(vec![
-                    Span::raw(format!("  step {}: ", e.step_index)),
-                    Span::styled(txt, Style::default().fg(color)),
-                ]));
-            }
-        }
+    match app.selected_index() {
+        Some(index) => lines.extend(invariant_evidence(app, index, d.id)),
         None => lines.push(plain(
             "Select a scenario on the Scenarios screen to see verdicts.",
         )),
@@ -858,6 +842,108 @@ fn invariants(frame: &mut Frame, app: &App, area: Rect) {
         para(lines, "Definition and observed behavior", app.scroll),
         right,
     );
+}
+
+/// What a live run recorded for one invariant, then its per-step verdicts when the registry that
+/// ran the campaign can be applied again. Nothing is judged with a different registry.
+fn invariant_evidence(app: &App, index: usize, id: &str) -> Vec<Line<'static>> {
+    let run = &app.runs[index];
+    let mut lines = vec![
+        kv("verdicts for scenario", run.scenario.name.clone()),
+        kv("scope", "this run's trace, by step position"),
+    ];
+    let recorded: Vec<_> = run
+        .findings
+        .iter()
+        .filter(|f| f.invariant_id == id)
+        .collect();
+    if recorded.is_empty() {
+        lines.push(plain(
+            "recorded violations: none (this alone is not a pass)",
+        ));
+    }
+    for finding in recorded {
+        lines.push(plain(format!(
+            "recorded violation {}: {}",
+            finding.id, finding.observed
+        )));
+    }
+    let catalog = app.invariant_catalog();
+    let custom: Vec<&str> = run
+        .findings
+        .iter()
+        .map(|f| f.invariant_id.as_str())
+        .filter(|recorded| !catalog.iter().any(|d| d.id == *recorded))
+        .collect();
+    if !custom.is_empty() {
+        lines.push(plain(format!(
+            "recorded by checks outside this catalog: {}",
+            custom.join(", ")
+        )));
+    }
+    let Some(trace) = &run.trace else {
+        lines.push(plain("not evaluated: the run has no trace"));
+        return lines;
+    };
+    match &trace.required_property_evidence {
+        None => lines.push(plain("required-property record: none")),
+        Some(ledger) => match ledger.properties.iter().position(|p| p.property_id == id) {
+            None => lines.push(plain("required-property record: not declared")),
+            Some(_) => {
+                let positions = execution_of(app, index).and_then(|execution| {
+                    let declared = execution.required_properties.value()?;
+                    let property = declared
+                        .properties
+                        .iter()
+                        .position(|p| p.property_id == id)?;
+                    Some(
+                        execution
+                            .required_positions
+                            .value()?
+                            .iter()
+                            .filter(|p| p.property_index == property)
+                            .map(|p| format!("step {} {}", p.step_index, saved::snake(&p.status)))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                    )
+                });
+                lines.push(plain(format!(
+                    "required-property record: {}",
+                    positions.unwrap_or_else(|| "unavailable".into())
+                )));
+            }
+        },
+    }
+    if trace.observation_model == ObservationModel::Generic {
+        lines.push(plain(
+            "not re-evaluated: a generic campaign carries its own checks; recorded results only",
+        ));
+    } else if app.runs_extended != app.opts.extended {
+        lines.push(plain(
+            "not re-evaluated: these runs used a different invariant set; recorded results only",
+        ));
+    } else {
+        lines.push(plain("verdicts from the registry that ran this campaign:"));
+        for e in app
+            .invariant_registry()
+            .evaluate(trace)
+            .into_iter()
+            .filter(|e| e.invariant_id == id)
+        {
+            let (txt, color) = match &e.verdict {
+                Verdict::Held => ("held".to_string(), Color::Green),
+                Verdict::NotApplicable => ("not applicable".to_string(), Color::Gray),
+                Verdict::Violated { observed } => {
+                    (format!("VIOLATED - observed: {observed}"), Color::Red)
+                }
+            };
+            lines.push(Line::from(vec![
+                Span::raw(format!("  step {}: ", e.step_index)),
+                Span::styled(safe(&txt), Style::default().fg(color)),
+            ]));
+        }
+    }
+    lines
 }
 
 fn corpus(frame: &mut Frame, app: &App, area: Rect) {
@@ -1860,6 +1946,29 @@ mod saved {
                 ))
             }));
         }
+        lines.push(plain(""));
+        let recorded = app
+            .selected_run()
+            .map_or(&[][..], |r| r.findings.as_slice());
+        if recorded.is_empty() {
+            lines.push(plain("recorded violations in this run: none (not a pass)"));
+        }
+        for finding in recorded {
+            lines.push(plain(format!(
+                "recorded violation: {} ({})",
+                finding.invariant_id, finding.id
+            )));
+        }
+        // Names only, for reference. No verdict is derived for them from this file.
+        let outside: Vec<&str> = extended_catalog()
+            .iter()
+            .map(|d| d.id)
+            .filter(|id| !definitions.iter().any(|d| d.property_id == *id))
+            .collect();
+        lines.push(plain(format!(
+            "registered checks outside the declaration, not evaluated here: {}",
+            outside.join(", ")
+        )));
         frame.render_widget(para(lines, title, app.scroll), right);
     }
 
