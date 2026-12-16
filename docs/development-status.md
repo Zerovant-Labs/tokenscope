@@ -1123,13 +1123,45 @@ the outcome alone. The Web column is from the first pass and was not re-run.
 | # | Gap | State |
 | --- | --- | --- |
 | G1 | Product JUnit could not fail unestablished required evidence. | **Resolved:** opt-in `require-complete-evidence` policy. [Format](../FORMAT.md#junit-evidence-policy) |
-| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated and checked against saved evidence. **Product runs still record no required-property ledger**, so a campaign the product itself ran cannot pass the strict policy. Recording during `run` changes the execution path and needs separate review. |
+| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated, and saved evidence is checked for consistency with one. A declaration-specific strict result **cannot pass**: evidence is not bound to a declaration's digest. Product runs still record no ledger. [Blockers](#remaining-blockers) |
 | G3 | The TUI dashboard counted a run as `property-verified` from the any-applicable-check flag. | **Resolved:** counted only for complete, satisfied, applicable, readable evidence. Run status still reads `held` for an applicable check, and the dashboard says that is not property verification. |
 | G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Open (Web) |
 | G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
 | G6 | The embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view, so composed-product parity cannot be checked. | Open (M04, not authorized) |
 
 The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
+
+### Declaration reporting
+
+The first correction let `report --declaration` pass evidence that matched a supplied file, with
+the file's digest written only into the report. Evidence records a declaration's ID and version,
+not its digest, so that did not show which declaration governed the recording. It is corrected:
+
+- `tokenscope.declaration.binding` is `unavailable` and the gate fails, with exit `1`, or `3` on
+  a setup error. No campaign the product can read today exits `0` with `--declaration`.
+- `tokenscope.declaration.consistency` reports separately whether the evidence agrees with the
+  file.
+- Each run's recorded completeness and satisfaction are the same with or without the file.
+- `legacy` reporting and strict reporting without a declaration are unchanged, so the table above
+  still holds. [Format](../FORMAT.md#junit-evidence-policy)
+
+### Merged revisions
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| First V08 record | #47 | `d9b07b8` |
+| G1, G2 declarations, G3 | #49 | `5d3a50daf72861dc0b7825937ef88e14319d76eb` |
+| Unbound declarations cannot pass | #51 | `e23e36939278a274eac296463ec88e9b7c300bba` |
+| Read-only scenario inventory (`tokenscope scenarios`) | #52 | `7fc635ca792751f7b9f28d3754e4c5583e6987b6` |
+
+### Remaining blockers
+
+1. **Framework identity binding.** A declaration digest in the recorded evidence and a program
+   and build-lock check before execution. Not yet accepted or adopted, and no Framework change has
+   been made. Until then product runs record no ledger and no declaration result can pass.
+2. **Recording during `run`** depends on the above and on its separate implementation approval.
+3. **Web:** G4 and G5.
+4. **Composed product:** G6 needs an M04 adoption, which is not authorized.
 
 ## Backlog status
 
@@ -1153,4 +1185,4 @@ The `v08_*` tests assert the corrected behavior. V09 stays blocked on WEB21.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | Nine synthetic artifacts. G1 and G3 resolved, G2 in part. G4 to G6 open and composed-product parity unverified. |
+| V08 | PARTIAL | Nine synthetic artifacts. G1 and G3 resolved, G2 in part; declaration binding unavailable. G4 to G6 open and composed-product parity unverified. |
