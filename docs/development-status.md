@@ -1305,7 +1305,7 @@ samples. A digest field that is not a SHA-256 is shown as `malformed`, never pri
 
 **Next eligible assignment:** V09.
 
-## D-V09-1 — Safe text rendering (partially corrected)
+## D-V09-1 — Safe text rendering (corrected)
 
 Planning revision TS-R2-7CB93BB6-P01, base `fd978b001b76da257b8da06f81719fa2e106cdbe`. V09 verification
 found that some text outputs printed strings from untrusted files without escaping them. **V09 is
@@ -1320,15 +1320,20 @@ are unchanged. 171 workspace tests, both Clippy variants, formatting and 65 of 6
 passed. Outputs for reviewed samples match the previous build; `sbf-run` account maps print in a
 varying order both before and after.
 
-**Open.**
+**Framework, adopted in M04-5.** Framework `6dcf21d` escapes its text and Markdown reports
+([ledger](component-updates.md#m04-5)). The V09 hostile artifact was repeated on the composed
+product: no terminal control or direction character reaches any text output and no value starts a
+line. Markup stays inside code spans or is entity-escaped.
 
-- Framework's `render_text` and `render_markdown`, used by `run`, `replay` and `report` text and
-  Markdown. Corrected independently in Framework. Master then needs Scan aligned to the same
-  Framework revision, an M04 adoption with its own redistribution approval, and the V09 probe
-  repeated on every text output.
+**Remaining limits, for the V09 decision.**
+
+- Framework leaves zero-width spaces as they are, and does not escape runs of spaces, so a value
+  can imitate later columns on its own line in its reports.
 - Scan's `render_text`, used by `scan` text output, prints provider fields and has not been
   assessed.
 - A very long value can still wrap in a narrow terminal.
+
+**V09 is not accepted.** Its disposition needs the owner's decision.
 
 ## Backlog status
 
@@ -1352,5 +1357,5 @@ varying order both before and after.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V09 | NOT ACCEPTED | D-V09-1 corrected in Master only. Framework adoption outstanding. |
+| V09 | NOT ACCEPTED | D-V09-1 corrected. Awaiting acceptance decision. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |

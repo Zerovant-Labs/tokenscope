@@ -80,6 +80,7 @@ restores them.
 | [M04-3](#m04-3) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
 | [M04-4A](#m04-4a) (TS-R2-7CB93BB6-P01) | `719fa6d` | `8729686` | unchanged, `e2a97ec` | `0aa37cfd…abb` | M04-3 pins above, lock `3ef9b318…ff838` |
 | [M04-4B](#m04-4b) (TS-R2-7CB93BB6-P01) | unchanged, `719fa6d` | unchanged, `8729686` | `d406fa4` | unchanged, `0aa37cfd…abb` | M04-4A pins above, Web `e2a97ec` |
+| [M04-5](#m04-5) (TS-R2-7CB93BB6-P01) | `6dcf21d` | `377ccdd` | unchanged, `d406fa4` | `8edeeae0…579d` | M04-4B pins above, lock `0aa37cfd…abb` |
 
 ### M04-2
 
@@ -286,3 +287,33 @@ is not a release candidate.
 **Rollback.** Revert this adoption with its approval to restore Web `e2a97ec`
 and its digest. It leaves the M04-4A Rust composition in place. That restores the
 VIEW-1 defect.
+
+### M04-5
+
+TS-R2-7CB93BB6-P01, product base `74b2d53d4fee93bbb34a1fb8c9c6074630bcc5b6`. Adopts Framework's
+report escaping correction with the aligned Scan. Web does not change.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Framework #33](https://github.com/Zerovant-Labs/tokenscope-framework/pull/33) and fixtures | `6dcf21d8519d61b6332b042e829e4dee23c4a984` | [passed](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49862058918) |
+| [Scan #13](https://github.com/Zerovant-Labs/tokenscope-scan/pull/13) | `377ccddf7066dc06dd026e998f65db558dc1b838` | [passed](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49864427912) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `8edeeae041f8537ca897f14226a7ff6c7f2a4ccd176b595092ab9c74c442579d` |
+| Scan `Cargo.lock` | `e4d83d65adf65913b7272d988eae62b93a1ddb7b42368f7d78cbc12e04636f8c` |
+
+Only eight Framework source entries and one Scan source entry changed in the product lock, and
+all 516 package identities are unchanged. Scan's own lock also moved one `windows-sys` edge,
+which does not reach the product lock. Fixtures are unchanged. 171 workspace tests, both Clippy
+variants, formatting and 65 of 65 release checks passed locally.
+
+Scan's `docs/scanner.md` at this revision says `cargo audit` was not run. Scan reports that it
+ran afterwards with only its recorded findings, and is correcting the note separately. Product CI
+audits the composed lock.
+
+**Export approval.** The [M04-5 approval record](decisions/m04-5-evaluation-export-approval.md)
+approves these revisions in a separate change.
+
+**Rollback.** Revert this adoption with its approval to restore the M04-4B selectors, lock,
+fixture revision and allowlist. That restores the unescaped Framework report output.
