@@ -276,6 +276,15 @@ pub enum Command {
         /// cannot be compared is flagged before anything else. Exits `0` either way.
         #[arg(long, value_name = "CAMPAIGN_JSON", requires = "import")]
         compare: Option<PathBuf>,
+        /// Preview a local generic target spec read-only. Its programs are read and hashed,
+        /// never deployed or executed, and running it here is disabled. Paths resolve from the
+        /// working directory. `--snapshot preview` prints it.
+        #[arg(
+            long,
+            value_name = "SPEC_JSON",
+            conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare"]
+        )]
+        spec: Option<PathBuf>,
     },
     /// Manage the regression corpus.
     Corpus {

@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dependencies]
 ratatui = "0.30"
+# Only for the strict configuration reader and its byte limits, used by the read-only preview.
+tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "50425c1d1cfd5f2bbed8545c1249974d32f16942" }
 tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "50425c1d1cfd5f2bbed8545c1249974d32f16942" }
 tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "50425c1d1cfd5f2bbed8545c1249974d32f16942" }
 tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "50425c1d1cfd5f2bbed8545c1249974d32f16942" }

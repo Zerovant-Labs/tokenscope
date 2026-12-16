@@ -15,7 +15,7 @@ use tokenscope_model::OutcomeClass;
 use tokenscope_report::{Report, render_json};
 use tokenscope_tui::{
     App, Command, Options, Screen,
-    driver::{execute, load_corpus},
+    driver::{execute, load_corpus, load_preview},
     render_to_string,
     runner::{RunEvent, build_scenarios, spawn, spawn_cancellable},
     snapshot_saved,
@@ -2132,4 +2132,245 @@ fn a_saved_scenario_context_names_the_declaration_binding() {
     // Archived evidence without a ledger claims no binding.
     let mut legacy = saved_app("legacy.json");
     assert!(!saved_screen(&mut legacy, Screen::Scenarios).contains("declaration binding"));
+}
+
+// ---- TUI12: read-only configuration preview ----
+
+/// A spec whose setup call could never succeed, naming stand-in program files. A preview that
+/// deployed or executed anything would fail on either.
+fn preview_spec(dir: &Path) -> serde_json::Value {
+    let target = dir.join("target.so");
+    let companion = dir.join("companion.so");
+    std::fs::write(&target, b"not an ELF: target").unwrap();
+    std::fs::write(&companion, b"not an ELF: companion").unwrap();
+    serde_json::json!({
+        "config": {
+            "target_id": "preview-control",
+            "elf_path": target,
+            "extra_programs": [{"label": "helper", "elf_path": companion}],
+            "setup_calls": [{"data_hex": "ff", "fn_name": "always_fails", "accounts": []}]
+        },
+        "calls": [{"fn_name": "record", "accounts": []}]
+    })
+}
+
+fn write_spec(dir: &Path, name: &str, body: &str) -> PathBuf {
+    let path = dir.join(name);
+    std::fs::write(&path, body).unwrap();
+    path
+}
+
+fn preview_app(path: &Path) -> App {
+    App::from_preview(load_preview(path, &"a".repeat(64)).unwrap())
+}
+
+/// Names and contents of every file in a directory.
+fn contents(dir: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap())
+        .map(|entry| (entry.file_name(), std::fs::read(entry.path()).unwrap()))
+        .collect();
+    files.sort();
+    files
+}
+
+fn page(app: &App) -> String {
+    render_to_string(app, 200, 200)
+}
+
+#[test]
+fn a_preview_shows_identity_and_programs_without_deploying_or_executing() {
+    let dir = tempfile::tempdir().unwrap();
+    let body = preview_spec(dir.path()).to_string();
+    let path = write_spec(dir.path(), "spec.json", &body);
+    let before = contents(dir.path());
+    let preview = load_preview(&path, &"a".repeat(64)).unwrap();
+    assert_eq!(preview.programs.len(), 2);
+    assert_eq!(
+        preview.programs[0].sha256,
+        evidence_sha256(b"not an ELF: target")
+    );
+    assert_eq!(preview.sha256, evidence_sha256(body.as_bytes()));
+    assert_eq!(preview.program_bytes, 18 + 21);
+
+    let mut app = App::from_preview(preview);
+    let shown = page(&app);
+    for expected in [
+        "PREVIEW ONLY",
+        "target: preview-control",
+        "programs (paths resolve from the working directory): 2, 39 bytes",
+        "0: always_fails on target, 0 accounts",
+        "not checked: deployment limits",
+        "not enforced anywhere",
+    ] {
+        assert!(shown.contains(expected), "{expected}\n{shown}");
+    }
+
+    // No key asks for a run, export or replay, and the driver refuses them anyway.
+    assert!(app.is_read_only());
+    for key in ['r', 'e', 't', 'x', 'c', '1', '7', '/', ' ', '?'] {
+        press(&mut app, KeyCode::Char(key));
+        assert!(app.pending.is_none() && !app.should_quit, "{key}");
+    }
+    for key in [KeyCode::Enter, KeyCode::Tab, KeyCode::BackTab] {
+        press(&mut app, key);
+        assert!(app.pending.is_none(), "{key:?}");
+    }
+    for command in [
+        Command::Rerun,
+        Command::Export,
+        Command::ReplayCase("rc_887f80cfe420065b".into()),
+    ] {
+        assert!(execute(&mut app, command).is_none());
+    }
+    press(&mut app, KeyCode::PageDown);
+    assert_eq!(app.scroll, 10);
+    press(&mut app, KeyCode::Up);
+    assert_eq!(app.scroll, 9);
+    press(&mut app, KeyCode::Home);
+    assert_eq!(app.scroll, 0);
+    press(&mut app, KeyCode::Char('q'));
+    assert!(app.should_quit);
+    assert_eq!(contents(dir.path()), before);
+}
+
+#[test]
+fn a_preview_refuses_invalid_unsupported_and_unavailable_input() {
+    let dir = tempfile::tempdir().unwrap();
+    let good = preview_spec(dir.path());
+    let changed = |pointer: &str, value: serde_json::Value| {
+        let mut spec = good.clone();
+        *spec.pointer_mut(pointer).unwrap() = value;
+        spec.to_string()
+    };
+    let mut unknown = good.clone();
+    unknown["config"]["elf_pth"] = "typo".into();
+    let duplicate = good
+        .to_string()
+        .replacen("\"config\":", "\"calls\":[],\"config\":", 1);
+    let missing = dir.path().join("missing.so");
+    for (name, body, state, detail) in [
+        ("unknown", unknown.to_string(), "invalid", "unknown_field"),
+        ("duplicate", duplicate, "invalid", "duplicate_key"),
+        ("broken", "{".to_string(), "invalid", "syntax"),
+        (
+            "reserved",
+            changed("/config/target_id", "demo-escrow".into()),
+            "invalid",
+            "reserved target",
+        ),
+        (
+            "blank",
+            changed("/config/target_id", " ".into()),
+            "unsupported",
+            "must not be blank",
+        ),
+        (
+            "missing",
+            changed("/config/elf_path", serde_json::json!(missing)),
+            "unavailable",
+            "program `target`",
+        ),
+        (
+            "directory",
+            changed(
+                "/config/extra_programs/0/elf_path",
+                serde_json::json!(dir.path()),
+            ),
+            "unavailable",
+            "not a regular file",
+        ),
+    ] {
+        let path = write_spec(dir.path(), &format!("{name}.json"), &body);
+        let error = load_preview(&path, "lock").expect_err(name).to_string();
+        assert!(error.starts_with(&format!("{state}: ")), "{name}: {error}");
+        assert!(error.contains(detail), "{name}: {error}");
+        assert_eq!(error.lines().count(), 1, "{name}: {error}");
+    }
+    let error = load_preview(&dir.path().join("absent.json"), "lock").expect_err("absent");
+    assert!(error.to_string().starts_with("unavailable: "), "{error}");
+    let error = load_preview(dir.path(), "lock").expect_err("a directory");
+    assert!(error.to_string().contains("not a regular file"), "{error}");
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        let secret = dir.path().join("target.so");
+        std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // A privileged user can still read it, so only assert when the permission applies.
+        if std::fs::File::open(&secret).is_err() {
+            let path = write_spec(dir.path(), "unreadable.json", &good.to_string());
+            let error = load_preview(&path, "lock").expect_err("unreadable");
+            assert!(error.to_string().starts_with("unavailable: "), "{error}");
+        }
+        std::fs::set_permissions(&secret, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+}
+
+#[test]
+fn a_preview_enforces_the_document_program_and_total_byte_limits() {
+    const MIB: u64 = 1024 * 1024;
+    let dir = tempfile::tempdir().unwrap();
+    let sized = |name: &str, len: u64| {
+        let path = dir.path().join(name);
+        std::fs::File::create(&path).unwrap().set_len(len).unwrap();
+        path
+    };
+    let spec = |programs: &[PathBuf]| {
+        let extra: Vec<_> = programs[1..]
+            .iter()
+            .enumerate()
+            .map(|(i, path)| serde_json::json!({"label": format!("p{i}"), "elf_path": path}))
+            .collect();
+        let body = serde_json::json!({"config": {
+            "target_id": "limits", "elf_path": programs[0], "extra_programs": extra
+        }});
+        write_spec(dir.path(), "spec.json", &body.to_string())
+    };
+    let full = sized("full.so", 16 * MIB);
+    let one = sized("one.so", 1);
+    let over = sized("over.so", 16 * MIB + 1);
+
+    assert!(load_preview(&spec(std::slice::from_ref(&full)), "lock").is_ok());
+    let error = load_preview(&spec(std::slice::from_ref(&over)), "lock").expect_err("one program");
+    assert!(error.to_string().starts_with("too large: "), "{error}");
+    let four = vec![full.clone(); 4];
+    let preview = load_preview(&spec(&four), "lock").unwrap();
+    assert_eq!(preview.program_bytes, 64 * MIB);
+    let mut five = four;
+    five.push(one);
+    let error = load_preview(&spec(&five), "lock").expect_err("all programs");
+    assert!(error.to_string().starts_with("too large: "), "{error}");
+
+    let huge = sized("huge.json", 32 * MIB + 1);
+    let error = load_preview(&huge, "lock").expect_err("document");
+    assert!(error.to_string().starts_with("too large: "), "{error}");
+}
+
+#[test]
+fn a_preview_renders_spec_text_inertly_and_bounds_long_lists() {
+    let dir = tempfile::tempdir().unwrap();
+    let hostile = "\u{1b}[2J\r\u{202e}\ntarget: forged";
+    let mut spec = preview_spec(dir.path());
+    spec["config"]["target_id"] = format!("t{hostile}").into();
+    spec["config"]["extra_programs"][0]["label"] = format!("l{hostile}").into();
+    spec["calls"] = (0..70)
+        .map(|_| serde_json::json!({"fn_name": format!("f{hostile}"), "accounts": []}))
+        .collect::<Vec<_>>()
+        .into();
+    let path = write_spec(dir.path(), "spec.json", &spec.to_string());
+    let shown = page(&preview_app(&path));
+    assert!(!shown.contains(['\u{1b}', '\r', '\u{202e}']), "{shown}");
+    assert!(
+        !shown
+            .lines()
+            .any(|line| line.trim_start_matches('│').starts_with("target: forged")),
+        "{shown}"
+    );
+    assert!(shown.contains("\\x1b[2J"), "{shown}");
+    assert!(
+        shown.contains("calls: 70") && shown.contains("... 6 more not shown"),
+        "{shown}"
+    );
 }

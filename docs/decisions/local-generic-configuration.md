@@ -1,12 +1,13 @@
 # TUI12 · Local generic target configuration in the terminal UI
 
-**Status: design draft, retained after owner review. TUI12 is not accepted. Nothing here is
-implemented, and generic execution in the terminal UI is not enabled.** The
-[unresolved prerequisite](#unresolved-prerequisite-hard-resource-isolation) below blocks enabling
+**Status: the read-only preview is implemented. Generic execution in the terminal UI is not
+implemented and stays disabled.** The
+[unresolved prerequisite](#unresolved-prerequisite-hard-resource-isolation) still blocks enabling
 it.
 
-Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a7626e449bd3fc60`,
-Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`.
+Planning revision TS-R2-7CB93BB6-P01. The sections below were written against product `dcc1f5a`
+and Framework `df4d6e0`. [Read-only preview as implemented](#read-only-preview-as-implemented)
+records what was built and governs where they differ.
 
 ## Problem
 
@@ -179,3 +180,41 @@ No new dependency, format or component change is planned for the preview.
 3. Whether and when to implement the read-only preview.
 
 TUI12 is **not accepted**, and generic execution in the terminal UI stays **disabled**.
+
+## Read-only preview as implemented
+
+Product base `471a63e9605001d5fad9fb4508bb0ecb56f4e192`, Framework
+`50425c1d1cfd5f2bbed8545c1249974d32f16942`.
+
+```sh
+tokenscope tui --spec <spec.json> [--snapshot preview]
+```
+
+`--spec` conflicts with every run, export, import and compare option. The preview is read-only in
+the same sense as a saved view: no key requests a run, export or replay, and the driver refuses
+those commands. It builds no engine, deploys and executes nothing, makes no network request and
+writes nothing.
+
+| Step | Behavior |
+| --- | --- |
+| Read | The spec must be a regular file. At most 32 MiB is read, once |
+| Validate | Framework's `parse_strict_config`: unknown and duplicate fields, shape, values, scenario and value count. The CLI's reserved target names are refused |
+| Programs | Each must be a regular file, resolved from the working directory. Framework's `ProgramByteBudget` applies 16 MiB each and 64 MiB together. The bytes are hashed |
+| Show | Spec and program digests, resolved paths, build lock, version, mints, accounts, calls, checks, limits and the trust warning. At most 64 entries of each kind |
+| Refuse | Exit `2`, one message starting `unavailable`, `invalid`, `unsupported` or `too large` |
+
+Differences from the design:
+
+- **No staged copies.** Nothing runs, so a private copy would protect nothing. Digests describe the
+  bytes read for the preview, and nothing later is bound to them.
+- **Deployment limits are not checked**, and the preview says so. The limits on accounts, mints,
+  extra programs, setup calls and account data live in a private Framework function that runs at
+  deployment. Copying them would be a second validation engine. Checking them needs Framework to
+  publish it.
+- **Program files are not checked to be loadable programs.** That needs an SVM.
+- **File claims.** Besides the TUI sources and tests: the TUI crate's dependency on
+  `tokenscope-adapter` at the pinned revision, the one new edge in `Cargo.lock` and its digest in
+  `integration/components.toml`, and the CLI argument with its tests. No component pin changed.
+
+Open: hard resource isolation blocks execution. `docs/guides/tui.md` does not yet describe
+`--spec`.

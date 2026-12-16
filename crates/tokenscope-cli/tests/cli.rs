@@ -3289,6 +3289,112 @@ fn spec_text_and_error_messages_cannot_drive_the_terminal() {
     assert_eq!(shown.stderr.lines().count(), 1, "{:?}", shown.stderr);
 }
 
+// ---- TUI12: `tui --spec` preview ----
+
+/// `tui --spec` run inside `dir`.
+fn preview_in(dir: &Path, args: &[&str]) -> Out {
+    let output = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args(["tui", "--spec"])
+        .args(args)
+        .current_dir(dir)
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+    Out {
+        code: output.status.code().unwrap(),
+        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+        stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
+    }
+}
+
+#[test]
+fn tui_spec_previews_from_the_working_directory_and_changes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::create_dir_all(dir.path().join("specs")).unwrap();
+    fs::create_dir_all(dir.path().join("programs")).unwrap();
+    fs::write(
+        dir.path().join("programs/target.so"),
+        b"from the working directory",
+    )
+    .unwrap();
+    // The same relative path beside the spec must not be the one read.
+    fs::create_dir_all(dir.path().join("specs/programs")).unwrap();
+    fs::write(
+        dir.path().join("specs/programs/target.so"),
+        b"beside the spec",
+    )
+    .unwrap();
+    let body = serde_json::json!({
+        "config": {"target_id": "cwd-control", "elf_path": "programs/target.so"}
+    })
+    .to_string();
+    fs::write(dir.path().join("specs/spec.json"), &body).unwrap();
+
+    let shown = preview_in(dir.path(), &["specs/spec.json", "--snapshot", "preview"]);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    for expected in [
+        "PREVIEW ONLY",
+        "written: programs/target.so",
+        &tokenscope_executor::sha256_hex(b"from the working directory"),
+        &tokenscope_executor::sha256_hex(body.as_bytes()),
+        &build_lock(),
+    ] {
+        assert!(
+            shown.stdout.contains(expected),
+            "{expected}\n{}",
+            shown.stdout
+        );
+    }
+    // Nothing was written: no artifact directory, and the inputs are unchanged.
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+    assert_eq!(
+        fs::read_to_string(dir.path().join("specs/spec.json")).unwrap(),
+        body
+    );
+}
+
+#[test]
+fn tui_spec_refuses_bad_input_and_every_other_mode() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("spec.json"),
+        r#"{"config": {"target_id": "x", "elf_path": "absent\u001b[2J.so"}}"#,
+    )
+    .unwrap();
+    let shown = preview_in(dir.path(), &["spec.json", "--snapshot", "preview"]);
+    assert_eq!(shown.code, 2, "{}", shown.stdout);
+    assert!(shown.stdout.is_empty());
+    assert!(shown.stderr.contains("unavailable: "), "{}", shown.stderr);
+    assert!(!shown.stderr.contains('\u{1b}'), "{:?}", shown.stderr);
+
+    fs::write(dir.path().join("target.so"), b"bytes").unwrap();
+    fs::write(
+        dir.path().join("spec.json"),
+        r#"{"config": {"target_id": "x", "elf_path": "target.so"}}"#,
+    )
+    .unwrap();
+    let shown = preview_in(dir.path(), &["spec.json", "--snapshot", "dashboard"]);
+    assert_eq!(shown.code, 2, "{}", shown.stdout);
+    for other in [
+        &["--import", "c.json"][..],
+        &["--compare", "c.json"],
+        &["--target", FIXED],
+        &["--seed", "1"],
+        &["--count", "1"],
+        &["--suite", "core"],
+        &["--no-suite"],
+        &["--extended"],
+        &["--out", "o"],
+        &["--corpus", "c"],
+    ] {
+        let mut args = vec!["spec.json"];
+        args.extend_from_slice(other);
+        let shown = preview_in(dir.path(), &args);
+        assert_eq!(shown.code, 2, "{other:?}: {}", shown.stdout);
+    }
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+}
+
 // ---- Read-only scenario inventory ----
 
 /// Run in `dir` with no programs available, so anything that tried to execute would fail.
