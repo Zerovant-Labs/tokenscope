@@ -78,6 +78,7 @@ restores them.
 | --- | --- | --- | --- | --- | --- |
 | M04-2 (TS-R2-7CB93BB6-P01) | [`df4d6e0`](https://github.com/Zerovant-Labs/tokenscope-framework/commit/df4d6e09471a72a64b0621bd55d1bf4a126cff58) | [`ca42955`](https://github.com/Zerovant-Labs/tokenscope-scan/commit/ca429554cfc4ffd270457cdb3877fe0850f3baea), merge of Scan PR 10 (COMPOSE-1) | unchanged, [`11f9bc5`](https://github.com/Zerovant-Labs/tokenscope-web/commit/11f9bc5d6b9dd8c12b3898e6a7fbb8bdb2ec1de8) | `d83d50d0…db6e3` | Framework `23cb3df`, Scan `3a15ee1`, lock `d722e7ba…6924` |
 | [M04-3](#m04-3) (TS-R2-7CB93BB6-P01) | `2f14789` | `4f3cfa1` | `e2a97ec` | `3ef9b318…ff838` | M04-2 pins above, lock `d83d50d0…db6e3` |
+| [M04-4A](#m04-4a) (TS-R2-7CB93BB6-P01) | `719fa6d` | `8729686` | unchanged, `e2a97ec` | `0aa37cfd…abb` | M04-3 pins above, lock `3ef9b318…ff838` |
 
 ### M04-2
 
@@ -181,7 +182,56 @@ the [distribution policy](distribution-policy.md). Publication still needs
 separate authorization. The [M04-2 decision](decisions/m04-evaluation-export-approval.md)
 and snapshots remain intact.
 
+#### M04-3 acceptance
+
+Accepted at product revision `2ff529a6478993eb304c866370c2c5b2b62c8f1b`
+([#54](https://github.com/Zerovant-Labs/tokenscope/pull/54), then
+[#55](https://github.com/Zerovant-Labs/tokenscope/pull/55)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728482),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728568),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728244) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49769728371).
+The evaluation archive for that revision has SHA-256
+`13c542f100fb1f68dd8916c9abfed14eebbe729690b58d30f440b7f8156cf58b`, 20,177
+content checksums and 516 packages. Its provenance file has SHA-256
+`238e9f45ca9da09b6f0568d56f8e999a902cb7becf844c9bfc8f405ae0138b25`. The known
+VIEW-1 limitation above applies to this composition.
+
 **Rollback.** Revert the product adoption together to restore M04-2 selectors,
 lock, fixture revision, embedded page and checksums. Retain original saved
 bytes. Older readers can discard identity fields on rewrite and cannot establish
 declaration-bound acceptance.
+
+### M04-4A
+
+TS-R2-7CB93BB6-P01, product base `2ff529a6478993eb304c866370c2c5b2b62c8f1b`.
+One Rust composition: Framework with its aligned Scan. Web is unchanged here
+and follows as M04-4B, so each has its own rollback.
+
+| Handoff | Selected main revision | Hosted main |
+| --- | --- | --- |
+| [Framework #32](https://github.com/Zerovant-Labs/tokenscope-framework/pull/32) and fixtures | `719fa6d2c9833cafa20599239832b84eb4751bc5` | [passed](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49753273620) |
+| [Scan #12](https://github.com/Zerovant-Labs/tokenscope-scan/pull/12) | `8729686c76fdf7f699b1a92c8028da8d58d52ce5` | [passed](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49766641761) |
+
+| Input | SHA-256 |
+| --- | --- |
+| Product `Cargo.lock` | `0aa37cfde7b48af0405b21791b4539e8014c6439e54547a0927e7618bf214abb` |
+| Scan `Cargo.lock` | `2d9283ff801c12a3724a3066c4b112eed71f0f0e482e138a69b68d395e2cdfa0` |
+
+Only eight Framework source entries and one Scan source entry changed in the
+product lock. All 516 package identities are unchanged, and Scan resolves the
+same Framework source as the product. The three fixture checksum manifests are
+byte-identical at `719fa6d`. Local metadata and fixture-manifest checks,
+formatting, both Clippy variants and 153 workspace tests passed (30 CLI unit,
+45 CLI integration, 15 HTTP, 63 TUI).
+
+The composition makes `Engine::run_campaign_checked` available. No product
+command calls it, so `run` records no required-property ledger and no V08 or
+V09 acceptance is claimed. HTTP v1 and SCAN-V1 are unchanged.
+
+**Export approval** is a separate change. Until it merges, the exporter refuses
+this composition.
+
+**Rollback.** Revert this adoption with its approval to restore the M04-3
+selectors, lock, fixture revision and allowlist. Retain original declaration
+bytes and saved evidence.
