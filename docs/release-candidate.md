@@ -15,33 +15,32 @@ Status as of 2026-12-17, after M04-7. Read each claim under its label.
 ## Latest product evidence
 
 Product `main` at
-[`62a1c1a`](https://github.com/Zerovant-Labs/tokenscope/commit/62a1c1a00eef38ca82929543bea1a03b5b750190),
-package version `0.1.0`.
+[`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238),
+package version `0.2.0`. **It is not a nominated candidate.**
 
 | Input | Value |
 | --- | --- |
 | Framework and fixtures | `50425c1d1cfd5f2bbed8545c1249974d32f16942` |
-| Scan | `258fa46487c68e9142856b6c29874eddecff7f1a` |
+| Scan | `e1f3606511857ab740e94c6892b50adba7cc9946` |
 | Web and embedded page | `bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777`, SHA-256 `4591a81c5f01190ece41d5b2bd46e11e12bfc6d5d6d714c888f4cbe16f55524d` |
-| Product `Cargo.lock` SHA-256 | `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35` |
+| Product `Cargo.lock` SHA-256 | `d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b` |
 | Toolchain | Rust `1.99.0` (declared minimum `1.97`), `cargo-build-sbf` `4.5.0`, platform-tools `v1.58` |
 
 | Evidence | Result |
 | --- | --- |
-| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49913701496) | Lint, 183 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
-| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49913701058) | Passed. Evaluation archive SHA-256 `f0eb745cfceddeec98dcc812c0194f22edbca93330ef5f40838055544c98bf94`, 20,186 content checksums. |
+| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49925245298) | Lint, 183 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
+| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49925245233) | Passed. Evaluation archive SHA-256 `0844772b7087f1c09df1824a8921f35307832f40ca93209649ba0ad909eec828`, 20,187 content checksums. |
 | Live demo and invariant audit | Passed on the same revision. |
 
 ### Linux x86-64 archive
 
 The CI artifact was downloaded and checked without running it. All three sidecars and all six
-content checksums matched. Provenance names `62a1c1a`, `generated, unsigned`; the SBOM lists 472
-components, 460 of which ship.
+content checksums matched. Provenance names `59def88`, `generated, unsigned`.
 
 | File | SHA-256 |
 | --- | --- |
-| `tokenscope-linux-x86_64.tar.gz` | `bf78df25e16fd6254b570236bdeb70bd4b5e4e100fa2739dbcb9284622c2db96` |
-| `tokenscope` | `20e6ab7d3a682c8dde851ffa0cb92e36755d63c4cb0c8d948822f532ce985128` |
+| `tokenscope-linux-x86_64.tar.gz` | `baf139a6b5bf6df1a03ee27090f19ba9acc40031abc8badce412a80a04b2c788` |
+| `tokenscope` | `387eeed753899d5a0659fdb1bc2f3dd5667bf5a1a2c65527a3b2483e4139e48c` |
 
 The four fixture digests equal those in
 [`integration/fixtures/SHA256SUMS`](../integration/fixtures/SHA256SUMS).
@@ -50,7 +49,8 @@ The four fixture digests equal those in
 
 **A rehearsal of R04's procedure, not qualification.** It ran on the development machine
 (macOS 27.3, arm64), with its cached dependencies and previously built fixtures that match the
-manifest. The source tree was `62a1c1a` plus one documentation-only commit.
+manifest. The source tree was `62a1c1a`, version `0.1.0`, plus one documentation-only commit. It
+does not cover the current version or lock.
 
 | Step | Result |
 | --- | --- |
@@ -65,16 +65,15 @@ It does not show a clean-machine install (R19) or independent verification (V11)
 
 ### Dependency exceptions
 
-The audit loaded 1,651 advisories and scanned 516 locked packages. It passed under:
-
 | Item | State |
 | --- | --- |
 | `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Conditional CI exception, expires 2027-03-15. Unresolved. |
 | `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Conditional CI exception, expires 2027-03-15. Unresolved. |
 | Unmaintained | `bincode`, `derivative`, `libsecp256k1`, `paste`. |
 
-The audit counts above come from the run at `62a1c1a`. The guard conditions are in the
-[exception policy](dependency-review.md#exceptions-scope-review-and-expiry).
+The guard conditions are in the
+[exception policy](dependency-review.md#exceptions-scope-review-and-expiry). No residual risk is
+accepted for a release.
 
 ## Qualification packet: R04, R19, V11
 
@@ -94,10 +93,13 @@ the owner's authorization, and should be limited to the release candidate's buil
 
 ### Open changes before a candidate
 
-- The package version is still `0.1.0`. The `0.2.0` change and its changelog entry are not made.
-- [`roadmap.md`](roadmap.md) still calls `8d5dbb2` the current baseline, which keeps D02 open.
-- R07 waits for a selected candidate.
+- M04-8 is complete, and Framework's accuracy corrections are merged at `1f92349` with no
+  production input changed. Nomination follows this change.
+- R07 and D02 are reassessed against the nominated candidate.
 - Dependency exceptions need a disposition for that candidate.
+- Some documents outside this handoff still link earlier component revisions, among them
+  [`FORMAT.md`](../FORMAT.md) (Scan) and the [interface reference](reference/interfaces.md) (Web).
+- README banner images still show `v0.1.0`.
 
 ### Steps, in order
 

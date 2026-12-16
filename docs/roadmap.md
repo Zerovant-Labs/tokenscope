@@ -2,10 +2,9 @@
 
 The [development ledger](development-status.md) records commands, results, and
 the baseline for each milestone. The Level 1 and Level 2 local evidence is
-historical and predates the component migration. Hosted workflows have since
-passed on product `main` at `8d5dbb2` with the pinned components, and no release
-is published. The private disclosure route is still unconfirmed. The
-[release handoff](release-candidate.md) separates current, historical and
+historical and predates the component migration. The latest verified product is [`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238), version
+`0.2.0`, in qualification. No release is published. The private disclosure route is still
+unconfirmed. The [release handoff](release-candidate.md) separates current, historical and
 planned evidence.
 
 ## Level 1 — Developer utility
@@ -20,9 +19,9 @@ Release acceptance requires a successful hosted CI run on the candidate commit,
 a checksummed archive that passes `doctor` after extraction, and an active private
 disclosure channel with a named maintainer responsible for it. The source and
 archive installations passed locally at the historical candidate `a6a52e0`.
-At the current baseline `8d5dbb2`, hosted CI passed, including the dependency
-audit under a scoped exception, and its job verified a Linux x86-64 archive and
-ran `doctor` after extraction. No candidate is selected or published. Private
+At the current verified product `59def88`, hosted CI passed, including the dependency
+audit under conditional exceptions, and its job verified a Linux x86-64 archive and
+ran `doctor` after extraction. No candidate is nominated or published. Private
 vulnerability reporting remains disabled, so the disclosure condition is not
 met. See the [release handoff](release-candidate.md) for the evidence and
 pending gates.
