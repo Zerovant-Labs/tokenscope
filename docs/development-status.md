@@ -1294,7 +1294,7 @@ the Framework's recorded `identity` and `declaration_sha256`: `bound` (marked as
 acceptance), `mismatched`, `unestablished`, historical with no digest recorded, or unavailable
 for a ledger that cannot be read. Evidence without a ledger renders as before. No verdict,
 completeness, satisfaction or artifact changes. Regressions use the reviewed declaration identity
-samples. 165 workspace tests, both Clippy variants and formatting passed locally.
+samples. A digest field that is not a SHA-256 is shown as `malformed`, never printed or called bound. 165 workspace tests, both Clippy variants and formatting passed locally.
 
 | ID | Disposition | What remains |
 | --- | --- | --- |

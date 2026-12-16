@@ -342,11 +342,29 @@ fn snap_line(label: &str, s: &Snapshot) -> String {
 /// labels what was recorded. It is not an acceptance result.
 fn declaration_binding(identity: Option<IdentityBinding>, digest: Option<&str>) -> &'static str {
     match (identity, digest) {
-        (Some(IdentityBinding::Bound), Some(_)) => "bound (as recorded, not an acceptance)",
+        (Some(IdentityBinding::Bound), Some(value)) if well_formed(value) => {
+            "bound (as recorded, not an acceptance)"
+        }
         (Some(IdentityBinding::Mismatched), _) => "mismatched",
         (None, None) => "historical: no declaration digest recorded",
         _ => "unestablished",
     }
+}
+
+/// The recorded digest is file text. Only a well-formed SHA-256 is printed.
+fn shown_digest(digest: Option<&str>) -> &str {
+    match digest {
+        None => "not recorded",
+        Some(value) if well_formed(value) => value,
+        Some(_) => "malformed",
+    }
+}
+
+fn well_formed(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn para(lines: Vec<Line<'static>>, title: impl Into<String>, scroll: u16) -> Paragraph<'static> {
@@ -2186,7 +2204,7 @@ mod saved {
                 let digest = value.declaration_sha256.as_deref();
                 lines.push(kv("binding", declaration_binding(value.identity, digest)));
                 lines.push(plain("declaration sha256:"));
-                lines.push(plain(format!("  {}", digest.unwrap_or("not recorded"))));
+                lines.push(plain(format!("  {}", shown_digest(digest))));
                 lines.push(kv("namespace", snake(&value.producer_namespace)));
                 lines.push(kv("complete", value.complete.to_string()));
                 lines.push(kv("satisfied", flag(&value.satisfied)));

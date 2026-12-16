@@ -3134,6 +3134,22 @@ fn view_text_names_the_recorded_declaration_binding_and_digest() {
     assert!(text.contains("declaration binding unavailable"), "{text}");
     assert!(!text.contains("declaration sha256"), "{text}");
 
+    // A digest field holding anything but a SHA-256 is neither printed nor called bound.
+    let mut hostile: serde_json::Value =
+        serde_json::from_str(&sample("campaign-bound-v1.json")).unwrap();
+    hostile["runs"][0]["trace"]["required_property_evidence"]["declaration_sha256"] =
+        "\u{1b}[2J\rFORGED".into();
+    let text = show("hostile.json", &hostile.to_string());
+    assert!(text.contains("declaration sha256 malformed"), "{text:?}");
+    assert!(
+        text.contains("declaration binding unestablished"),
+        "{text:?}"
+    );
+    assert!(
+        !text.contains('\u{1b}') && !text.contains("FORGED"),
+        "{text:?}"
+    );
+
     // Archived evidence that records no ledger gains no binding line.
     let legacy = show("legacy.json", &saved_evidence_sample("legacy.json"));
     assert!(!legacy.contains("declaration binding"), "{legacy}");

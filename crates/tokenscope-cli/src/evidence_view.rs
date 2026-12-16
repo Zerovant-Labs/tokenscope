@@ -211,11 +211,7 @@ fn render_execution(text: &mut String, execution: &ExecutionView, indent: &str) 
                 "{indent}declaration binding {}",
                 declaration_binding(value.identity, digest)
             );
-            let _ = writeln!(
-                text,
-                "{indent}declaration sha256 {}",
-                digest.unwrap_or("not recorded")
-            );
+            let _ = writeln!(text, "{indent}declaration sha256 {}", shown_digest(digest));
         }
         other => {
             let _ = writeln!(
@@ -253,11 +249,29 @@ fn render_execution(text: &mut String, execution: &ExecutionView, indent: &str) 
 /// labels what was recorded. It is not an acceptance result.
 fn declaration_binding(identity: Option<IdentityBinding>, digest: Option<&str>) -> &'static str {
     match (identity, digest) {
-        (Some(IdentityBinding::Bound), Some(_)) => "bound (as recorded, not an acceptance)",
+        (Some(IdentityBinding::Bound), Some(value)) if well_formed(value) => {
+            "bound (as recorded, not an acceptance)"
+        }
         (Some(IdentityBinding::Mismatched), _) => "mismatched",
         (None, None) => "historical: no declaration digest recorded",
         _ => "unestablished",
     }
+}
+
+/// The recorded digest is file text. Only a well-formed SHA-256 is printed.
+fn shown_digest(digest: Option<&str>) -> &str {
+    match digest {
+        None => "not recorded",
+        Some(value) if well_formed(value) => value,
+        Some(_) => "malformed",
+    }
+}
+
+fn well_formed(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn render_step(text: &mut String, step: &StepView, indent: &str) {
