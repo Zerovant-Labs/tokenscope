@@ -711,10 +711,15 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     let screen = saved_screen(&mut app, Screen::Dashboard);
     // The file records one passing run, but no applicability: it is unavailable, not held.
     assert!(screen.contains("passed: 1"), "{screen}");
-    assert!(screen.contains("unavailable: 1"), "{screen}");
+    assert!(
+        screen.contains("inconclusive: 1 (untested 0, unavailable 1"),
+        "{screen}"
+    );
     assert!(screen.contains("failed: 2"), "{screen}");
-    // No run is counted as held (the legend names the word, but no count row does).
-    assert!(!screen.contains("  held: "), "{screen}");
+    assert!(
+        screen.contains("property-verified (a check held): 0"),
+        "{screen}"
+    );
     assert!(screen.contains(&app.saved_view().unwrap().source.sha256));
     // Live-run wording does not leak into a saved view.
     for live in ["suite:", "duration", "scenarios (finished)"] {
@@ -722,7 +727,7 @@ fn saved_dashboard_separates_recorded_totals_from_the_shared_status() {
     }
     let mut control = saved_app("exact-amounts.json");
     let screen = saved_screen(&mut control, Screen::Dashboard);
-    assert!(screen.contains("untested: 1"), "{screen}");
+    assert!(screen.contains("inconclusive: 1 (untested 1"), "{screen}");
 }
 
 #[test]
@@ -928,4 +933,96 @@ fn a_rerun_stops_the_old_campaign_and_clears_the_cancelled_state() {
     assert!(old.load(Ordering::Relaxed), "the replaced campaign stops");
     assert!(!app.cancel.load(Ordering::Relaxed), "the new one does not");
     assert!(!app.cancelled && app.running);
+}
+
+// ---- Dashboard status separation, scope and provenance (TUI01) ----
+
+fn row(screen: &str, label: &str) -> String {
+    screen
+        .lines()
+        .find_map(|line| line.split(label).nth(1))
+        .unwrap_or_else(|| panic!("no row {label}\n{screen}"))
+        .split(['│', '('])
+        .next()
+        .unwrap()
+        .trim()
+        .to_string()
+}
+
+#[test]
+fn live_dashboard_separates_every_status_and_states_scope_and_provenance() {
+    let dir = tempfile::tempdir().unwrap();
+    let app = finished_app(VULN, dir.path().to_path_buf());
+    let screen = render_to_string(&app, 160, 50);
+    assert!(screen.contains("Scope and provenance"), "{screen}");
+    assert!(screen.contains("local SVM run of demo-escrow-vulnerable"));
+    assert!(screen.contains("A held check is not a safety claim"));
+    assert!(screen.contains("Provenance: build lock "), "{screen}");
+    let campaign = app.campaign.clone().unwrap();
+    let report = Report::from_json(&render_json(&campaign)).unwrap();
+    let count = |label: &str| {
+        report
+            .runs
+            .iter()
+            .filter(|run| run.view_status().label() == label)
+            .count()
+            .to_string()
+    };
+    assert_eq!(
+        row(&screen, "property-verified (a check held): "),
+        count("held")
+    );
+    assert_eq!(row(&screen, "  failed: "), count("failed"));
+    assert_eq!(row(&screen, "  rejected: "), count("rejected"));
+    assert_eq!(row(&screen, "  setup-error: "), "0");
+    assert_eq!(row(&screen, "  cancelled, not run: "), "0");
+    assert_eq!(row(&screen, "  executed: "), app.runs.len().to_string());
+}
+
+#[test]
+fn cancelled_and_setup_errors_are_counted_apart() {
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 5 });
+    app.apply(RunEvent::Cancelled {
+        completed: 0,
+        total: 5,
+    });
+    let screen = render_to_string(&app, 160, 50);
+    assert_eq!(row(&screen, "  cancelled, not run: "), "5");
+    assert_eq!(row(&screen, "  executed: "), "0");
+    assert!(screen.contains("Provenance: unknown"), "{screen}");
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = opts(VULN, dir.path().to_path_buf());
+    options.program_dir = Some(dir.path().to_path_buf());
+    let mut app = App::new(options);
+    finish(
+        &mut app,
+        spawn(
+            VULN.into(),
+            0,
+            0,
+            tokenscope_scenarios::SuiteSelection::Core,
+            false,
+            Some(dir.path().to_path_buf()),
+        ),
+    );
+    let screen = render_to_string(&app, 160, 50);
+    assert_eq!(row(&screen, "  setup-error: "), app.runs.len().to_string());
+    assert_eq!(row(&screen, "  executed: "), "0");
+    assert_eq!(row(&screen, "property-verified (a check held): "), "0");
+}
+
+#[test]
+fn saved_dashboard_states_provenance_only_as_recorded() {
+    let mut held = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut held, Screen::Dashboard);
+    assert!(screen.contains("Provenance: build lock "), "{screen}");
+    assert!(screen.contains("cancelled, not run: not recorded in a saved file"));
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Dashboard);
+    assert!(
+        screen.contains("Provenance: unknown, no run records it."),
+        "{screen}"
+    );
 }

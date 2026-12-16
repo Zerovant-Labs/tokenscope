@@ -12,9 +12,10 @@ use tokenscope_model::{
     Action, MintExtension, OutcomeClass, RunRecord, SCHEMA_VERSION, Severity, Snapshot, StepStatus,
     Totals,
     evidence_view::{
-        DisplayValue, Evidence, ExecutionView, FindingView, Quantity, RawSnapshotView, StepView,
-        ViewStatus,
+        DisplayValue, Evidence, ExecutionView, FindingView, Quantity, RawSnapshotView, RunFacts,
+        StepView, ViewStatus,
     },
+    trace::ExecutionProvenance,
 };
 use tokenscope_report::render_finding_text;
 
@@ -57,6 +58,117 @@ pub fn live_totals(runs: &[RunRecord]) -> Totals {
         t.findings += r.findings.len();
     }
     t
+}
+
+/// Run counts by what each run establishes, using the shared Framework interpretation. Every
+/// run that happened falls in exactly one of the rows after `executed`, or in `setup_error`.
+#[derive(Default)]
+struct Breakdown {
+    executed: usize,
+    verified: usize,
+    untested: usize,
+    unavailable: usize,
+    unsupported: usize,
+    failed: usize,
+    rejected: usize,
+    setup_error: usize,
+}
+
+fn breakdown(app: &App) -> Breakdown {
+    let mut b = Breakdown::default();
+    for (index, run) in app.runs.iter().enumerate() {
+        if run.outcome == OutcomeClass::SetupError {
+            b.setup_error += 1;
+            continue;
+        }
+        b.executed += 1;
+        let status = if app.is_read_only() {
+            app.saved_run(index)
+                .map_or(ViewStatus::Unavailable, |view| view.status)
+        } else {
+            RunFacts::from_run(run).status()
+        };
+        match status {
+            ViewStatus::Held | ViewStatus::Succeeded => b.verified += 1,
+            ViewStatus::Untested => b.untested += 1,
+            ViewStatus::Unavailable => b.unavailable += 1,
+            ViewStatus::Unsupported => b.unsupported += 1,
+            ViewStatus::Failed => b.failed += 1,
+            ViewStatus::Rejected => b.rejected += 1,
+        }
+    }
+    b
+}
+
+/// The status rows of a dashboard. Words carry the meaning; color only accents it.
+fn status_lines(app: &App) -> Vec<Line<'static>> {
+    let b = breakdown(app);
+    let row =
+        |text: String, color: Color| Line::from(Span::styled(text, Style::default().fg(color)));
+    let cancelled = if app.is_read_only() {
+        // A cancelled campaign is never saved, and a saved file does not say so either way.
+        "not recorded in a saved file".to_string()
+    } else if app.cancelled {
+        app.total.saturating_sub(app.runs.len()).to_string()
+    } else {
+        "0".to_string()
+    };
+    vec![
+        plain("status (what each run establishes):"),
+        plain(format!("  executed: {}", b.executed)),
+        row(
+            format!("  property-verified (a check held): {}", b.verified),
+            Color::Green,
+        ),
+        row(
+            format!(
+                "  inconclusive: {} (untested {}, unavailable {}, unsupported {})",
+                b.untested + b.unavailable + b.unsupported,
+                b.untested,
+                b.unavailable,
+                b.unsupported
+            ),
+            Color::Gray,
+        ),
+        row(format!("  failed: {}", b.failed), Color::Red),
+        row(format!("  rejected: {}", b.rejected), Color::Yellow),
+        row(format!("  setup-error: {}", b.setup_error), Color::Magenta),
+        row(format!("  cancelled, not run: {cancelled}"), Color::Yellow),
+    ]
+}
+
+/// One line about what produced the evidence, from the provenance each run recorded.
+fn provenance_line<'a>(runs: impl Iterator<Item = Option<&'a ExecutionProvenance>>) -> String {
+    let mut total = 0;
+    let mut recorded = 0;
+    let mut locks = std::collections::BTreeSet::new();
+    let mut programs = std::collections::BTreeSet::new();
+    for run in runs {
+        total += 1;
+        if let Some(provenance) = run {
+            recorded += 1;
+            locks.insert(provenance.runtime_dependency_lock_sha256.as_str());
+            programs.extend(provenance.program_elf_sha256.values().map(String::as_str));
+        }
+    }
+    if recorded == 0 {
+        return "Provenance: unknown, no run records it.".into();
+    }
+    let lock = match locks.iter().next() {
+        Some(lock) if locks.len() == 1 => {
+            format!("build lock {}", lock.chars().take(16).collect::<String>())
+        }
+        _ => format!("{} different build locks", locks.len()),
+    };
+    let missing = if recorded < total {
+        format!(", unknown for {} of {total} runs", total - recorded)
+    } else {
+        String::new()
+    };
+    format!(
+        "Provenance: {lock}, {} program ELF digests{missing}.",
+        programs.len()
+    )
 }
 
 fn block(title: impl Into<String>) -> Block<'static> {
@@ -199,7 +311,29 @@ pub fn draw(frame: &mut Frame, app: &App) {
 }
 
 fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
-    let [top, bottom] = Layout::vertical([Constraint::Length(3), Constraint::Min(3)]).areas(area);
+    let [banner, top, bottom] = Layout::vertical([
+        Constraint::Length(4),
+        Constraint::Length(3),
+        Constraint::Min(3),
+    ])
+    .areas(area);
+    let scope = vec![
+        plain(format!(
+            "Scope: local SVM run of {}, {} invariants. A held check is not a safety claim.",
+            app.opts.target,
+            if app.opts.extended {
+                "extended"
+            } else {
+                "core"
+            }
+        )),
+        plain(provenance_line(app.runs.iter().map(|run| {
+            run.trace
+                .as_ref()
+                .and_then(|trace| trace.provenance.as_ref())
+        }))),
+    ];
+    frame.render_widget(para(scope, "Scope and provenance", 0), banner);
     let done = app.runs.len();
     let ratio = if app.total == 0 {
         0.0
@@ -272,7 +406,8 @@ fn dashboard(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(c) = &app.campaign {
         lines.push(kv("campaign", c.id.clone()));
     }
-    frame.render_widget(para(lines, "Campaign", 0), left);
+    lines.extend(status_lines(app));
+    frame.render_widget(para(lines, "Campaign", app.scroll), left);
     let skip = app
         .activity
         .len()
@@ -966,17 +1101,21 @@ mod saved {
             return;
         };
         let [top, bottom] =
-            Layout::vertical([Constraint::Length(3), Constraint::Min(3)]).areas(area);
-        frame.render_widget(
-            Paragraph::new(format!(
-                "Saved {} (schema {}): {} runs shown from the file. Nothing was run.",
+            Layout::vertical([Constraint::Length(4), Constraint::Min(3)]).areas(area);
+        let provenance = provenance_line(
+            (0..app.runs.len())
+                .map(|index| app.saved_run(index).and_then(|run| run.provenance.value())),
+        );
+        let banner = vec![
+            plain(format!(
+                "Scope: saved {} (schema {}), {} runs shown from the file. Nothing was run.",
                 snake(&view.source.kind),
                 shown(&view.source.schema_version, |v| v.to_string()),
                 app.runs.len()
-            ))
-            .block(block("Saved evidence (read-only)")),
-            top,
-        );
+            )),
+            plain(provenance),
+        ];
+        frame.render_widget(para(banner, "Saved evidence (read-only)", 0), top);
         let [left, right] =
             Layout::horizontal([Constraint::Percentage(55), Constraint::Percentage(45)])
                 .areas(bottom);
@@ -996,19 +1135,7 @@ mod saved {
             ),
             other => lines.push(plain(format!("  {}", state(other)))),
         }
-        lines.push(plain("run status (shared interpretation):"));
-        let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
-        for index in 0..app.runs.len() {
-            let label = app
-                .saved_run(index)
-                .map_or("unavailable", |run| run.status.label());
-            *counts.entry(label).or_default() += 1;
-        }
-        lines.extend(
-            counts
-                .iter()
-                .map(|(label, count)| plain(format!("  {label}: {count}"))),
-        );
+        lines.extend(status_lines(app));
         lines.push(kv(
             "findings",
             shown(&view.findings, |findings| findings.len().to_string()),
@@ -1016,7 +1143,7 @@ mod saved {
         frame.render_widget(para(lines, "Campaign", app.scroll), left);
         let notes = [
             "Scope: what this file records, nothing more.",
-            "held: an applicable check held.",
+            "property-verified / held: an applicable check held.",
             "untested: the file records no applicable check.",
             "unavailable / unknown: the file does not establish it.",
             "missing: a record the file should hold is absent.",
