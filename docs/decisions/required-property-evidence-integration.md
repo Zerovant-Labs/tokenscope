@@ -99,9 +99,33 @@ Built-in invariants have the definition versions `tokenscope-framework/escrow/v1
 `tokenscope-framework/generic/v1`. Generic batch checks use the `batch_check` namespace, which has
 no evaluator, and stay out of scope.
 
-The out-of-scope row is deliberate and strict: a campaign gated by a declaration should run only
-the declared scenarios. **Decision needed:** keep that, or let the gate ignore undeclared runs.
-Ignoring them would let a violation outside the declared scope pass, so keeping it is proposed.
+## Measured: recording alone is not enough
+
+A local, uncommitted probe recorded requirements through the Framework path on the 14 scenarios
+of the corrected escrow core suite and applied the strict renderer (step position 0).
+
+| Required | Runs with a JUnit failure | Runs skipped (unexpected rejection) | Fail the product gate |
+| --- | --- | --- | --- |
+| `INV-ACCT-001` | 2 | 2 | 4 of 14 |
+| `INV-SOLV-001` | 0 | 2 | 2 of 14 |
+| `INV-SOLV-001` and `INV-CUST-001`, exclusions allowed | 1 | 2 | 3 of 14 |
+
+**No declaration tried lets this campaign pass**, because the PR #49 gate fails every rejected
+run. Two related limits: a PROFILE-1 declaration applies the same step positions to every scoped
+scenario, while these scenarios have one to three steps, and `run` cannot run one chosen
+scenario. The generic share-ledger control cannot serve as a positive control either: no built-in
+invariant applies to it, and its batch checks have no evaluator.
+
+## Gate scope under a declaration (decision needed)
+
+| Option | Rule when `--declaration` is given | Effect |
+| --- | --- | --- |
+| A. Every run must be established (today's gate) | As the table above | Suites containing negative or rejected scenarios can never pass |
+| **B. Declared scope must be established (proposed)** | Declared scenarios need complete, satisfied evidence. Undeclared runs need none. A violation, setup error or missing declared scenario anywhere still fails. Undeclared rejected runs are listed and do not fail | A reviewed declaration can pass. Behavior outside it stays visible and violations still fail |
+
+B changes what PR #49 does when a declaration is given. Without a declaration, strict reporting
+stays as PR #49 has it. B would not use the Framework's strict renderer for undeclared runs, so it
+needs its own tests that no violation can pass.
 
 ## Compatibility without a declaration
 
@@ -123,12 +147,13 @@ Only the built-in escrow fixtures, the checked-in corpus cases and the reviewed 
 
 | Control | Expected |
 | --- | --- |
-| Corrected escrow, the corpus scenario `sc_887f80cfe420065b`, matching declaration | Ledger recorded, strict `0` |
-| Vulnerable escrow with its own declaration | `violated`, finding unchanged, strict `1` |
+| Corrected escrow core suite, declaration scoped to the scenarios where the property holds | Ledgers recorded. Under B, strict `0`. Under A, `1` |
+| Vulnerable escrow with its own declaration | `violated`, findings unchanged, strict `1` |
+| The same vulnerable run with the violating scenarios left undeclared | Still `1` under both options |
 | A declared position beyond the trace | `missing`, strict `1` |
 | A wrong definition version | `missing`, strict `1` |
 | A declaration with another ELF or lock digest | Ledger recorded, declaration evidence `unavailable`, strict `1` |
-| A campaign that also runs undeclared scenarios | Those runs fail strictly |
+| Generic share-ledger control with a built-in property | `inapplicable`, strict `1` |
 | Missing programs | Setup error, strict `3` |
 | Declaration for another target, batch scope, invalid file | Exit `2`, no artifacts |
 | `jobs` 1 and more than 1 | Byte-identical campaigns |
@@ -141,6 +166,7 @@ Only the built-in escrow fixtures, the checked-in corpus cases and the reviewed 
 | --- | --- | --- |
 | `run` arguments | Add optional `--declaration` | `crates/tokenscope-cli/src/lib.rs` |
 | Run dispatch and engine construction | Validate, then `with_property_requirements` | `crates/tokenscope-cli/src/commands.rs` |
+| Strict gate under a declaration (option B only) | Judge declared scope, keep violations failing | `crates/tokenscope-cli/src/commands.rs` |
 | Persisted campaign | Optional ledger and profile now populated | None. Fields already exist in schema v1 |
 | Behavior and controls | Tests above | `crates/tokenscope-cli/tests/cli.rs` |
 | Format and record | Describe recording, update V08 | `FORMAT.md`, `docs/development-status.md` |
@@ -152,7 +178,7 @@ Web, component pins and `Cargo.lock`.
 ## Open decisions
 
 1. Approve the execution-path change: passing requirements to the engine in `run`.
-2. Undeclared runs under a declaration fail the gate (proposed) or are ignored.
+2. Gate scope under a declaration: option B (proposed) or A.
 3. Accept report-time detection of binary and lock mismatches, with a notice at run time.
 4. Accept that the declaration digest is recorded in the report only, or request the Framework
    field.
