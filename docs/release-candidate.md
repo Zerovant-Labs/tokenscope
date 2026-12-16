@@ -1,20 +1,94 @@
 # TokenScope release candidate
 
-Status as of 2026-12-15. This handoff keeps four kinds of evidence apart. Read
-each claim under its label.
+Status as of 2026-12-17. Read each claim under its label.
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| Current candidate evidence | Hosted workflow runs on product `main` at `8d5dbb2` with the component pins below | Verified, hosted only. No local build or test was run to prepare this refresh. |
-| Historical verification | The local candidate `0.1.0-a6a52e0`, the original workspace baseline and the migration cutover | Recorded at their own revisions. Not re-run. Superseded where marked. |
-| Planned capabilities | Contracts and tasks in the [execution plan](planning/README.md) | Not available. Nothing there is claimed as product behavior. |
+| [Latest product evidence](#latest-product-evidence) | Hosted runs on product `main` at `99021e2` | Verified, hosted. Not a qualification of any candidate. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | What R04, R19 and V11 will need | Prepared. Not executed. |
+| Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
-**No release candidate has been selected.** `8d5dbb2` is the current verified
-baseline and the evidence a candidate would build on. The maintainer selects
-the release version, the tag and the revision. Documentation-only commits after
-`8d5dbb2` do not change the inputs the hosted runs tested. This record names
-the revision that each run covered.
+**No release candidate has been selected**, and none should be while the
+[open changes](#open-changes-before-a-candidate) remain.
+
+## Latest product evidence
+
+Product `main` at
+[`99021e2`](https://github.com/Zerovant-Labs/tokenscope/commit/99021e244631bf1b441384d5214502bb8ee3067f),
+package version `0.1.0`.
+
+| Input | Value |
+| --- | --- |
+| Framework and fixtures | `50425c1d1cfd5f2bbed8545c1249974d32f16942` |
+| Scan | `258fa46487c68e9142856b6c29874eddecff7f1a` |
+| Web and embedded page | `d406fa49f6fa814fb7a768fc2c453e1d15c042da`, SHA-256 `f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c` |
+| Product `Cargo.lock` SHA-256 | `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35` |
+| Toolchain | Rust `1.99.0` (declared minimum `1.97`), `cargo-build-sbf` `4.5.0`, platform-tools `v1.58` |
+
+| Evidence | Result |
+| --- | --- |
+| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452142) | Lint, 182 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
+| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452278), [invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452087) | Passed. |
+| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49894381526) | Passed at `8d16e18`. Only documentation changed after it, so it applies by identical inputs and was not run again. |
+
+### Linux x86-64 archive
+
+The CI artifact was downloaded on 2026-12-17 and checked without running it. All three
+sidecars and all six content checksums matched.
+
+| File | SHA-256 |
+| --- | --- |
+| `tokenscope-linux-x86_64.tar.gz` | `3a3bd8e4751b395a846cbf2d16cea1464400a8245981a55abaea21c30ba03832` |
+| `tokenscope` | `28e2a34aec67832ce7ed120d228f654c74b91c5f44da2e0a0c87f7a620823ba4` |
+| `programs/demo_escrow_vulnerable.so` | `fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d` |
+| `programs/demo_escrow_corrected.so` | `ab852f66af893c8b201d1f6b20298d782e46fb84fe7a6e72068743131df1e71d` |
+| `programs/demo_hook.so` | `a75ba188cfc63ee3c799126d48daff3813e5149c90a40089510d2640301c1dde` |
+| `programs/demo_forwarder.so` | `a6311399052c49bd6607f3041487a18430b43fc2b57437aa170aaae37ed1e602` |
+
+Its provenance names `99021e2` and the lock above, and says `generated, unsigned` with no
+attestation. The SBOM lists 472 components: 460 ship and 12 are build-time.
+
+### Dependency exceptions
+
+The audit loaded 1,651 advisories and scanned 516 locked packages. It passed under:
+
+| Item | State |
+| --- | --- |
+| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Scoped CI exception for Rust 1.99.0 stable. Unresolved. |
+| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Ignored by [`.cargo/audit.toml`](../.cargo/audit.toml). Unresolved, and nothing enforces its scope or expiry. |
+| Unmaintained | `bincode`, `derivative`, `libsecp256k1`, `paste`. |
+
+## Qualification packet: R04, R19, V11
+
+### Open changes before a candidate
+
+- The Web adoption M04-7 (waiting on Web's final `WEB23` handoff and a redistribution approval).
+- Three assessment documents and two product guides that describe earlier behavior.
+- [`SECURITY.md`](../SECURITY.md) does not yet point to the approved support policy.
+
+### Steps, in order
+
+| Step | Required | Receipt |
+| --- | --- | --- |
+| Select | The maintainer names the revision and version. `v0.1.0` already tags the pre-migration `6ab5128` and must not move, so the next version needs a new number. | Revision, version, lock, pins, bundle digest |
+| Hosted | CI, live demo, invariant audit, container and evaluation-source runs on exactly that revision | Run links |
+| Linux x86-64 archive | CI artifact of that revision, downloaded and checked | Archive and content SHA-256, SBOM, provenance |
+| R04: macOS arm64 archive | Native build on macOS arm64 with the pinned toolchain and `platform-tools-osx-aarch64`; fixtures from `scripts/bootstrap-components.py` matching the manifest; `scripts/package-release.py`; `doctor` after extraction. No hosted macOS job exists. | Archive and content SHA-256, `doctor` output, OS and hardware |
+| R19: clean installation | A machine or fresh environment with no checkout, caches or credentials from development, for each platform. Install the archive, run the documented local control, read its report. | OS, commands, output, limitations |
+| V11: verification | Independent confirmation of R04 and R19 results on the same files | Verifier, date, checksums, `doctor` |
+| RG-1 | [Release gate](#release-acceptance-gate-rg-1): declared properties, cases, approver, residual risk, rollback | Filled table and human approval |
+
+### Owner decisions the packet needs
+
+| Decision | Note |
+| --- | --- |
+| Revision and version (R05) | See `v0.1.0` above. |
+| Signing and attestation (R15) | Nothing is signed. Choose a signing identity and whether to publish to a transparency log, which cannot be undone, or release unsigned and say so. |
+| Private vulnerability reporting (R06) and disclosure policy (O07) | GitHub reports it disabled. |
+| Dependency exceptions | Accept for this candidate with an owner and review date, or wait for upstream. |
+| Distribution (C02, C03, C07) | Where artifacts are published and what is redistributed. CI artifacts expire and are not releases. |
+| Who performs R19 and V11 | Someone or something other than the builder. |
 
 ## Support and update policy
 
@@ -22,7 +96,7 @@ The owner-approved [product support and update policy](component-updates.md#prod
 applies from the first release. It selects no tag, publishes nothing and claims no platform as
 qualified: Linux x86-64 and macOS arm64 still need final qualification (R04, R19, V11).
 
-## Current baseline
+## Earlier baseline (8d5dbb2)
 
 The product at `8d5dbb2` has package version `0.1.0` and composes the
 components pinned in [`integration/components.toml`](../integration/components.toml).
@@ -41,7 +115,7 @@ branches can differ from these pins. Only a product pin update changes what the
 product contains, and this baseline includes no unadopted component work.
 [Component update policy](component-updates.md) · [Migration ledger](migration-status.md)
 
-## Current candidate evidence
+## Earlier hosted evidence (8d5dbb2)
 
 Hosted runs on `main` at
 [`8d5dbb2`](https://github.com/Zerovant-Labs/tokenscope/commit/8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533).
@@ -80,6 +154,8 @@ This evidence does not show:
 - The behavior of Framework or Scan work that the product has not adopted.
 
 ## Current hosted evidence and audit qualification
+
+> **Historical.** "Current" here meant `8d5dbb2`. See [latest product evidence](#latest-product-evidence).
 
 Job-level detail for the runs above, all at `8d5dbb2`. The facts come from
 GitHub's run metadata and logs on 2026-12-15.
@@ -328,6 +404,9 @@ contents and run `doctor` from the extracted directory.
 ```
 
 ## Hosted status and remaining release gates
+
+> **Historical** state of 2026-12-15. For what a candidate needs now, see the
+> [qualification packet](#qualification-packet-r04-r19-v11).
 
 State on 2026-12-15 for the current baseline.
 
