@@ -6,6 +6,20 @@ planning revision TS-R2-7CB93BB6-P01. It describes the controls in
 It follows the [service boundary](../decisions/service-boundary.md) and enables
 no hosted execution.
 
+## Acceptance
+
+**Accepted by the owner** under TS-R2-7CB93BB6-P01 (O13, POLICY-1): the request authentication,
+quota and CORS controls below, with the later M03 HTTP boundary corrections, as the bounded
+provider-control task. It is not a customer authorization system. The acceptance keeps these
+limits:
+
+- A shared bearer token, not customer identity.
+- Rate limiting per peer, not per tenant.
+- Counters held in memory.
+- No native TLS and no native `Host` validation.
+- Authentication and TLS at a proxy remain requirements.
+- No tenant isolation is established and no production deployment is accepted.
+
 ## What this is not
 
 The lightweight server **does not establish customer-level authorization**. A
@@ -94,5 +108,5 @@ loopback connection. They do not cover TLS, a proxy, several instances, or load.
 ## POLICY-1 handoff
 
 Producer `tokenscope:O13` supplies this policy to `tokenscope:M03`,
-`tokenscope:O22`, `tokenscope:V18` and `tokenscope-web:WEB23`. Owner acceptance
-is pending. Customer-level authorization stays an open requirement.
+`tokenscope:O22`, `tokenscope:V18` and `tokenscope-web:WEB23`.
+[Accepted](#acceptance) by the owner. Customer-level authorization stays an open requirement.
