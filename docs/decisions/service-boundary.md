@@ -12,6 +12,19 @@ The reviewed product base is `8d5dbb2aa9c7fb1455a9e52e9b3289eb7d72c533`. The
 provider's request and response shapes stay as recorded in the
 [HTTP v1 contract](../http-contract.md).
 
+## Acceptance
+
+**Accepted by the owner** under TS-R2-7CB93BB6-P01 as architectural policy (A05, POLICY-1). It
+covers local-first execution, Master ownership of the lightweight HTTP provider, disabled
+execution routes for untrusted public callers, explicit authorization, containment and network
+requirements, liveness kept apart from operational readiness, customer data kept out of the local
+provider, and the boundaries of the future customer service. **It approves no hosted execution and
+no production activation.**
+
+[What the provider does today](#what-the-provider-does-today) describes base `8d5dbb2`, before the
+O13 [access controls](../operations/service-access.md) and the M03 execution switch. Read the
+current controls there.
+
 ## Decision
 
 1. **Local use is the supported mode.** The default bind is `127.0.0.1:8080`.

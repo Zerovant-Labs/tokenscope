@@ -1423,6 +1423,14 @@ ranges. No percentage or completeness is stated.
 Local verification: 182 workspace tests, both Clippy variants, formatting and 65 of 65 release
 checks.
 
+## A05 and O13 — Owner acceptance
+
+Planning revision TS-R2-7CB93BB6-P01. The owner accepted
+[A05](decisions/service-boundary.md#acceptance) as architectural policy and
+[O13](operations/service-access.md#acceptance) within the local provider's scope, with the limits
+each records. Neither activates hosting or execution. The A05 and O13 prerequisites of Web's
+`WEB23` are met. Other tasks that name them still have their own prerequisites and gates.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1445,6 +1453,8 @@ checks.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| A05 | VERIFIED | Owner-accepted policy. |
+| O13 | VERIFIED | Owner-accepted within local-provider scope. |
 | TUI15 | VERIFIED | Saved coverage view. |
 | TUI12 | VERIFIED | Read-only preview. Generic execution disabled. |
 | V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
