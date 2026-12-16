@@ -1131,7 +1131,7 @@ the outcome alone. The Web column is from the first pass and was not re-run.
 | # | Gap | State |
 | --- | --- | --- |
 | G1 | Product JUnit could not fail unestablished required evidence. | **Resolved:** opt-in `require-complete-evidence` policy. [Format](../FORMAT.md#junit-evidence-policy) |
-| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated, and saved evidence is checked for consistency with one. A declaration-specific strict result **cannot pass**: evidence is not bound to a declaration's digest. Product runs still record no ledger. [Blockers](#remaining-blockers) |
+| G2 | No product command declared required properties. | **Partly resolved:** PROFILE-1 declarations are validated, and saved evidence is checked for consistency with one. A declaration-specific strict result **cannot pass**: evidence is not bound to a declaration's digest. Product runs still record no ledger. Later [resolved](#checked-recording) |
 | G3 | The TUI dashboard counted a run as `property-verified` from the any-applicable-check flag. | **Resolved:** counted only for complete, satisfied, applicable, readable evidence. Run status still reads `held` for an applicable check, and the dashboard says that is not property verification. |
 | G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Open (Web) |
 | G5 | Web shows position counts and no completeness or satisfaction. | Open (Web) |
@@ -1165,19 +1165,50 @@ not its digest, so that did not show which declaration governed the recording. I
 ### Dispositions after M04-4
 
 M04-4 adopts Framework `719fa6d`, Scan `8729686` and Web `d406fa4`
-([ledger](component-updates.md#m04-4b)). Framework now supplies declaration
-identity and checked campaign execution, and the corrected viewer resolves the
-VIEW-1 contradiction. No product command records a ledger yet.
+([ledger](component-updates.md#m04-4b)). Framework supplies declaration identity and checked
+campaign execution, and the corrected viewer resolves the VIEW-1 contradiction.
+
+M04-4B was accepted at product revision `498c4b26fad89f7c061cd6cb7bd96d7b563818f2`
+([#58](https://github.com/Zerovant-Labs/tokenscope/pull/58), with its approval
+[#59](https://github.com/Zerovant-Labs/tokenscope/pull/59)). Hosted main passed:
+[CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572263),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572181),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572227) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49839572124).
+Archive SHA-256 `661c7018deff0579b0697270ac39efb28299ef31ec1b42e053cdcb5c4bab2e08`, provenance
+`4f328e627b6631e0b5af8d007574f6dbd5e6806db0149b6c40d3df6216c29e21`. Revert the #58 merge to
+restore Web `e2a97ec` and leave the M04-4A Rust composition.
+
+### Checked recording
+
+`run --declaration` records the Framework's ledgers through `Engine::run_campaign_checked`, and
+`report --declaration` reports declared scope and campaign disposition separately
+([format](../FORMAT.md#required-property-declarations), [design](decisions/required-property-evidence-integration.md)).
+This resolves G2 and the two blockers above. Three tests that expected `binding=unavailable` now
+expect the two results. Local verification: 161 workspace tests, both Clippy variants,
+formatting and 65 of 65 release checks. Without a declaration, 227 artifacts and reports from
+binaries built before and after the change are byte-identical.
+
+- Corrected core: a declared scenario that holds gives `satisfied` scope and `not_accepted`
+  disposition for `INV-ACCT-001`, because of unexpected rejections elsewhere. `INV-SOLV-001`,
+  alone or with `INV-CUST-001`, is not accepted either.
+- A campaign of generated scenarios without rejections, declared over those with an applicable
+  verdict, is `accepted`. This is an end-to-end control from `run`, with no new fixture.
+- The vulnerable escrow is not accepted, including when the violation is only in an undeclared
+  scenario. A missing scenario, another definition version or position, an edited declaration,
+  an unestablished identity and a historical ledger are not accepted.
+- Program, ELF and lock mismatches, other targets, `--spec` and batch scope exit `2`, unprepared
+  programs exit `3`, and none writes an artifact. A run cancelled before the checked call writes
+  nothing. Discarding partial results mid-campaign rests on Framework's verification.
 
 | ID | Disposition | What remains |
 | --- | --- | --- |
-| V08 | PARTIAL | Checked recording with `run --declaration` and the two-result report (Draft PR #50). Then the CLI, TUI, JUnit and embedded Web comparison on the same recorded artifacts, replacing the first-pass Web column above. |
-| V09 | NOT ACCEPTED, prerequisites available | Composed import and report accuracy over the adopted bundle, CLI and TUI: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. The M04-4B viewer selection is supporting evidence only. |
-| TUI12 | NOT STARTED, read-only preview only | The Framework strict reader arrived with M04-3. The preview needs its own assignment. Generic execution stays disabled without hard resource isolation. |
+| V08 | PARTIAL | The CLI, TUI, JUnit and embedded Web comparison on the same recorded artifacts, replacing the first-pass Web column above. |
+| V09 | NOT ACCEPTED, prerequisites available | Composed import and report accuracy over the adopted bundle, CLI and TUI: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. |
+| TUI12 | NOT STARTED, read-only preview only | Needs its own assignment. Generic execution stays disabled without hard resource isolation. |
 | TUI15 | NOT STARTED, prerequisites available | Saved observation and coverage view over OBSERVATION-1. |
 
-**Next assignment:** Draft PR #50 recording. It and TUI12 and TUI15 each write
-files in this repository, so they run one at a time.
+**Next assignment:** V08 parity over recorded artifacts.
 
 ## Backlog status
 
@@ -1201,4 +1232,4 @@ files in this repository, so they run one at a time.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | G1 and G3 resolved, G2 partly resolved. The VIEW-1 correction is adopted. Checked recording and composed parity remain open. |
+| V08 | PARTIAL | G1 to G3 resolved and the VIEW-1 correction adopted. Composed parity over recorded artifacts remains open. |

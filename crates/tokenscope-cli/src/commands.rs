@@ -20,7 +20,7 @@ use tokenscope_adapter::{
     default_program_dir, findings_to_sarif,
 };
 use tokenscope_core::{
-    Engine, MAX_CAMPAIGN_JOBS, TARGETS,
+    CheckedCampaignError, Engine, MAX_CAMPAIGN_JOBS, TARGETS,
     corpus::{Corpus, CorpusError, replay_case},
 };
 use tokenscope_executor::{sha256_hex, token_2022_elf_sha256};
@@ -218,6 +218,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             extended,
             specs,
             config,
+            declaration,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -271,6 +272,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 corpus: corpus_dir(corpus),
                 extended,
                 specs,
+                declaration: declaration.as_deref().map(read_declaration).transpose()?,
             };
             // Ctrl-C asks for cooperative cancellation: workers stop before their next
             // scenario, a running one finishes, and the stopped target writes no artifact.
@@ -316,7 +318,10 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 Some(seconds) => seconds,
                 None => now_seconds()?,
             };
-            let (xml, code) = strict_junit(&campaign, declaration.as_ref(), assessed_at);
+            let (xml, code) = match &declaration {
+                Some(declaration) => declared_junit(&campaign, declaration, assessed_at),
+                None => strict_junit(&campaign),
+            };
             write!(out, "{xml}")?;
             Ok(code)
         }
@@ -654,6 +659,33 @@ struct RunSpec {
     corpus: PathBuf,
     extended: bool,
     specs: Vec<PathBuf>,
+    declaration: Option<Declaration>,
+}
+
+/// Refuse a declared run for anything but the one built-in escrow the declaration names.
+fn check_declared_target(target: &str, declaration: &Declaration) -> Result<()> {
+    if EscrowFlavor::from_target_id(target).is_none() {
+        return Err(usage(format!(
+            "--declaration supports one built-in escrow target ({}), not `{target}`",
+            TARGETS.join(" or ")
+        )));
+    }
+    let declared = &declaration.profile.target.target_id;
+    if declared != target {
+        return Err(usage(format!(
+            "declaration target_id is `{declared}`, but --target is `{target}`"
+        )));
+    }
+    Ok(())
+}
+
+/// A refused checked campaign. Nothing ran and no artifact is written.
+fn checked_err(error: CheckedCampaignError) -> CliError {
+    match error {
+        CheckedCampaignError::Preparation(_) => CliError::Setup(error.to_string()),
+        CheckedCampaignError::UnsupportedTarget(_)
+        | CheckedCampaignError::IdentityMismatch { .. } => usage(error.to_string()),
+    }
 }
 
 fn generic_guided_scenarios(
@@ -719,7 +751,13 @@ fn run_campaigns(
         .ok_or_else(|| usage(format!("jobs must be between 1 and {MAX_CAMPAIGN_JOBS}")))?;
 
     let specs = read_specs(&spec.specs)?;
-    let engine = engine_with_specs(&specs, spec.extended);
+    let mut engine = engine_with_specs(&specs, spec.extended);
+    if let Some(declaration) = &spec.declaration {
+        check_declared_target(&spec.target, declaration)?;
+        let requirements = PropertyRequirements::from_profile(&declaration.profile)
+            .map_err(|e| usage(e.to_string()))?;
+        engine = engine.with_property_requirements(requirements);
+    }
     let targets = resolve_targets(&spec.target, &engine)?;
     let generic = specs
         .iter()
@@ -811,9 +849,14 @@ fn run_campaigns(
             }
             scenarios
         };
-        let Some(campaign) =
+        let campaign = if spec.declaration.is_some() {
+            engine
+                .run_campaign_checked(&t, spec.seed, &scenarios, jobs, cancelled)
+                .map_err(checked_err)?
+        } else {
             engine.run_campaign_parallel(&t, spec.seed, &scenarios, jobs, cancelled)
-        else {
+        };
+        let Some(campaign) = campaign else {
             return Err(cancelled_run(&targets, index, &completed));
         };
         let artifacts =
@@ -1333,28 +1376,100 @@ fn run_evidence_states(campaign: &Campaign) -> Vec<(&'static str, &'static str)>
         .collect()
 }
 
-/// The Framework's strict JUnit report, followed by one suite that records the selected policy
-/// and gates the campaign as a whole. Returns the report and the exit code.
-fn strict_junit(
-    campaign: &Campaign,
-    declaration: Option<&Declaration>,
-    assessed_at: u64,
-) -> (String, i32) {
-    let mut xml = render_junit_with_policy(campaign, JunitPolicy::RequireCompleteEvidence);
-    let setup_error = xml.contains("<error ");
+/// The Framework's evidence result for one declaration. Runtime, issuer policy and target are
+/// not observed here, so only the evidence result is used and no compatibility disposition is
+/// claimed. The validity window is judged at `assessed_at`.
+fn declared_scope(campaign: &Campaign, profile: &CompatibilityProfile, assessed_at: u64) -> String {
+    if assessed_at < profile.validity.not_before || assessed_at >= profile.validity.expires_at {
+        return "outside_validity_window".into();
+    }
+    let unobserved = ObservedProfileContext {
+        target: Evidence::Unavailable,
+        runtime: Evidence::Unavailable,
+        issuer_policy: Evidence::Unavailable,
+        scope: Evidence::Unavailable,
+    };
+    let evidence = campaign
+        .assess_compatibility_profile(profile, &unobserved, assessed_at)
+        .ok()
+        .map(|scoped| scoped.assessment.evidence);
+    match evidence {
+        Some(Evidence::Observed { value }) => serde_json::to_value(value)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string))
+            .unwrap_or_else(|| "unavailable".into()),
+        Some(Evidence::Missing) => "missing".into(),
+        _ => "unavailable".into(),
+    }
+}
+
+/// The gate over every run, declared or not. A passing declared subset hides nothing.
+fn disposition_reasons(campaign: &Campaign, scope: &str) -> Vec<String> {
     let mut reasons = Vec::new();
+    if scope != "satisfied" {
+        reasons.push(format!("declared scope is not satisfied: {scope}"));
+    }
     if campaign.runs.is_empty() {
         reasons.push("the campaign has no runs".to_string());
     }
-    if setup_error {
+    let has = |class: OutcomeClass| campaign.runs.iter().any(|run| run.outcome == class);
+    if has(OutcomeClass::SetupError) {
         reasons.push("a run had a setup error".into());
     }
-    if xml.contains("<failure ") {
-        reasons.push("a run failed or did not establish its required evidence".into());
+    if has(OutcomeClass::ExecutionFailure) {
+        reasons.push("a run was rejected unexpectedly".into());
     }
-    if xml.contains("<skipped ") {
-        reasons.push("a run was rejected, so its evidence is not established".into());
+    if has(OutcomeClass::InvariantViolation)
+        || campaign.runs.iter().any(|run| !run.findings.is_empty())
+        || run_evidence_states(campaign)
+            .iter()
+            .any(|(_, satisfaction)| *satisfaction == "violated")
+    {
+        reasons.push("a run recorded a violation".into());
     }
+    reasons
+}
+
+/// One gate suite appended to a JUnit report: its properties and one test case per gate.
+fn gate_suite(
+    xml: &mut String,
+    properties: &[(String, String)],
+    gates: &[(&str, &str, &[String])],
+) {
+    let failures = gates
+        .iter()
+        .filter(|(.., reasons)| !reasons.is_empty())
+        .count();
+    let mut suite = format!(
+        "  <testsuite name=\"tokenscope.required-evidence\" tests=\"{}\" failures=\"{failures}\" errors=\"0\" skipped=\"0\">\n    <properties>\n",
+        gates.len()
+    );
+    for (name, value) in properties {
+        suite.push_str(&format!(
+            "      <property name=\"{}\" value=\"{}\"/>\n",
+            xml_escape(name),
+            xml_escape(value)
+        ));
+    }
+    suite.push_str("    </properties>\n");
+    for (name, kind, reasons) in gates {
+        suite.push_str(&format!(
+            "    <testcase classname=\"tokenscope\" name=\"{name}\">\n"
+        ));
+        if !reasons.is_empty() {
+            suite.push_str(&format!(
+                "      <failure type=\"{kind}\">{}</failure>\n",
+                xml_escape(&reasons.join("; "))
+            ));
+        }
+        suite.push_str("    </testcase>\n");
+    }
+    suite.push_str("  </testsuite>\n");
+    let end = xml.rfind("</testsuites>").unwrap_or(xml.len());
+    xml.insert_str(end, &suite);
+}
+
+fn run_state_properties(campaign: &Campaign) -> Vec<(String, String)> {
     let mut properties = vec![(
         "tokenscope.junit_policy".to_string(),
         "require-complete-evidence".to_string(),
@@ -1371,93 +1486,97 @@ fn strict_junit(
             satisfaction.into(),
         ));
     }
-    match declaration {
-        None => properties.push((
-            "tokenscope.declaration".into(),
-            "none: only the campaign's own recorded requirements were applied".into(),
-        )),
-        Some(Declaration { profile, sha256 }) => {
-            // Runtime, issuer policy and target are not observed here, so only the Framework's
-            // evidence result is used, as a consistency check, and no compatibility disposition
-            // is claimed.
-            let unobserved = ObservedProfileContext {
-                target: Evidence::Unavailable,
-                runtime: Evidence::Unavailable,
-                issuer_policy: Evidence::Unavailable,
-                scope: Evidence::Unavailable,
-            };
-            let evidence = campaign
-                .assess_compatibility_profile(profile, &unobserved, assessed_at)
-                .ok()
-                .map(|scoped| scoped.assessment.evidence);
-            let consistency = match &evidence {
-                Some(Evidence::Observed { value }) => serde_json::to_value(value)
-                    .ok()
-                    .and_then(|v| v.as_str().map(str::to_string))
-                    .unwrap_or_else(|| "unavailable".into()),
-                Some(Evidence::Missing) => "missing".into(),
-                _ => "unavailable".into(),
-            };
-            let in_window = assessed_at >= profile.validity.not_before
-                && assessed_at < profile.validity.expires_at;
-            if !in_window {
-                reasons.push("the declaration is outside its validity window".into());
-            }
-            if consistency != "satisfied" {
-                reasons.push(format!(
-                    "the evidence is not consistent with the declaration: {consistency}"
-                ));
-            }
-            // A saved ledger can now carry identity. The product gate still checks
-            // consistency only, without independently observed profile context.
-            reasons.push(
-                "declaration identity binding is unavailable for acceptance in this report".into(),
-            );
-            properties.extend([
-                (
-                    "tokenscope.declaration".into(),
-                    format!("{} {}", profile.profile.id, profile.profile.version),
-                ),
-                ("tokenscope.declaration.sha256".into(), sha256.clone()),
-                (
-                    "tokenscope.declaration.binding".into(),
-                    "unavailable".into(),
-                ),
-                ("tokenscope.declaration.consistency".into(), consistency),
-                (
-                    "tokenscope.declaration.assessed_at".into(),
-                    assessed_at.to_string(),
-                ),
-                (
-                    "tokenscope.declaration.not_verified".into(),
-                    "runtime name and version, issuer policy, exclusions".into(),
-                ),
-            ]);
-        }
-    }
-    let mut suite = format!(
-        "  <testsuite name=\"tokenscope.required-evidence\" tests=\"1\" failures=\"{}\" errors=\"0\" skipped=\"0\">\n    <properties>\n",
-        usize::from(!reasons.is_empty())
+    properties
+}
+
+/// Strict JUnit against a declaration: the historical test cases, then declared-scope
+/// satisfaction and campaign disposition as two separate results. Returns the report and the
+/// exit code.
+fn declared_junit(
+    campaign: &Campaign,
+    declaration: &Declaration,
+    assessed_at: u64,
+) -> (String, i32) {
+    let Declaration { profile, sha256 } = declaration;
+    let mut xml = render_junit(campaign);
+    let scope = declared_scope(campaign, profile, assessed_at);
+    let scope_reasons: Vec<String> = (scope != "satisfied")
+        .then(|| format!("declared scope is not satisfied: {scope}"))
+        .into_iter()
+        .collect();
+    let reasons = disposition_reasons(campaign, &scope);
+    let disposition = if reasons.is_empty() {
+        "accepted"
+    } else {
+        "not_accepted"
+    };
+    let mut properties = run_state_properties(campaign);
+    properties.extend(
+        [
+            (
+                "tokenscope.declaration",
+                format!("{} {}", profile.profile.id, profile.profile.version),
+            ),
+            ("tokenscope.declaration.sha256", sha256.clone()),
+            (
+                "tokenscope.declaration.assessed_at",
+                assessed_at.to_string(),
+            ),
+            (
+                "tokenscope.declaration.not_verified",
+                "runtime name and version, issuer policy, exclusions".into(),
+            ),
+            ("tokenscope.declared_scope", scope),
+            ("tokenscope.campaign_disposition", disposition.into()),
+        ]
+        .map(|(name, value)| (name.to_string(), value)),
     );
-    for (name, value) in &properties {
-        suite.push_str(&format!(
-            "      <property name=\"{}\" value=\"{}\"/>\n",
-            xml_escape(name),
-            xml_escape(value)
-        ));
-    }
-    suite.push_str(
-        "    </properties>\n    <testcase classname=\"tokenscope\" name=\"required evidence gate\">\n",
+    gate_suite(
+        &mut xml,
+        &properties,
+        &[
+            ("declared scope", "declared-scope", &scope_reasons),
+            ("campaign disposition", "campaign-disposition", &reasons),
+        ],
     );
-    if !reasons.is_empty() {
-        suite.push_str(&format!(
-            "      <failure type=\"required-evidence\">{}</failure>\n",
-            xml_escape(&reasons.join("; "))
-        ));
+    let code = if campaign.totals().setup_errors > 0 {
+        EXIT_SETUP
+    } else if reasons.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_VIOLATIONS
+    };
+    (xml, code)
+}
+
+/// The Framework's strict JUnit report, followed by one suite that records the selected policy
+/// and gates the campaign as a whole. Returns the report and the exit code.
+fn strict_junit(campaign: &Campaign) -> (String, i32) {
+    let mut xml = render_junit_with_policy(campaign, JunitPolicy::RequireCompleteEvidence);
+    let setup_error = xml.contains("<error ");
+    let mut reasons = Vec::new();
+    if campaign.runs.is_empty() {
+        reasons.push("the campaign has no runs".to_string());
     }
-    suite.push_str("    </testcase>\n  </testsuite>\n");
-    let end = xml.rfind("</testsuites>").unwrap_or(xml.len());
-    xml.insert_str(end, &suite);
+    if setup_error {
+        reasons.push("a run had a setup error".into());
+    }
+    if xml.contains("<failure ") {
+        reasons.push("a run failed or did not establish its required evidence".into());
+    }
+    if xml.contains("<skipped ") {
+        reasons.push("a run was rejected, so its evidence is not established".into());
+    }
+    let mut properties = run_state_properties(campaign);
+    properties.push((
+        "tokenscope.declaration".into(),
+        "none: only the campaign's own recorded requirements were applied".into(),
+    ));
+    gate_suite(
+        &mut xml,
+        &properties,
+        &[("required evidence gate", "required-evidence", &reasons)],
+    );
     let code = if setup_error {
         EXIT_SETUP
     } else if reasons.is_empty() {
@@ -1900,6 +2019,7 @@ mod cancellation_tests {
             corpus: PathBuf::from(DEFAULT_CORPUS),
             extended: false,
             specs: Vec::new(),
+            declaration: None,
         }
     }
 
@@ -1923,6 +2043,90 @@ mod cancellation_tests {
             "{message}"
         );
         assert!(out.is_empty(), "no result may look complete");
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
+    #[test]
+    fn a_cancelled_declared_run_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let declaration = dir.path().join("declaration.json");
+        fs::write(
+            &declaration,
+            r#"{"kind":"compatibility_profile","schema_version":1,
+            "profile":{"id":"cancel","version":"1"},
+            "target":{"target_id":"demo-escrow-corrected","program_id":"11111111111111111111111111111111",
+            "elf_sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "runtime":{"name":"local","version":"1",
+            "dependency_lock_sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "issuer_policy":{"declaration":{"id":"synthetic","version":"1"},
+            "sha256":"0000000000000000000000000000000000000000000000000000000000000000"},
+            "scope":{"kind":"campaign","observation_model":"escrow","scenario_ids":["sc_0123456789abcdef"]},
+            "exclusions":[],"validity":{"not_before":1,"expires_at":2},
+            "required_properties":[{"property":{"producer_namespace":"campaign_registry",
+            "property_id":"INV-ACCT-001","definition_version":"tokenscope-framework/escrow/v1"},
+            "positions":[0],"allow_inapplicable":false}]}"#,
+        )
+        .unwrap();
+        let mut declared = spec("demo-escrow-corrected");
+        declared.declaration = Some(read_declaration(&declaration).unwrap());
+        let mut out = Vec::new();
+        let flag = AtomicBool::new(true);
+        let error = run_campaigns(&declared, out_dir.clone(), &mut out, &flag)
+            .expect_err("a cancelled run is not a success");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        assert!(error.to_string().contains("results are incomplete"));
+        assert!(!out_dir.exists(), "no artifact may be written");
+    }
+
+    /// Sets the flag when the run first writes, which guided generation does after the
+    /// command's own cancellation check and before the checked engine call.
+    struct CancelOnWrite<'a>(&'a AtomicBool);
+
+    impl Write for CancelOnWrite<'_> {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            self.0.store(true, Ordering::Relaxed);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_declared_run_cancelled_inside_the_checked_call_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let out_dir = dir.path().join("out");
+        let sample =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/components/framework");
+        let components = fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integration/components.toml"),
+        )
+        .unwrap();
+        let revision = components
+            .split("[framework]")
+            .nth(1)
+            .and_then(|s| s.lines().find_map(|l| l.strip_prefix("rev = \"")))
+            .and_then(|l| l.strip_suffix('"'))
+            .unwrap();
+        let mut declared = spec("demo-escrow-corrected");
+        declared.strategy = Strategy::Guided;
+        declared.count = 1;
+        declared.declaration = Some(
+            read_declaration(
+                &sample
+                    .join(revision)
+                    .join("fixtures/declaration-identity/declaration-v1.json"),
+            )
+            .unwrap(),
+        );
+        let flag = AtomicBool::new(false);
+        let error = run_campaigns(&declared, out_dir.clone(), &mut CancelOnWrite(&flag), &flag)
+            .expect_err("a cancelled run is not a success");
+        assert!(flag.load(Ordering::Relaxed), "the run wrote nothing");
+        assert_eq!(error.exit_code(), EXIT_SETUP);
+        assert!(error.to_string().contains("results are incomplete"));
         assert!(!out_dir.exists(), "no artifact may be written");
     }
 

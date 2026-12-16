@@ -2197,18 +2197,14 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
     let (code, xml, err) = check("matching", &declaration, &[]);
     assert_eq!(code, 1, "{xml}{err}");
     assert_eq!(
-        junit_property(&xml, "tokenscope.declaration.binding"),
+        junit_property(&xml, "tokenscope.declared_scope"),
         "unavailable"
     );
     assert_eq!(
-        junit_property(&xml, "tokenscope.declaration.consistency"),
-        "unavailable"
+        junit_property(&xml, "tokenscope.campaign_disposition"),
+        "not_accepted"
     );
-    assert!(
-        xml.contains("declaration identity binding is unavailable"),
-        "{xml}"
-    );
-    assert!(!xml.contains("tokenscope.declaration.evidence"), "{xml}");
+    assert!(!xml.contains("tokenscope.declaration.binding"), "{xml}");
     assert_eq!(
         junit_property(&xml, "tokenscope.run.0.completeness"),
         "complete"
@@ -2274,19 +2270,22 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
         let (code, xml, err) = check(name, &value, &[]);
         assert_eq!(code, 1, "{name}: {xml}{err}");
         assert_ne!(
-            junit_property(&xml, "tokenscope.declaration.consistency"),
+            junit_property(&xml, "tokenscope.declared_scope"),
             "satisfied",
             "{name}"
         );
         assert_eq!(
-            junit_property(&xml, "tokenscope.declaration.binding"),
-            "unavailable",
+            junit_property(&xml, "tokenscope.campaign_disposition"),
+            "not_accepted",
             "{name}"
         );
     }
     let (code, xml, _) = check("expired", &declaration, &["--assessed-at", "4000000000"]);
     assert_eq!(code, 1);
-    assert!(xml.contains("outside its validity window"), "{xml}");
+    assert_eq!(
+        junit_property(&xml, "tokenscope.declared_scope"),
+        "outside_validity_window"
+    );
 
     // A run that recorded no declaration is not verified retroactively.
     let archived = saved_evidence_sample("legacy.json");
@@ -2310,7 +2309,7 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
 }
 
 #[test]
-fn saved_declaration_identity_limits_consistency_without_changing_recorded_results() {
+fn the_reviewed_bound_sample_is_accepted_and_every_other_saved_identity_is_not() {
     let samples = framework_fixtures().join("declaration-identity");
     let sums = fs::read_to_string(samples.join("SHA256SUMS")).unwrap();
     assert_eq!(
@@ -2325,7 +2324,7 @@ fn saved_declaration_identity_limits_consistency_without_changing_recorded_resul
         );
     }
 
-    for (campaign, declaration, consistency, satisfaction) in [
+    for (campaign, declaration, scope, satisfaction) in [
         ("bound", "declaration", "satisfied", "held"),
         ("bound", "declaration-edited", "unavailable", "held"),
         (
@@ -2346,9 +2345,14 @@ fn saved_declaration_identity_limits_consistency_without_changing_recorded_resul
             &id,
             &["--declaration", s(&file), "--assessed-at", "2"],
         );
-        assert_eq!(shown.code, 1, "{}", shown.stderr);
+        let accepted = scope == "satisfied";
+        assert_eq!(shown.code, i32::from(!accepted), "{}", shown.stderr);
         let property = |name| junit_property(&shown.stdout, name);
-        assert_eq!(property("tokenscope.declaration.consistency"), consistency);
+        assert_eq!(property("tokenscope.declared_scope"), scope);
+        assert_eq!(
+            property("tokenscope.campaign_disposition"),
+            if accepted { "accepted" } else { "not_accepted" }
+        );
         assert_eq!(property("tokenscope.run.0.satisfaction"), satisfaction);
         assert_eq!(
             property("tokenscope.declaration.sha256"),
@@ -2418,8 +2422,8 @@ fn v08_no_unbound_artifact_is_accepted_for_a_declaration() {
         let declared = strict_report(&out, &id, &["--declaration", s(&path)]);
         assert_eq!(declared.code, 1, "{}: {}", case.name, declared.stderr);
         assert_eq!(
-            junit_property(&declared.stdout, "tokenscope.declaration.binding"),
-            "unavailable",
+            junit_property(&declared.stdout, "tokenscope.campaign_disposition"),
+            "not_accepted",
             "{}",
             case.name
         );
@@ -2434,7 +2438,7 @@ fn v08_no_unbound_artifact_is_accepted_for_a_declaration() {
             );
         }
         // Strict reporting without a declaration makes no statement about one.
-        assert!(!plain.stdout.contains("tokenscope.declaration.binding"));
+        assert!(!plain.stdout.contains("tokenscope.declared_scope"));
         assert_eq!(plain.code, i32::from(case.name != "held"), "{}", case.name);
         assert_eq!(
             fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
@@ -2443,6 +2447,515 @@ fn v08_no_unbound_artifact_is_accepted_for_a_declaration() {
             case.name
         );
     }
+}
+
+// ---- Recording with a declaration ----
+
+const CORRECTED_PROGRAM: &str = "CZ1fLMupi9EtD8tJ7fCDn6W9A3VMe4ZWzyHXrrKbDFUZ";
+
+/// The digest the product registers for its own build.
+fn build_lock() -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.lock");
+    tokenscope_executor::sha256_hex(&fs::read(path).unwrap())
+}
+
+fn fixture_digest(name: &str) -> String {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../integration/fixtures/SHA256SUMS");
+    fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .find_map(|line| {
+            let (digest, file) = line.split_once("  ")?;
+            (file == name).then(|| digest.to_string())
+        })
+        .unwrap()
+}
+
+/// A declaration for the corrected escrow as this build would execute it.
+fn corrected_declaration(scenarios: &[String], properties: &[&str]) -> serde_json::Value {
+    let required: Vec<_> = properties
+        .iter()
+        .map(|id| {
+            serde_json::json!({
+                "property": {
+                    "producer_namespace": "campaign_registry",
+                    "property_id": id,
+                    "definition_version": "tokenscope-framework/escrow/v1"
+                },
+                "positions": [0],
+                "allow_inapplicable": false
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "kind": "compatibility_profile",
+        "schema_version": 1,
+        "profile": {"id": "recording-control", "version": "1"},
+        "target": {
+            "target_id": FIXED,
+            "program_id": CORRECTED_PROGRAM,
+            "elf_sha256": fixture_digest("demo_escrow_corrected.so")
+        },
+        "runtime": {"name": "local", "version": "1", "dependency_lock_sha256": build_lock()},
+        "issuer_policy": {
+            "declaration": {"id": "synthetic-issuer", "version": "1"},
+            "sha256": "c".repeat(64)
+        },
+        "scope": {"kind": "campaign", "observation_model": "escrow", "scenario_ids": scenarios},
+        "exclusions": [],
+        "validity": {"not_before": 1_700_000_000_u64, "expires_at": 4_000_000_000_u64},
+        "required_properties": required
+    })
+}
+
+fn write_json(dir: &Path, name: &str, value: &serde_json::Value) -> std::path::PathBuf {
+    let path = dir.join(name);
+    fs::write(&path, value.to_string()).unwrap();
+    path
+}
+
+fn saved_campaign(out: &Path) -> (String, Campaign) {
+    let json = fs::read_to_string(only_dir(out).join("campaign.json")).unwrap();
+    let campaign = Campaign::from_json(&json).unwrap();
+    (json, campaign)
+}
+
+/// `run` over the corrected escrow with the given scenario selection.
+fn run_corrected(out: &Path, selection: &[&str], extra: &[&str]) -> Out {
+    let mut args = vec!["run", "--target", FIXED, "--seed", "7", "--out", s(out)];
+    args.extend_from_slice(selection);
+    args.extend_from_slice(extra);
+    tokenscope(&args)
+}
+
+#[test]
+fn a_declared_run_records_bound_ledgers_that_can_be_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let selection = ["--no-suite", "--count", "4"];
+    let plain = dir.path().join("plain");
+    assert_eq!(run_corrected(&plain, &selection, &[]).code, 0);
+    let (plain_json, plain_campaign) = saved_campaign(&plain);
+    assert!(!plain_json.contains("required_property_evidence"));
+
+    // A probe shows which scenarios give the property an applicable verdict. A pass with no
+    // applicable check is left undeclared, where it does not fail the campaign.
+    let all: Vec<_> = plain_campaign
+        .runs
+        .iter()
+        .map(|run| run.scenario_id.clone())
+        .collect();
+    let probe = write_json(
+        dir.path(),
+        "probe.json",
+        &corrected_declaration(&all, &["INV-ACCT-001"]),
+    );
+    let out = dir.path().join("probe");
+    run_corrected(&out, &selection, &["--declaration", s(&probe)]);
+    let (_, campaign) = saved_campaign(&out);
+    let shown = strict_report(&out, &campaign.id, &["--declaration", s(&probe)]);
+    assert_eq!(shown.code, 1, "{}", shown.stdout);
+    let ids: Vec<_> = all
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| {
+            let property = format!("tokenscope.run.{index}.satisfaction");
+            junit_property(&shown.stdout, &property) == "held"
+        })
+        .map(|(_, id)| id.clone())
+        .collect();
+    assert!(!ids.is_empty() && ids.len() < all.len(), "{ids:?}");
+    let declaration = write_json(
+        dir.path(),
+        "declaration.json",
+        &corrected_declaration(&ids, &["INV-ACCT-001"]),
+    );
+    let digest = tokenscope_executor::sha256_hex(&fs::read(&declaration).unwrap());
+    let mut recorded = Vec::new();
+    for jobs in ["1", "4"] {
+        let out = dir.path().join(jobs);
+        let shown = run_corrected(
+            &out,
+            &selection,
+            &["--declaration", s(&declaration), "--jobs", jobs],
+        );
+        assert_eq!(shown.code, 0, "{}{}", shown.stdout, shown.stderr);
+        recorded.push((out, saved_campaign(&dir.path().join(jobs))));
+    }
+    // Serial and parallel runs store identical bytes, and recording changes no outcome.
+    assert_eq!(recorded[0].1.0, recorded[1].1.0);
+    let (out, (json, campaign)) = &recorded[0];
+    assert_eq!(json.matches(&digest).count(), ids.len());
+    for (run, before) in campaign.runs.iter().zip(&plain_campaign.runs) {
+        assert_eq!(run.outcome, before.outcome);
+        assert_eq!(run.scenario, before.scenario);
+    }
+
+    let id = &campaign.id;
+    let shown = strict_report(out, id, &["--declaration", s(&declaration)]);
+    assert_eq!(shown.code, 0, "{}{}", shown.stdout, shown.stderr);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.declared_scope"),
+        "satisfied"
+    );
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+        "accepted"
+    );
+
+    // The same version with different bytes is a different declaration.
+    let mut edited = corrected_declaration(&ids, &["INV-ACCT-001"]);
+    edited["issuer_policy"]["sha256"] = "d".repeat(64).into();
+    let edited = write_json(dir.path(), "edited.json", &edited);
+    let shown = strict_report(out, id, &["--declaration", s(&edited)]);
+    assert_eq!(shown.code, 1, "{}", shown.stdout);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.declared_scope"),
+        "unavailable"
+    );
+
+    // A declared scenario the run does not contain.
+    let mut more = ids.clone();
+    more.push("sc_0123456789abcdef".into());
+    let more = write_json(
+        dir.path(),
+        "more.json",
+        &corrected_declaration(&more, &["INV-ACCT-001"]),
+    );
+    let out = dir.path().join("missing");
+    assert_eq!(
+        run_corrected(&out, &selection, &["--declaration", s(&more)]).code,
+        0
+    );
+    let (_, campaign) = saved_campaign(&out);
+    let shown = strict_report(&out, &campaign.id, &["--declaration", s(&more)]);
+    assert_eq!(shown.code, 1, "{}", shown.stdout);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.declared_scope"),
+        "incomplete"
+    );
+}
+
+#[test]
+fn a_satisfied_declared_subset_hides_no_failure_elsewhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let selection = ["--suite", "core", "--count", "0"];
+    let plain = dir.path().join("plain");
+    run_corrected(&plain, &selection, &[]);
+    let (_, plain_campaign) = saved_campaign(&plain);
+    let passing = plain_campaign
+        .runs
+        .iter()
+        .find(|run| run.outcome == OutcomeClass::Pass)
+        .unwrap()
+        .scenario_id
+        .clone();
+    assert!(
+        plain_campaign
+            .runs
+            .iter()
+            .any(|run| run.outcome == OutcomeClass::ExecutionFailure)
+    );
+
+    // Each property set leaves the corrected core suite not accepted.
+    for (name, properties) in [
+        ("acct", &["INV-ACCT-001"][..]),
+        ("solv", &["INV-SOLV-001"][..]),
+        ("both", &["INV-SOLV-001", "INV-CUST-001"][..]),
+    ] {
+        let declaration = write_json(
+            dir.path(),
+            &format!("{name}.json"),
+            &corrected_declaration(std::slice::from_ref(&passing), properties),
+        );
+        let out = dir.path().join(name);
+        run_corrected(&out, &selection, &["--declaration", s(&declaration)]);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(&declaration)]);
+        assert_eq!(shown.code, 1, "{name}: {}", shown.stdout);
+        assert_eq!(
+            junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+            "not_accepted",
+            "{name}"
+        );
+        assert!(shown.stdout.contains("rejected unexpectedly"), "{name}");
+        if name == "acct" {
+            assert_eq!(
+                junit_property(&shown.stdout, "tokenscope.declared_scope"),
+                "satisfied"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_vulnerable_escrow_and_undeclared_violations_are_not_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let run = |out: &Path, extra: &[&str]| {
+        let mut args = vec![
+            "run",
+            "--target",
+            VULN,
+            "--suite",
+            "core",
+            "--count",
+            "0",
+            "--out",
+            s(out),
+        ];
+        args.extend_from_slice(extra);
+        tokenscope(&args)
+    };
+    let plain = dir.path().join("plain");
+    assert_eq!(run(&plain, &[]).code, 1);
+    let (_, campaign) = saved_campaign(&plain);
+    let elf = fixture_digest("demo_escrow_vulnerable.so");
+    let program = campaign
+        .runs
+        .iter()
+        .filter_map(|run| run.trace.as_ref()?.provenance.as_ref())
+        .flat_map(|provenance| &provenance.program_elf_sha256)
+        .find_map(|(program, digest)| (*digest == elf).then(|| program.clone()))
+        .unwrap();
+    let ids = |class: OutcomeClass| -> Vec<String> {
+        campaign
+            .runs
+            .iter()
+            .filter(|run| run.outcome == class)
+            .map(|run| run.scenario_id.clone())
+            .collect()
+    };
+    let declare = |name: &str, scenarios: &[String]| {
+        let mut declaration = corrected_declaration(scenarios, &["INV-ACCT-001"]);
+        declaration["target"] =
+            serde_json::json!({"target_id": VULN, "program_id": program, "elf_sha256": elf});
+        write_json(dir.path(), name, &declaration)
+    };
+    let judge = |name: &str, declaration: &Path| {
+        let out = dir.path().join(name);
+        assert_eq!(run(&out, &["--declaration", s(declaration)]).code, 1);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(declaration)]);
+        assert_eq!(shown.code, 1, "{name}: {}", shown.stdout);
+        assert_eq!(
+            junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+            "not_accepted"
+        );
+        shown.stdout
+    };
+
+    // Declaring a violating scenario violates the declared scope.
+    let violating = ids(OutcomeClass::InvariantViolation);
+    let shown = judge("violating", &declare("violating.json", &violating));
+    assert_eq!(
+        junit_property(&shown, "tokenscope.declared_scope"),
+        "violated"
+    );
+
+    // A violation outside the declared scope still fails the campaign.
+    let holding = ids(OutcomeClass::Pass).into_iter().find(|id| {
+        let out = dir.path().join(format!("probe-{id}"));
+        let declaration = declare(&format!("{id}.json"), std::slice::from_ref(id));
+        run(&out, &["--declaration", s(&declaration)]);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(&declaration)]);
+        junit_property(&shown.stdout, "tokenscope.declared_scope") == "satisfied"
+    });
+    let holding = [holding.expect("a vulnerable-escrow scenario that holds")];
+    let shown = judge("undeclared", &declare("undeclared.json", &holding));
+    assert_eq!(
+        junit_property(&shown, "tokenscope.declared_scope"),
+        "satisfied"
+    );
+    assert!(shown.contains("a run recorded a violation"), "{shown}");
+}
+
+#[test]
+fn another_definition_version_or_position_is_not_accepted() {
+    let dir = tempfile::tempdir().unwrap();
+    let selection = ["--no-suite", "--count", "1"];
+    let plain = dir.path().join("plain");
+    assert_eq!(run_corrected(&plain, &selection, &[]).code, 0);
+    let ids = vec![saved_campaign(&plain).1.runs[0].scenario_id.clone()];
+    let good = corrected_declaration(&ids, &["INV-ACCT-001"]);
+    for (name, pointer, value, expected) in [
+        (
+            "good",
+            "/profile/version",
+            serde_json::json!("1"),
+            "satisfied",
+        ),
+        (
+            "definition",
+            "/required_properties/0/property/definition_version",
+            serde_json::json!("tokenscope-framework/escrow/v2"),
+            "incomplete",
+        ),
+        (
+            "position",
+            "/required_properties/0/positions",
+            serde_json::json!([50]),
+            "incomplete",
+        ),
+    ] {
+        let mut declaration = good.clone();
+        *declaration.pointer_mut(pointer).unwrap() = value;
+        let path = write_json(dir.path(), &format!("{name}.json"), &declaration);
+        let out = dir.path().join(name);
+        let ran = run_corrected(&out, &selection, &["--declaration", s(&path)]);
+        assert_eq!(ran.code, 0, "{name}: {}", ran.stderr);
+        let (_, campaign) = saved_campaign(&out);
+        let shown = strict_report(&out, &campaign.id, &["--declaration", s(&path)]);
+        assert_eq!(
+            junit_property(&shown.stdout, "tokenscope.declared_scope"),
+            expected,
+            "{name}"
+        );
+        assert_eq!(shown.code, i32::from(expected != "satisfied"), "{name}");
+    }
+}
+
+#[test]
+fn a_setup_error_in_an_undeclared_run_exits_three() {
+    let dir = tempfile::tempdir().unwrap();
+    let samples = framework_fixtures().join("declaration-identity");
+    let json = fs::read_to_string(samples.join("campaign-bound-v1.json")).unwrap();
+    let mut campaign = Campaign::from_json(&json).unwrap();
+    let mut broken = campaign.runs[0].clone();
+    broken.scenario.seed += 1;
+    broken.scenario_id = broken.scenario.id();
+    broken.outcome = OutcomeClass::SetupError;
+    broken.trace = None;
+    campaign.runs.push(broken);
+    let campaign = Campaign::new(campaign.target, campaign.seed, campaign.runs);
+    let id = store_saved_campaign(dir.path(), &campaign.to_json());
+    let declaration = samples.join("declaration-v1.json");
+    let shown = strict_report(
+        dir.path(),
+        &id,
+        &["--declaration", s(&declaration), "--assessed-at", "2"],
+    );
+    assert_eq!(shown.code, 3, "{}{}", shown.stdout, shown.stderr);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.declared_scope"),
+        "satisfied"
+    );
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.campaign_disposition"),
+        "not_accepted"
+    );
+}
+
+#[test]
+fn a_declared_run_refuses_before_execution_and_writes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let scenarios = vec!["sc_887f80cfe420065b".to_string()];
+    let good = corrected_declaration(&scenarios, &["INV-ACCT-001"]);
+    let changed = |name: &str, pointer: &str, value: serde_json::Value| {
+        let mut declaration = good.clone();
+        *declaration.pointer_mut(pointer).unwrap() = value;
+        write_json(dir.path(), name, &declaration)
+    };
+    let out = dir.path().join("out");
+    let run = |target: &str, declaration: &Path, env: &[(&str, &str)]| {
+        tokenscope_env(
+            &[
+                "run",
+                "--target",
+                target,
+                "--no-suite",
+                "--count",
+                "2",
+                "--out",
+                s(&out),
+                "--declaration",
+                s(declaration),
+            ],
+            env,
+        )
+    };
+
+    for (field, pointer, value) in [
+        ("program_id", "/target/program_id", "1".repeat(32)),
+        ("elf_sha256", "/target/elf_sha256", "d".repeat(64)),
+        (
+            "dependency_lock_sha256",
+            "/runtime/dependency_lock_sha256",
+            "e".repeat(64),
+        ),
+    ] {
+        let path = changed(&format!("{field}.json"), pointer, value.clone().into());
+        let shown = run(FIXED, &path, &[]);
+        assert_eq!(shown.code, 2, "{field}: {}{}", shown.stdout, shown.stderr);
+        assert!(
+            shown
+                .stderr
+                .contains(&format!("{field} mismatch: expected `{value}`, prepared `")),
+            "{}",
+            shown.stderr
+        );
+        assert!(!out.exists(), "{field}");
+    }
+    // The reviewed sample names a synthetic lock, so this build must refuse it.
+    let sample = framework_fixtures().join("declaration-identity/declaration-v1.json");
+    let shown = run(FIXED, &sample, &[]);
+    assert_eq!(shown.code, 2, "{}", shown.stderr);
+    assert!(shown.stderr.contains("dependency_lock_sha256 mismatch"));
+
+    let good = write_json(dir.path(), "good.json", &good);
+    let batch = changed(
+        "batch.json",
+        "/scope",
+        serde_json::json!({"kind": "batch", "input_sha256": "f".repeat(64)}),
+    );
+    let broken = dir.path().join("broken.json");
+    fs::write(&broken, "{").unwrap();
+    for (target, path, message) in [
+        (VULN, &good, "declaration target_id is"),
+        ("demo-escrow", &good, "one built-in escrow target"),
+        ("my-escrow-corrected", &good, "one built-in escrow target"),
+        (FIXED, &batch, "batch"),
+        (FIXED, &broken, "broken.json"),
+        (FIXED, &dir.path().join("absent.json"), "cannot read"),
+    ] {
+        let shown = run(target, path, &[]);
+        assert_eq!(shown.code, 2, "{target}: {}", shown.stderr);
+        assert!(
+            shown.stderr.contains(message),
+            "{message}: {}",
+            shown.stderr
+        );
+        assert!(!out.exists());
+    }
+
+    // Unreadable programs are a setup failure found during preparation.
+    let empty = dir.path().join("no-programs");
+    fs::create_dir(&empty).unwrap();
+    let shown = run(FIXED, &good, &[("TOKENSCOPE_PROGRAM_DIR", s(&empty))]);
+    assert_eq!(shown.code, 3, "{}", shown.stderr);
+    assert!(
+        shown.stderr.contains("preparation failed"),
+        "{}",
+        shown.stderr
+    );
+    assert!(!out.exists());
+
+    let config = tokenscope(&["run", "--config", s(&good), "--declaration", s(&good)]);
+    assert_eq!(config.code, 2, "{}", config.stderr);
+    let spec = tokenscope(&[
+        "run",
+        "--target",
+        FIXED,
+        "--spec",
+        s(&good),
+        "--declaration",
+        s(&good),
+    ]);
+    assert_eq!(spec.code, 2, "{}", spec.stderr);
+    assert!(
+        spec.stderr.contains("cannot be used with"),
+        "{}",
+        spec.stderr
+    );
 }
 
 // ---- Read-only scenario inventory ----
