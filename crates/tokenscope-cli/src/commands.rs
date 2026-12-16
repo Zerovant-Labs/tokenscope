@@ -312,9 +312,13 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             corpus,
             snapshot,
             import,
+            compare,
         } => {
             if let Some(path) = import {
-                return tui_saved(&path, snapshot, out);
+                return match compare {
+                    Some(other) => tui_compare(&path, &other, snapshot, out),
+                    None => tui_saved(&path, snapshot, out),
+                };
             }
             let opts = tokenscope_tui::Options {
                 target,
@@ -1065,6 +1069,50 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             Ok(EXIT_OK)
         }
     }
+}
+
+/// Rows of a comparison snapshot: enough for the whole page before empty rows are dropped.
+const COMPARISON_SNAPSHOT_ROWS: u16 = 2_000;
+
+/// Compare two trusted saved campaigns. Both files are read and validated, never executed.
+fn tui_compare(
+    left: &Path,
+    right: &Path,
+    snapshot: Option<String>,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    use tokenscope_tui::Screen;
+    let load =
+        |path: &Path| crate::evidence_view::load(path, crate::ViewKind::Campaign).map_err(usage);
+    let app = tokenscope_tui::App::from_comparison(load(left)?, load(right)?).map_err(usage)?;
+    match snapshot {
+        Some(name) => {
+            let screen =
+                Screen::parse(&name).ok_or_else(|| usage(format!("unknown screen `{name}`")))?;
+            let page = tokenscope_tui::snapshot_saved(app, screen, 140, COMPARISON_SNAPSHOT_ROWS);
+            write!(out, "{}", without_padding(&page))?;
+        }
+        None => {
+            tokenscope_tui::run_interactive_saved(app)
+                .map_err(|e| CliError::Setup(format!("terminal error: {e}")))?;
+        }
+    }
+    Ok(EXIT_OK)
+}
+
+/// Keep one of each run of empty bordered rows, so a tall snapshot ends where its text does.
+fn without_padding(page: &str) -> String {
+    let mut kept = String::with_capacity(page.len());
+    let mut previous_empty = false;
+    for line in page.lines() {
+        let empty = line.trim_matches(['│', ' ']).is_empty();
+        if !(empty && previous_empty) {
+            kept.push_str(line);
+            kept.push('\n');
+        }
+        previous_empty = empty;
+    }
+    kept
 }
 
 /// Display a trusted saved campaign. The file is read and validated, never executed.

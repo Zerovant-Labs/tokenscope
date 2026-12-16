@@ -228,6 +228,10 @@ pub enum Command {
             conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus"]
         )]
         import: Option<PathBuf>,
+        /// Compare the `--import` campaign with a second saved one, read-only. Evidence that
+        /// cannot be compared is flagged before anything else. Exits `0` either way.
+        #[arg(long, value_name = "CAMPAIGN_JSON", requires = "import")]
+        compare: Option<PathBuf>,
     },
     /// Manage the regression corpus.
     Corpus {
@@ -432,6 +436,60 @@ mod tests {
             String::from_utf8(out).unwrap(),
             String::from_utf8(err).unwrap(),
         )
+    }
+
+    #[test]
+    fn tui_compare_shows_two_saved_campaigns_without_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |name: &str, body: String| {
+            let path = dir.path().join(name);
+            fs::write(&path, body).unwrap();
+            path.to_str().unwrap().to_string()
+        };
+        let left = write("left.json", sample("legacy.json"));
+        let right = write("right.json", sample("campaign-v1.json"));
+        let compare = |a: &str, b: &str| {
+            tokenscope(&[
+                "tui",
+                "--import",
+                a,
+                "--compare",
+                b,
+                "--snapshot",
+                "dashboard",
+            ])
+        };
+        let (code, out, err) = compare(&left, &right);
+        assert_eq!(code, 0, "{err}");
+        for expected in [
+            "NOT COMPARABLE: incompatible",
+            "left source:",
+            "right source:",
+            "differences: not computed",
+        ] {
+            assert!(out.contains(expected), "{expected}\n{out}");
+        }
+        // Each side is named by the digest of the bytes read, and the page is not padded out.
+        for name in ["legacy.json", "campaign-v1.json"] {
+            assert!(
+                out.contains(&evidence_sha256(sample(name).as_bytes())),
+                "{out}"
+            );
+        }
+        assert!(out.lines().count() < 80, "{out}");
+        assert_eq!(fs::read_to_string(&left).unwrap(), sample("legacy.json"));
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 2);
+
+        // A second file needs a first one, and both are input-checked.
+        let (code, out, _) = tokenscope(&["tui", "--compare", &right]);
+        assert_eq!((code, out.as_str()), (2, ""));
+        let report = write("report.json", sample("report-v1.json"));
+        for (a, b) in [(&left, &report), (&report, &left)] {
+            let (code, out, err) = compare(a, b);
+            assert_eq!(code, 2, "{err}");
+            assert!(out.is_empty() && err.contains("error:"), "{err}");
+        }
+        assert_eq!(compare(&left, "absent.json").0, 2);
     }
 
     #[test]
