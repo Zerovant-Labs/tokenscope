@@ -2066,10 +2066,25 @@ fn v08_mismatched_and_unestablished_identity_are_never_property_verified() {
         evidence_sha256(sums.as_bytes()),
         "b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d"
     );
-    for (name, verified, complete) in [
-        ("campaign-bound-v1.json", "1", "complete: true"),
-        ("campaign-mismatched-v1.json", "0", "complete: false"),
-        ("campaign-unbound-v1.json", "0", "complete: false"),
+    for (name, verified, complete, binding) in [
+        (
+            "campaign-bound-v1.json",
+            "1",
+            "complete: true",
+            "binding: bound (as recorded",
+        ),
+        (
+            "campaign-mismatched-v1.json",
+            "0",
+            "complete: false",
+            "binding: mismatched",
+        ),
+        (
+            "campaign-unbound-v1.json",
+            "0",
+            "complete: false",
+            "binding: unestablished",
+        ),
     ] {
         let bytes = std::fs::read(dir.join(name)).unwrap();
         let line = format!("{}  {name}", evidence_sha256(&bytes));
@@ -2085,5 +2100,36 @@ fn v08_mismatched_and_unestablished_identity_are_never_property_verified() {
         );
         let properties = snapshot_saved(load(), Screen::parse("invariants").unwrap(), 140, 40);
         assert!(properties.contains(complete), "{name}\n{properties}");
+        assert!(properties.contains(binding), "{name}\n{properties}");
+        assert!(
+            properties.contains("declaration sha256:"),
+            "{name}\n{properties}"
+        );
     }
+
+    let historical = snapshot_saved(
+        saved_app("campaign-v1.json"),
+        Screen::parse("invariants").unwrap(),
+        140,
+        40,
+    );
+    assert!(
+        historical.contains("binding: historical: no declaration digest"),
+        "{historical}"
+    );
+    assert!(historical.contains("not recorded"), "{historical}");
+    assert!(!historical.contains("binding: bound"), "{historical}");
+}
+
+#[test]
+fn a_saved_scenario_context_names_the_declaration_binding() {
+    let mut historical = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut historical, Screen::Scenarios);
+    assert!(
+        screen.contains("declaration binding: historical: no declaration digest"),
+        "{screen}"
+    );
+    // Archived evidence without a ledger claims no binding.
+    let mut legacy = saved_app("legacy.json");
+    assert!(!saved_screen(&mut legacy, Screen::Scenarios).contains("declaration binding"));
 }

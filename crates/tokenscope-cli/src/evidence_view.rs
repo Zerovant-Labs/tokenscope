@@ -7,6 +7,7 @@
 use std::{fmt::Write as _, path::Path};
 
 use serde::Serialize;
+use tokenscope_model::IdentityBinding;
 use tokenscope_model::evidence_view::{
     Evidence, EvidenceKind, EvidenceView, ExecutionView, ImportedEvidence, Quantity, StepView,
 };
@@ -204,6 +205,13 @@ fn render_execution(text: &mut String, execution: &ExecutionView, indent: &str) 
                 flag_of(&value.satisfied),
                 quantity(&value.applicable_positions),
             );
+            let digest = value.declaration_sha256.as_deref();
+            let _ = writeln!(
+                text,
+                "{indent}declaration binding {}",
+                declaration_binding(value.identity, digest)
+            );
+            let _ = writeln!(text, "{indent}declaration sha256 {}", shown_digest(digest));
         }
         other => {
             let _ = writeln!(
@@ -211,6 +219,17 @@ fn render_execution(text: &mut String, execution: &ExecutionView, indent: &str) 
                 "{indent}required properties {}",
                 shown(other, |_| String::new())
             );
+            // A ledger exists but cannot be read, for example a stale observation digest.
+            if matches!(
+                other,
+                Evidence::Unavailable | Evidence::Redacted | Evidence::Missing
+            ) {
+                let _ = writeln!(
+                    text,
+                    "{indent}declaration binding {}",
+                    shown(other, |_| String::new())
+                );
+            }
         }
     }
     if let Evidence::Observed { value: positions } = &execution.required_positions {
@@ -224,6 +243,35 @@ fn render_execution(text: &mut String, execution: &ExecutionView, indent: &str) 
             );
         }
     }
+}
+
+/// How a recorded ledger stands against the declaration it names, in Framework's terms. This
+/// labels what was recorded. It is not an acceptance result.
+fn declaration_binding(identity: Option<IdentityBinding>, digest: Option<&str>) -> &'static str {
+    match (identity, digest) {
+        (Some(IdentityBinding::Bound), Some(value)) if well_formed(value) => {
+            "bound (as recorded, not an acceptance)"
+        }
+        (Some(IdentityBinding::Mismatched), _) => "mismatched",
+        (None, None) => "historical: no declaration digest recorded",
+        _ => "unestablished",
+    }
+}
+
+/// The recorded digest is file text. Only a well-formed SHA-256 is printed.
+fn shown_digest(digest: Option<&str>) -> &str {
+    match digest {
+        None => "not recorded",
+        Some(value) if well_formed(value) => value,
+        Some(_) => "malformed",
+    }
+}
+
+fn well_formed(digest: &str) -> bool {
+    digest.len() == 64
+        && digest
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn render_step(text: &mut String, step: &StepView, indent: &str) {

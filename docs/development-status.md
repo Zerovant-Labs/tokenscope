@@ -1283,19 +1283,22 @@ Limits that remain:
 - The browser comparison covers Chromium only, has no manual screen-reader pass and does not run
   in hosted CI.
 
-**Open defect D-V08-1 (Master, presentation).** The TUI and `view` text do not show declaration
-binding state or digest. Reproduce with Framework's `campaign-mismatched-v1.json` and
-`campaign-unbound-v1.json`: `tokenscope view <file>` and
-`tokenscope tui --import <file> --snapshot invariants` print the same required-property lines for
-both, and a historical ledger reads like a bound one. The viewer and `view --format json` do
-state it. No value is shown as verified that should not be, and the task card does not require
-the display, so it does not block V08. This assignment's request to verify declaration binding
-is met by strict JUnit and the viewer, not by these two text surfaces. Minimum fix claim:
-`crates/tokenscope-cli/src/evidence_view.rs`, `crates/tokenscope-tui/src/ui.rs` and their tests.
+**V08 acceptance.** The owner accepted this receipt, with its limits, and
+[#60](https://github.com/Zerovant-Labs/tokenscope/pull/60) merged as
+`2c7207b0cc9da7ff2448b9d58a91d2e5ba653bde`, tree identical to the reviewed head.
+
+**D-V08-1, corrected (presentation).** The TUI and `view` text did not show declaration binding
+state or digest, so mismatched and unestablished ledgers, and a historical and a bound one,
+rendered alike. `view` text, the saved Properties screen and the saved scenario context now label
+the Framework's recorded `identity` and `declaration_sha256`: `bound` (marked as not an
+acceptance), `mismatched`, `unestablished`, historical with no digest recorded, or unavailable
+for a ledger that cannot be read. Evidence without a ledger renders as before. No verdict,
+completeness, satisfaction or artifact changes. Regressions use the reviewed declaration identity
+samples. A digest field that is not a SHA-256 is shown as `malformed`, never printed or called bound. 165 workspace tests, both Clippy variants and formatting passed locally.
 
 | ID | Disposition | What remains |
 | --- | --- | --- |
-| V08 | ACCEPTED | D-V08-1 as a follow-up. |
+| V08 | ACCEPTED | D-V08-1 is corrected. |
 | V09 | NOT ACCEPTED, eligible | Composed import and report accuracy: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. |
 | TUI12 | NOT STARTED | Unchanged. |
 | TUI15 | NOT STARTED | Unchanged. |
@@ -1324,4 +1327,4 @@ is met by strict JUnit and the viewer, not by these two text surfaces. Minimum f
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 is open. |
+| V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |
