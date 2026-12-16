@@ -1,11 +1,18 @@
 # Required-property evidence in product runs
 
-**Status: approved in principle by the owner, with amendments. Not implemented.** The recording
-change waits until the Framework identity-binding contract below is accepted and adopted. V08
-stays PARTIAL.
+**Status: design draft, approved in principle by the owner with amendments.** The scenario
+inventory and the declaration reporting correction are merged. **Recording is not implemented.**
+It waits until the Framework identity-binding contract below is accepted and adopted. V08 stays
+PARTIAL.
 
-Planning revision TS-R2-7CB93BB6-P01. Product `5d3a50daf72861dc0b7825937ef88e14319d76eb`,
+Planning revision TS-R2-7CB93BB6-P01. Product `7fc635ca792751f7b9f28d3754e4c5583e6987b6`,
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`.
+
+| Merged change | Pull request | Merge commit |
+| --- | --- | --- |
+| Strict JUnit policy, declarations, dashboard correction | #49 | `5d3a50daf72861dc0b7825937ef88e14319d76eb` |
+| Unbound declarations cannot pass | #51 | `e23e36939278a274eac296463ec88e9b7c300bba` |
+| Read-only scenario inventory | #52 | `7fc635ca792751f7b9f28d3754e4c5583e6987b6` |
 
 ## Problem
 
@@ -131,22 +138,28 @@ Without requirements, output is byte-identical to before.
   about a declaration. It stays readable.
 - `report` stays `legacy` by default.
 
-**Current behavior that this decision supersedes.** `report --declaration`, merged in PR #49,
-matches a ledger to a declaration by ID, version and recorded fields and writes the file's digest
-only into the report. It can therefore report `satisfied` for evidence that no digest binds. Until
-amendment A is adopted, read that result as a consistency check, not proof of which declaration
-governed the recording.
+**Reporting today (#51).** `report --declaration` states
+`tokenscope.declaration.binding=unavailable` and fails the gate, so no declaration result can
+pass. It reports separately, as `tokenscope.declaration.consistency`, whether the evidence agrees
+with the supplied file, and leaves each run's recorded states unchanged. The two results in this
+design replace that once amendment A is adopted.
 
 ## Scenario inventory (decision 5)
 
+**Implemented and merged in #52.**
+
 ```sh
-tokenscope scenarios --target <built-in target> [--suite <predefined suite>] [--format text|json]
+tokenscope scenarios [--target demo-escrow|demo-escrow-vulnerable|demo-escrow-corrected]
+                     [--suite core|extensions|profiles|all|full|corpus] [--format text|json]
 ```
 
-Lists each predefined scenario's ID, name, target, suite, step actions and which actions expect
-rejection, and the checked-in corpus cases. It builds the fixed lists in memory. It runs nothing,
-deploys nothing, generates no seeded or guided scenarios, takes no spec and reads no external
-target. It does not depend on the Framework amendment. Approved and **not yet implemented**.
+Lists each predefined scenario's ID, name, target, suite membership, step actions, which actions
+expect rejection, and the recorded expectation of the two checked-in corpus cases: 60 scenarios
+across both targets. It builds the fixed suites in memory and reads only those two cases, by ID.
+It runs nothing, loads no program, generates no seeded or guided scenario, takes no spec or
+external target and writes nothing. [Format](../../FORMAT.md#scenario-inventory)
+
+It gives the scenario IDs a declaration must name before a run.
 
 ## Verification
 
@@ -196,14 +209,10 @@ would be a new reviewed fixture, which this proposal does not add.
 
 ## Exact file claims
 
-### Inventory (independent, can be assigned now)
+### Inventory (done, #52)
 
-| File | Change |
-| --- | --- |
-| `crates/tokenscope-cli/src/lib.rs` | `scenarios` subcommand |
-| `crates/tokenscope-cli/src/commands.rs` | List the predefined suites and corpus cases |
-| `crates/tokenscope-cli/tests/cli.rs` | Identities stable, nothing executed or written |
-| `FORMAT.md` | Listing format |
+Used `crates/tokenscope-cli/src/{lib.rs,commands.rs}`, `crates/tokenscope-cli/tests/cli.rs` and
+`FORMAT.md`, as claimed. No further claim.
 
 ### Recording (only after the amendment is adopted)
 
@@ -220,9 +229,14 @@ the integration manifest and export approval, none authorized here.
 Not claimed: `run --config`, the terminal UI and its runner, `replay`, `minimize`, `corpus`,
 `sbf-run`, `scan`, the HTTP provider and Web.
 
-## Open items
+## Remaining blockers and open items
 
-1. Acceptance and adoption of the Framework amendment (blocks recording).
-2. Whether to restrict the merged `report --declaration` result before then.
-3. Assignment of the scenario inventory.
+1. **Blocker:** acceptance and adoption of the Framework amendment (A, B and C). No Framework
+   change has been made and no issue filed. Until then product runs record no ledger and no
+   declaration result can pass.
+2. **Blocker:** adoption needs an M04 change to the component pins and export approval, which is
+   not authorized.
+3. Separate approval to implement recording once the amendment is adopted.
 4. Whether a new clean owned control is wanted for an end-to-end `accepted` result.
+5. Outside this design, and also keeping V08 PARTIAL: the Web gaps G4 and G5 and the composed
+   product gap G6 in the [V08 record](../development-status.md).
