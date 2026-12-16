@@ -1,7 +1,9 @@
 # TUI12 · Local generic target configuration in the terminal UI
 
-**Status: design for owner review. Nothing here is implemented or enabled.** Approving this
-document approves the design only. Enabling the operation needs a separate, explicit approval.
+**Status: design draft, retained after owner review. TUI12 is not accepted. Nothing here is
+implemented, and generic execution in the terminal UI is not enabled.** The
+[unresolved prerequisite](#unresolved-prerequisite-hard-resource-isolation) below blocks enabling
+it.
 
 Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a7626e449bd3fc60`,
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`.
@@ -24,9 +26,17 @@ parity, reusing the CLI and engine contracts, with imported artifacts staying re
 | The spec types accept unknown JSON fields | A misspelled field is silently ignored |
 | `campaign.json` records ELF, scenario, adapter configuration and lock digests | Identity can be checked after a run without a format change |
 
-## Decision proposed
+## Unresolved prerequisite: hard resource isolation
 
-One new, explicit, command-line entry point:
+Generic execution **must not be enabled** until a developer spec runs under limits that the
+process cannot exceed: a memory ceiling, a wall-clock deadline that interrupts a scenario in
+progress, and a filesystem and network boundary. None exists. The compute budget bounds one
+instruction, cancellation works only between scenarios, and the budgets below bound what is
+loaded, not what execution consumes. A confirmation prompt is not containment.
+
+## Proposed future execution design
+
+Not approved for implementation. One new, explicit, command-line entry point:
 
 ```sh
 tokenscope tui --spec <spec.json>
@@ -47,8 +57,8 @@ key press inside a read-only view. `--spec` conflicts with `--import` and `--com
 | Run | The existing worker runs the spec's scenario, with TUI13 cancellation | **Yes** |
 | Result | Compare the recorded ELF digests with the previewed ones. On a mismatch, discard the result and say so | No |
 
-`--snapshot` is refused with `--spec`: a headless run would skip the confirmation. A developer who
-wants a headless run already has `tokenscope run --spec`.
+In the execution design `--snapshot` cannot reach Confirm: a headless run would skip it. A
+developer who wants a headless run already has `tokenscope run --spec`.
 
 Re-run (`r`) repeats the staged bytes without reading the source files again. A changed spec or
 program needs a new invocation and a new preview. The `t` and `x` keys follow what the CLI allows
@@ -70,14 +80,34 @@ for a generic target; `t` (demo target toggle) is disabled.
 Reject before preview, with exit code 2 and nothing run:
 
 1. Spec unreadable, over 32 MiB, not valid JSON, or a reserved or duplicate target ID.
-2. Any deployment limit exceeded, or an invalid scenario.
-3. A program path that is not a regular file, or is larger than a fixed cap
-   (**proposed: 16 MiB**; owner to confirm).
-4. Unknown fields, reported as a list in the preview. **Open:** refuse them instead?
+2. **Any unknown field, at any depth.** A field is never silently ignored.
+3. Any deployment limit exceeded, or an invalid scenario.
+4. A program path that is not a regular file, or a program over **16 MiB**.
+5. The aggregate budget exceeded.
 
-Path resolution stays as the CLI does it today, relative to the working directory, and the preview
-prints the resolved absolute path of every file. **Open:** resolve relative to the spec file
-instead? That would differ from the CLI.
+### Resource budget
+
+The per-program limit is the owner's decision. The aggregate figures are proposed here and checked
+before anything is staged.
+
+| Resource | Limit | Source |
+| --- | --- | --- |
+| Spec file | 32 MiB | Product document limit |
+| One program | 16 MiB | Owner decision |
+| All programs together, target and companions | **64 MiB (proposed)** | New |
+| Account data together | 32 MiB | Framework deployment limit |
+| Accounts, mints, extra programs, setup calls | 256, 64, 32, 256 | Framework deployment limits |
+| Peak memory and wall-clock time of execution | **none enforced** | Prerequisite above |
+
+### Unknown fields
+
+The pinned spec types accept unknown fields, so rejecting them needs work. The preferred route is a
+strict reader in the Framework, adopted through the normal component update. A product-side list of
+allowed keys would duplicate the Framework's types and drift from them. Which route to take is open,
+and until one exists the preview cannot claim this check.
+
+Paths resolve **relative to the working directory**, as the CLI does (owner decision). The preview
+prints the resolved absolute path of every file.
 
 ## Artifact identity
 
@@ -105,16 +135,19 @@ rule and never overwrite. The export records digests, not source paths.
   terminal-restoration script.
 - Owned share-ledger fixtures give the same campaign ID and outcomes as `tokenscope run --spec`.
 
-## File claims this would need
+## File claims
 
-The TUI12 card claims `app.rs`, `driver.rs`, `ui.rs` and `tests/tui.rs`. The design also needs:
+The owner approved only the claims narrowly required for this design and for a **read-only
+preview**, which loads, validates, stages and shows a spec and never deploys or runs it. Deploying
+runs `setup_calls`, so a preview must not deploy.
 
-- `crates/tokenscope-cli/src/{lib.rs,commands.rs}` for `--spec` and reuse of `read_specs`;
-- `crates/tokenscope-tui/src/runner.rs`, so the worker builds an engine with the registered spec;
-- `scripts/check-tui-terminal.py` for the staging cleanup case.
+| Stage | Files | State |
+| --- | --- | --- |
+| Design | `docs/decisions/local-generic-configuration.md` | Approved |
+| Read-only preview | `crates/tokenscope-tui/src/{app.rs,driver.rs,ui.rs}`, `tests/tui.rs`, and `crates/tokenscope-cli/src/{lib.rs,commands.rs}` for the argument and reuse of `read_specs` | Approved for preview only. Not implemented. |
+| Execution | `crates/tokenscope-tui/src/runner.rs`, `scripts/check-tui-terminal.py` | **Not approved** |
 
-It needs no new dependency, format or component change. The private temporary directory uses the
-standard library with exclusive creation, so `Cargo.lock` is unchanged.
+No new dependency, format or component change is planned for the preview.
 
 ## Alternatives considered
 
@@ -125,11 +158,20 @@ standard library with exclusive creation, so `Cargo.lock` is unchanged.
 | Hash the source file and let the engine read it | The file can change between preview and each later deployment |
 | Sandbox inside the TUI | Not available. Claiming it would mislead |
 
-## Decisions for the owner
+## Owner review record
 
-1. Approve adding local execution of developer specs to the TUI at all. The CLI already covers it.
-2. Path resolution: working directory (CLI parity, proposed) or spec directory.
-3. Program size cap (16 MiB proposed).
-4. Unknown spec fields: warn (proposed) or refuse.
-5. Confirmation by typing the target ID (proposed) or a single key.
-6. Extend the file claims as listed above.
+| Question | Direction |
+| --- | --- |
+| Enable generic execution in the TUI | **Not at this stage** |
+| Path resolution | Working directory, as the CLI |
+| Program size | 16 MiB each, with an explicit aggregate budget |
+| Unknown configuration fields | Reject |
+| Confirmation before a run | Type the target identity, retained for the future design |
+| File claims | Only what design and read-only preview require |
+
+## Open items
+
+1. Hard resource isolation (blocks enabling execution).
+2. Acceptance of the 64 MiB aggregate program budget.
+3. The route for rejecting unknown fields.
+4. Whether and when to implement the read-only preview.
