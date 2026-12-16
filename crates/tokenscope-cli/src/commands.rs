@@ -41,6 +41,7 @@ use tokenscope_scenarios::{
 };
 use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
+use crate::evidence_view::{field, safe};
 use crate::{
     Command, CorpusCommand, EXIT_NOT_REPRODUCED, EXIT_OK, EXIT_SETUP, EXIT_USAGE, EXIT_VIOLATIONS,
     Format, JunitPolicyArg, ViewFormat,
@@ -80,17 +81,18 @@ impl CliError {
 
 type Result<T> = std::result::Result<T, CliError>;
 
+/// Usage messages quote file content, so they are made safe to print here.
 fn usage(e: impl ToString) -> CliError {
-    CliError::Usage(e.to_string())
+    CliError::Usage(safe(&e.to_string()))
 }
 
 fn read_file(path: &Path) -> Result<String> {
     tokenscope_core::read_document(path)
-        .map_err(|e| CliError::Usage(format!("cannot read {}: {e}", path.display())))
+        .map_err(|e| usage(format!("cannot read {}: {e}", path.display())))
 }
 
 fn model_err(path: &Path, e: ModelError) -> CliError {
-    CliError::Usage(format!("{}: {e}", path.display()))
+    usage(format!("{}: {e}", path.display()))
 }
 
 fn corpus_err(e: CorpusError) -> CliError {
@@ -521,10 +523,10 @@ fn inspect(
     };
     for t in &targets {
         let Some(flavor) = EscrowFlavor::from_target_id(t) else {
-            writeln!(out, "target: {t} (registered generic SBF target)")?;
+            writeln!(out, "target: {} (registered generic SBF target)", field(t))?;
             continue;
         };
-        writeln!(out, "target: {t}")?;
+        writeln!(out, "target: {}", field(t))?;
         writeln!(
             out,
             "  behavior: {}",
@@ -635,7 +637,7 @@ fn cancelled_run(targets: &[String], stopped: usize, completed: &[PathBuf]) -> C
     let total = targets.len();
     let mut message = String::from("campaign cancelled: results are incomplete");
     for (index, target) in targets.iter().enumerate() {
-        let job = format!("\n  job {}/{total} {target}: ", index + 1);
+        let job = format!("\n  job {}/{total} {}: ", index + 1, field(target));
         message.push_str(&job);
         match completed.get(index) {
             Some(dir) => message.push_str(&format!("completed, artifacts {}", dir.display())),
@@ -666,8 +668,9 @@ struct RunSpec {
 fn check_declared_target(target: &str, declaration: &Declaration) -> Result<()> {
     if EscrowFlavor::from_target_id(target).is_none() {
         return Err(usage(format!(
-            "--declaration supports one built-in escrow target ({}), not `{target}`",
-            TARGETS.join(" or ")
+            "--declaration supports one built-in escrow target ({}), not `{}`",
+            TARGETS.join(" or "),
+            target
         )));
     }
     let declared = &declaration.profile.target.target_id;
@@ -684,7 +687,8 @@ fn checked_err(error: CheckedCampaignError) -> CliError {
     match error {
         CheckedCampaignError::Preparation(_) => CliError::Setup(error.to_string()),
         CheckedCampaignError::UnsupportedTarget(_)
-        | CheckedCampaignError::IdentityMismatch { .. } => usage(error.to_string()),
+        // The mismatch quotes the declaration's own strings.
+        | CheckedCampaignError::IdentityMismatch { .. } => usage(safe(&error.to_string())),
     }
 }
 
@@ -1267,49 +1271,76 @@ fn show_declaration(path: &Path, out: &mut dyn Write) -> Result<i32> {
     writeln!(out, "valid PROFILE-1 declaration")?;
     writeln!(
         out,
-        "declaration  {} {}",
-        profile.profile.id, profile.profile.version
+        "{}",
+        safe(&format!(
+            "declaration  {} {}",
+            field(&profile.profile.id),
+            field(&profile.profile.version)
+        ))
     )?;
-    writeln!(out, "sha256       {sha256}")?;
+    writeln!(out, "{}", safe(&format!("sha256       {sha256}")))?;
     writeln!(
         out,
-        "target       {} program {} elf {}",
-        profile.target.target_id, profile.target.program_id, profile.target.elf_sha256
+        "{}",
+        safe(&format!(
+            "target       {} program {} elf {}",
+            field(&profile.target.target_id),
+            field(&profile.target.program_id),
+            field(&profile.target.elf_sha256)
+        ))
     )?;
     writeln!(
         out,
-        "runtime      {} {} lock {}",
-        profile.runtime.name, profile.runtime.version, profile.runtime.dependency_lock_sha256
+        "{}",
+        safe(&format!(
+            "runtime      {} {} lock {}",
+            field(&profile.runtime.name),
+            field(&profile.runtime.version),
+            field(&profile.runtime.dependency_lock_sha256)
+        ))
     )?;
     if let ProfileScope::Campaign { scenario_ids, .. } = &profile.scope {
-        writeln!(out, "scenarios    {}", scenario_ids.join(" "))?;
+        writeln!(
+            out,
+            "{}",
+            safe(&format!("scenarios    {}", scenario_ids.join(" ")))
+        )?;
     }
     for required in &profile.required_properties {
         let positions: Vec<String> = required.positions.iter().map(u32::to_string).collect();
         writeln!(
             out,
-            "requires     {} {} at step(s) {}{}",
-            required.property.property_id,
-            required.property.definition_version,
-            positions.join(", "),
-            if required.allow_inapplicable {
-                " (evidenced exclusion allowed)"
-            } else {
-                ""
-            }
+            "{}",
+            safe(&format!(
+                "requires     {} {} at step(s) {}{}",
+                field(&required.property.property_id),
+                field(&required.property.definition_version),
+                positions.join(", "),
+                if required.allow_inapplicable {
+                    " (evidenced exclusion allowed)"
+                } else {
+                    ""
+                }
+            ))
         )?;
     }
     for exclusion in &profile.exclusions {
         writeln!(
             out,
-            "excludes     {}: {}",
-            exclusion.subject, exclusion.reason
+            "{}",
+            safe(&format!(
+                "excludes     {}: {}",
+                exclusion.subject, exclusion.reason
+            ))
         )?;
     }
     writeln!(
         out,
-        "valid        from {} until {} (unix seconds, end exclusive)",
-        profile.validity.not_before, profile.validity.expires_at
+        "{}",
+        safe(&format!(
+            "valid        from {} until {} (unix seconds, end exclusive)",
+            profile.validity.not_before, profile.validity.expires_at
+        ))
     )?;
     writeln!(
         out,
@@ -1600,7 +1631,11 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
                 writeln!(
                     out,
                     "{}  {}  {:?}  violated={:?}  {}",
-                    c.id, c.scenario.target, c.expect.outcome, c.expect.violated, c.description
+                    field(&c.id),
+                    field(&c.scenario.target),
+                    c.expect.outcome,
+                    c.expect.violated,
+                    safe(&c.description)
                 )?;
             }
             Ok(EXIT_OK)
@@ -1680,7 +1715,7 @@ fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {
             if run.outcome == OutcomeClass::SetupError {
                 return Err(CliError::Setup(format!(
                     "refusing to save a case whose setup failed: {}",
-                    run.setup_error.unwrap_or_default()
+                    safe(&run.setup_error.unwrap_or_default())
                 )));
             }
             let mut case = CorpusCase::new(description, scenario, Expectation::from_run(&run))
@@ -1851,11 +1886,11 @@ fn sbf_run(
     }
 
     if format == "text" {
-        writeln!(out, "target {}", output.target_id)?;
+        writeln!(out, "target {}", field(&output.target_id))?;
         for (i, (call, step)) in calls.iter().zip(&output.steps).enumerate() {
             let name = call.fn_name.as_deref().unwrap_or("call");
-            writeln!(
-                out,
+            let name = field(name);
+            let line = format!(
                 "step {i} {name}: {} ({} CU){}",
                 step.status,
                 step.compute_units,
@@ -1864,12 +1899,18 @@ fn sbf_run(
                 } else {
                     format!(" {}", step.revert_reason)
                 }
-            )?;
+            );
+            writeln!(out, "{}", safe(&line))?;
             for f in step.value_flows.iter().filter(|f| f.delta != 0) {
                 writeln!(
                     out,
                     "  {:<24} {:<9} {:<7} {} -> {} ({:+})",
-                    f.account, f.kind, f.asset, f.before, f.after, f.delta
+                    field(&f.account),
+                    field(&f.kind),
+                    field(&f.asset),
+                    f.before,
+                    f.after,
+                    f.delta
                 )?;
             }
         }
@@ -1885,10 +1926,11 @@ fn sbf_run(
             )?;
         }
         for f in &output.findings {
-            writeln!(out, "{} [{}] {}", f.rule_id, f.severity, f.title)?;
-            writeln!(out, "  {}", f.message)?;
+            let title = format!("{} [{}] {}", f.rule_id, f.severity, f.title);
+            writeln!(out, "{}", safe(&title))?;
+            writeln!(out, "  {}", safe(&f.message))?;
             if let Some(loc) = &f.location {
-                writeln!(out, "  at {}:{}", loc.uri, loc.line)?;
+                writeln!(out, "  at {}:{}", safe(&loc.uri), loc.line)?;
             }
         }
     } else {

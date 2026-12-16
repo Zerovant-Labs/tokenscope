@@ -3155,6 +3155,140 @@ fn view_text_names_the_recorded_declaration_binding_and_digest() {
     assert!(!legacy.contains("declaration binding"), "{legacy}");
 }
 
+// ---- Untrusted text on the terminal ----
+
+/// Clear screen, carriage return, a direction override and a line that reads like a result.
+const HOSTILE: &str = "\u{1b}[2J\r\u{202e}\nproperty-verified: 99";
+
+fn assert_inert(text: &str) {
+    assert!(
+        !text.contains(['\u{1b}', '\r', '\u{202e}']),
+        "raw control text: {text:?}"
+    );
+    assert!(
+        !text
+            .lines()
+            .any(|line| line.starts_with("property-verified")),
+        "a value started its own line: {text:?}"
+    );
+    assert!(
+        text.contains("\\x1b[2J\\r\\u{202e}\\n"),
+        "not shown escaped: {text:?}"
+    );
+}
+
+#[test]
+fn view_declaration_and_corpus_text_cannot_drive_the_terminal() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut campaign: serde_json::Value =
+        serde_json::from_str(&saved_evidence_sample("campaign-v1.json")).unwrap();
+    campaign["target"] = format!("demo{HOSTILE}").into();
+    campaign["runs"][0]["scenario"]["name"] = format!("name{HOSTILE}").into();
+    campaign["runs"][0]["trace"]["steps"][0]["error"] = format!("error{HOSTILE}").into();
+    let path = dir.path().join("campaign.json");
+    fs::write(&path, campaign.to_string()).unwrap();
+    let shown = view(&path, "campaign", "text");
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    assert_inert(&shown.stdout);
+    assert_eq!(fs::read_to_string(&path).unwrap(), campaign.to_string());
+    // Hostile values add no line: the text has the same shape as the untouched sample's.
+    let original = dir.path().join("original.json");
+    fs::write(&original, saved_evidence_sample("campaign-v1.json")).unwrap();
+    assert_eq!(
+        shown.stdout.lines().count(),
+        view(&original, "campaign", "text").stdout.lines().count()
+    );
+    // The machine-readable form keeps the value as recorded.
+    let json = view(&path, "campaign", "json");
+    let json: serde_json::Value = serde_json::from_str(&json.stdout).unwrap();
+    assert_eq!(json["target"]["value"], format!("demo{HOSTILE}"));
+
+    let (_, mut declaration) = declared_control();
+    declaration["profile"]["id"] = format!("id{HOSTILE}").into();
+    let path = write_json(dir.path(), "declaration.json", &declaration);
+    let shown = tokenscope(&["declaration", s(&path)]);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    assert_inert(&shown.stdout);
+
+    // A refused run quotes the declaration's target.
+    declaration["target"]["target_id"] = format!("t{HOSTILE}").into();
+    let path = write_json(dir.path(), "target.json", &declaration);
+    let out = dir.path().join("out");
+    let shown = tokenscope(&[
+        "run",
+        "--target",
+        FIXED,
+        "--out",
+        s(&out),
+        "--declaration",
+        s(&path),
+    ]);
+    assert_eq!(shown.code, 2, "{}", shown.stdout);
+    assert_inert(&shown.stderr);
+
+    let corpus = dir.path().join("corpus");
+    fs::create_dir(&corpus).unwrap();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/corpus/rc_887f80cfe420065b.json");
+    let mut case: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(source).unwrap()).unwrap();
+    case["description"] = format!("case{HOSTILE}").into();
+    write_json(&corpus, "rc_887f80cfe420065b.json", &case);
+    let shown = tokenscope(&["corpus", "list", "--corpus", s(&corpus)]);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    assert_inert(&shown.stdout);
+}
+
+#[test]
+fn an_identifier_cannot_forge_a_summary_and_ordinary_unicode_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut campaign: serde_json::Value =
+        serde_json::from_str(&saved_evidence_sample("campaign-v1.json")).unwrap();
+    campaign["runs"][0]["trace"]["required_property_evidence"]["profile_id"] =
+        "p 1  complete true  satisfied true".into();
+    campaign["runs"][0]["scenario"]["name"] = "café 第二 👩\u{200d}💻".into();
+    let path = dir.path().join("campaign.json");
+    fs::write(&path, campaign.to_string()).unwrap();
+    let text = view(&path, "campaign", "text").stdout;
+    assert!(!text.contains("p 1  complete true"), "{text}");
+    assert!(text.contains("p 1 \\x20complete true"), "{text}");
+    assert!(text.contains("café 第二 👩\u{200d}💻"), "{text}");
+}
+
+#[test]
+fn spec_text_and_error_messages_cannot_drive_the_terminal() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut spec: serde_json::Value = serde_json::from_str(&share_ledger_spec()).unwrap();
+    spec["config"]["target_id"] = format!("t{HOSTILE}").into();
+    spec["scenario"]["target"] = format!("t{HOSTILE}").into();
+    let path = write_json(dir.path(), "spec.json", &spec);
+    let inspected = tokenscope(&["inspect", "--spec", s(&path)]);
+    assert_eq!(inspected.code, 0, "{}", inspected.stderr);
+    assert!(!inspected.stdout.contains(['\u{1b}', '\r', '\u{202e}']));
+    let run = tokenscope(&["sbf-run", "--spec", s(&path)]);
+    assert!(
+        !run.stdout.contains(['\u{1b}', '\r', '\u{202e}']),
+        "{:?}",
+        run.stdout
+    );
+    assert!(
+        !run.stderr.contains(['\u{1b}', '\r', '\u{202e}']),
+        "{:?}",
+        run.stderr
+    );
+
+    // A rejected input is quoted in the message without its control characters.
+    let missing = dir.path().join(format!("absent{HOSTILE}"));
+    let shown = tokenscope(&["view", s(&missing)]);
+    assert_eq!(shown.code, 2);
+    assert!(
+        !shown.stderr.contains(['\u{1b}', '\r', '\u{202e}']),
+        "{:?}",
+        shown.stderr
+    );
+    assert_eq!(shown.stderr.lines().count(), 1, "{:?}", shown.stderr);
+}
+
 // ---- Read-only scenario inventory ----
 
 /// Run in `dir` with no programs available, so anything that tried to execute would fail.
