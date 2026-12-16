@@ -1431,6 +1431,108 @@ Planning revision TS-R2-7CB93BB6-P01. The owner accepted
 each records. Neither activates hosting or execution. The A05 and O13 prerequisites of Web's
 `WEB23` are met. Other tasks that name them still have their own prerequisites and gates.
 
+## Owner acceptance of reviewed tasks
+
+Planning revision TS-R2-7CB93BB6-P01. The owner authorized acceptance of the 27 tasks that the
+read-only review classified as acceptance-ready. Each keeps its original acceptance scope. The
+evidence revision is `99021e244631bf1b441384d5214502bb8ee3067f` unless the row names a delivery
+record only. The review read records, criteria, delivery pull requests and hosted test results.
+It did not re-exercise each behavior. No acceptance here covers a partial task, an unverified
+operational requirement or a risk decision.
+
+| ID | Accepted scope | Evidence | Limitation |
+| --- | --- | --- | --- |
+| A01 | Shared local application boundary | #16; static review | Describes base `8d5dbb2`, before later TUI work |
+| O01 | Authorized scope and rules of engagement | #18; scope record template | Template only; no engagement |
+| O10 | Execution isolation: policy and acceptance | #23; container smoke | No workload environment authorized or independently verified |
+| O24 | Commercial assessment catalog | #44 | Nothing is offered; needs O23, channel, rates and pilot |
+| S15 | Security regression governance (RG-1 1.0) | #45 | No release candidate or property set declared |
+| V17 | API contract tests | #24; contract and denial tests; Web consumer suite | Loopback; no TLS or proxy |
+| D08 | Company assessment methodology | #18 | Method only |
+| D13 | Architectural decision records | #21 | Its note on open A01/A05 acceptance is historical |
+| R14 | Supported platform policy | #20; R16 platforms | Evidence is per revision; no hosted macOS run |
+| M01 | Read-only evidence contract adoption | #33; hosted tests at `99021e2` (182 passed) | Local import only |
+| M02 | FORMAT and compatibility adoption | #32, #72; compatibility tests | — |
+| M03 | Local HTTP boundary verification | #24; contract tests; container run | Public mode is opt-in |
+| E10 | Cancellation parity | #37; hosted tests at `99021e2` (182 passed) | A scenario in progress is not interrupted |
+| TUI01 | Dashboard | #38; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI02 | Scenarios | #39; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI03 | Execution | #38; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI04 | Findings | #41; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI05 | Token configuration | #42; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI06 | Invariants | #41; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI07 | Corpus | #39; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI08 | Reports | #43; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI10 | Read-only generic campaign import | #34; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI11 | Shared evidence rendering | #35; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI13 | Parallel progress and cancellation | #37; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI14 | Comparison view | #46; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+| TUI16 | Layout and accessibility | #38; hosted tests at `99021e2` (182 passed) | Tested by automated snapshots; no manual accessibility review |
+| TUI18 | No data loss or hidden side effects | #43; hosted tests at `99021e2` (182 passed) | Records and tests reviewed; not re-exercised manually |
+
+### Corrections accepted
+
+Verified against each original criterion at `a24f0f5b5ee3ac59483b1a967c5d2b0ad372b7bf`, whose
+CI, live demo and invariant audit passed.
+
+| ID | Merged | What was corrected |
+| --- | --- | --- |
+| O03 | #74 | Declaration, property and disposition capabilities stated as delivered |
+| O04 | #74 | Definition version, digest and binding recorded when a declaration was used |
+| O06 | #74 | Retest comparability includes definition version and declaration binding |
+| D04 | #75 | Commands and modes added; Web contract links at the then pinned revision. `docs/http-contract.md` needed no change |
+| D06 | #75 | Comparison, preview, binding and coverage described |
+| TUI09 | #76 | Help names all modes, size limits and evidence caveats; 183 tests |
+
+### Not accepted
+
+- **R07.** Its criterion is a handoff against the selected candidate. None is selected.
+- **D02.** `docs/roadmap.md` still calls `8d5dbb2` the current baseline, and the status wording in
+  `README.md` rests on historical runs. `docs/release-candidate.md` and `SECURITY.md` are current.
+- O11, O12, O14, O18, O21, V18 and R15 stay partial. S07 and D09 stay blocked.
+
+### Framework Q18 and V13
+
+Accepted by the owner within macOS arm64 AddressSanitizer scope. Framework
+[#35](https://github.com/Zerovant-Labs/tokenscope-framework/pull/35), main
+`517d5d4d60451017fbe4951164f6c750d5029700`,
+[hosted main](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49909578526)
+passed. Only fuzz tooling and documentation changed, so the product stays on Framework `50425c1`.
+
+- Local evidence, not hosted: eight first-party wrappers, `nightly-2026-12-15`, instrumented
+  standard library, 6,186,089 executions, no crash or sanitizer report.
+- Unverified: x86-64 Linux and every other host under AddressSanitizer, leak detection, on-chain
+  code and native code built by dependency build scripts. The hosted job fuzzes without a
+  sanitizer. About eight minutes of fuzzing supports no claim of freedom from memory errors.
+
+### M04-7 acceptance
+
+Accepted at `62a1c1a00eef38ca82929543bea1a03b5b750190`
+([#78](https://github.com/Zerovant-Labs/tokenscope/pull/78), with its approval
+[#79](https://github.com/Zerovant-Labs/tokenscope/pull/79)). Web
+`bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777`; all four hosted main workflows passed.
+Evaluation archive SHA-256 `f0eb745cfceddeec98dcc812c0194f22edbca93330ef5f40838055544c98bf94`, provenance `1a8f6defe6f7f4188ccdd09d5087e798066026b1cdeba1a121c609ebcd3b5c47`. [Ledger](component-updates.md#m04-7)
+
+### Planning progress
+
+| State of the 246 canonical tasks | Count |
+| --- | --- |
+| Completed or accepted | 97 |
+| Implemented, acceptance not reviewed (component repositories) | 82 |
+| Blocked by another task | 25 |
+| Blocked by an owner decision | 20 |
+| Deferred research | 9 |
+| Reviewed, partial | 7 |
+| Reviewed, requires correction (R07, D02) | 2 |
+| Reviewed, blocked (S07, D09) | 2 |
+| Partial upstream (R10) | 1 |
+| Recurring (M04) | 1 |
+
+The counts classify evidence on record. The 82 were not reassessed, and blocked tasks were not
+recomputed after these acceptances. WEB23 is counted as completed: Web's
+[deployment policy](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/deployment.md)
+records the owner's acceptance.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
