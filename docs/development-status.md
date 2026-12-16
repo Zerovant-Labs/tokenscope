@@ -1069,6 +1069,65 @@ Final status: `VERIFIED`.
 - Added `docs/roadmap.md` and linked it from README. The original advanced items each have an evidence-based disposition. Levels 1 and 2 identify remaining release and non-escrow framework gates. Levels 3–5 are documentation only.
 - Verified the README roadmap link, all eight relative links in the roadmap, and the presence of all five level sections. `git diff --check` passed. T14 hosted and disclosure gates remain explicitly open.
 
+## V08 — Applicability and required-property parity
+
+Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a7626e449bd3fc60`,
+Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
+behavior was changed.
+
+**Status: PARTIAL. V08 acceptance is not met.** The recorded states agree where a consumer reads
+them. Product JUnit, the terminal dashboard and the standalone Web can still present a run as
+good when its required evidence is not established.
+
+### What was compared
+
+Nine synthetic artifacts from the reviewed Framework samples: `campaign-v1` with only its
+required-property ledger edited, plus `exact-amounts` (no applicable verdict) and `legacy`
+(applicability unrecorded). SHA-256 prefixes: held `ef4ed57281d4d24c`, violated-position
+`e4cc2f9fbe93ecba`, missing-position `d184eda427d8b54e`, unknown-position `d980b14b716c7889`,
+inapplicable-not-permitted `76e7009de37ec20d`, inapplicable-excluded `c2fc2ce6e4c82a67`,
+stale-digest `89f19dede8d40b29`, none-applicable `b2302e8d50ece0b4`, unrecorded
+`b69b2291ab1d8f5a`.
+
+- **CLI, TUI, JUnit:** tests named `v08_*` in `crates/tokenscope-cli/tests/cli.rs` and
+  `crates/tokenscope-tui/tests/tui.rs`.
+- **Standalone Web** at `443ffc6716eb379d6bdf85ac8f559a1e181a685a` (bundle SHA-256
+  `198d39156bb24226...`): built from a clean checkout and loaded in headless Chromium with the same
+  files. `TOKENSCOPE_V08_DUMP=<dir>` makes the CLI test write them. The loading script is not part
+  of this repository, and Web's own suite was not re-run.
+
+### Result
+
+| Variant | Recorded: complete / satisfied | `view`, TUI properties | Product JUnit | Strict Q05 (library) | TUI `property-verified` | Web |
+| --- | --- | --- | --- | --- | --- | --- |
+| held | yes / yes | agrees | passes | passes | counted | held 1 of 1 |
+| violated-position | yes / no | agrees | **passes** | fails | **counted** | violated 1 |
+| missing-position | no / unknown | agrees | **passes** | fails | **counted** | missing 1 |
+| unknown-position | no / unknown | agrees | **passes** | fails | **counted** | unknown 1 |
+| inapplicable-not-permitted | no / unknown | agrees | **passes** | fails | **counted** | inapplicable 1 |
+| inapplicable-excluded | yes / unknown | agrees | **passes** | fails | **counted** | inapplicable 1 |
+| stale-digest | unavailable | agrees | **passes** | fails | **counted** | **held 1, no warning** |
+| none-applicable | no declaration | agrees | **passes** | fails | not counted | untested, completeness unknown |
+| unrecorded | no declaration | agrees | **passes** | fails | not counted | unavailable, completeness unknown |
+
+Applicability true, false and unrecorded read alike in `view`, the TUI, `report` JSON and Web.
+The violated-position artifact keeps a passing run outcome, which a producer would not normally
+write. It shows that no consumer may rely on the outcome alone.
+
+### Gaps
+
+| # | Gap | Owner of the fix |
+| --- | --- | --- |
+| G1 | No product report format carries required-property evidence, and JUnit uses the legacy policy. Eight of nine variants pass with exit code 0. The Framework's `RequireCompleteEvidence` policy (Q05) fails them and no product command exposes it. | Master CLI (Q05 adoption) |
+| G2 | No product command declares required properties, so product runs record none. | Master CLI |
+| G3 | The TUI dashboard counts a run as `property-verified` from the any-applicable-check flag, not from required completeness. Run status reads `held` the same way in every consumer. | Master TUI |
+| G4 | Web does not check the ledger's observation digest, so a stale ledger shows as held. | Web |
+| G5 | Web shows position counts and no completeness or satisfaction. A permitted and an unpermitted exclusion look the same. | Web |
+| G6 | **Composed product:** the embedded Web bundle (`11f9bc5`, SHA-256 `39b160d8...`) has no saved-evidence view. Nothing above about Web applies to the product Master ships. | Master M04 adoption, when authorized |
+
+The `v08_gap_*` tests record G1 and G3 as they are today, so closing either one fails them and
+forces this entry to be updated. They are not acceptance tests. V09 stays blocked on WEB21.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1091,3 +1150,4 @@ Final status: `VERIFIED`.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| V08 | PARTIAL | CLI, TUI, JUnit and standalone Web compared on nine synthetic artifacts. Acceptance not met: gaps G1 to G6 above. |
