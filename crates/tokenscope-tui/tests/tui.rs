@@ -769,9 +769,11 @@ fn saved_properties_report_what_the_file_records_without_re_evaluating() {
     let screen = saved_screen(&mut legacy, Screen::Invariants);
     assert!(screen.contains("required properties: unknown"), "{screen}");
     assert!(screen.contains("supports no coverage or completeness claim"));
-    // The live registry's catalog and verdicts are not applied to a saved trace.
-    for live in ["INV-", "VIOLATED", "not applicable"] {
-        assert!(!screen.contains(live), "{live}\n{screen}");
+    // Registered checks are named for reference only; no verdict is derived from them.
+    assert!(screen.contains("registered checks outside the declaration, not evaluated here"));
+    assert!(screen.contains("recorded violations in this run: none (not a pass)"));
+    for verdict in ["VIOLATED", "not applicable", ": held"] {
+        assert!(!screen.contains(verdict), "{verdict}\n{screen}");
     }
 }
 
@@ -1331,4 +1333,105 @@ fn an_extended_case_says_which_mode_it_needs() {
     app.screen = Screen::Corpus;
     let screen = render_to_string(&app, 260, 60);
     assert!(screen.contains("needs the 13-invariant set"), "{screen}");
+}
+
+// ---- Findings context (TUI04) ----
+
+#[test]
+fn a_finding_shows_identity_evidence_and_that_exploitability_is_unconfirmed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut live = finished_app(VULN, dir.path().to_path_buf());
+    live.screen = Screen::Findings;
+    let campaign = live.campaign.clone().unwrap();
+    let mut saved =
+        App::from_saved(import_evidence(EvidenceKind::Campaign, &campaign.to_json()).unwrap())
+            .unwrap();
+    saved.screen = Screen::Findings;
+    for app in [&mut live, &mut saved] {
+        for selected in [0, app.findings().len() - 1] {
+            app.finding_sel = selected;
+            let finding = app.selected_finding().unwrap().clone();
+            let run = app.selected_finding_run().unwrap();
+            assert!(app.runs[run].findings.contains(&finding));
+            let screen = render_to_string(app, 260, 70);
+            for expected in [
+                "Exploitability is NOT confirmed. Review: not recorded.".to_string(),
+                format!("finding id: {}", finding.id),
+                format!("run {run}, scenario {}", app.runs[run].scenario.name),
+                "verdicts applied: true".to_string(),
+                "required-property record: unknown".to_string(),
+                "reproduce (shown, not run): ".to_string(),
+                finding.invariant_id.clone(),
+            ] {
+                assert!(screen.contains(&expected), "{expected}\n{screen}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_saved_finding_keeps_unknown_applicability_and_exact_values() {
+    let mut app = saved_app("legacy.json");
+    let screen = saved_screen(&mut app, Screen::Findings);
+    assert!(screen.contains("verdicts applied: unknown"), "{screen}");
+    assert!(screen.contains("source: saved file sha256 "), "{screen}");
+    let finding = app.selected_finding().unwrap().clone();
+    assert!(screen.contains(&finding.expected), "{screen}");
+    for delta in &finding.deltas {
+        assert!(
+            screen.contains(&format!("{} -> {}", delta.before, delta.after)),
+            "{screen}"
+        );
+    }
+    assert!(!screen.to_lowercase().contains("confirmed vulnerability"));
+}
+
+// ---- Recorded property evidence on the live screen (TUI06) ----
+
+#[test]
+fn live_invariants_show_recorded_results_and_never_judge_with_another_registry() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = finished_app(VULN, dir.path().to_path_buf());
+    let (index, finding) = app
+        .runs
+        .iter()
+        .enumerate()
+        .find_map(|(i, r)| r.findings.first().map(|f| (i, f.clone())))
+        .unwrap();
+    app.selected = index;
+    app.screen = Screen::Invariants;
+    app.invariant_sel = app
+        .invariant_catalog()
+        .iter()
+        .position(|d| d.id == finding.invariant_id)
+        .unwrap();
+    let screen = render_to_string(&app, 260, 70);
+    for expected in [
+        "[violated]".to_string(),
+        format!("recorded violation {}", finding.id),
+        "verdicts from the registry that ran this campaign".to_string(),
+        "required-property record: none".to_string(),
+        "VIOLATED - observed:".to_string(),
+    ] {
+        assert!(screen.contains(&expected), "{expected}\n{screen}");
+    }
+    // Toggling the set before the new campaign starts must not re-judge the old runs.
+    app.opts.extended = true;
+    let screen = render_to_string(&app, 260, 70);
+    assert!(screen.contains("not re-evaluated: these runs used a different invariant set"));
+    assert!(screen.contains(&format!("recorded violation {}", finding.id)));
+    assert!(!screen.contains("VIOLATED - observed:"), "{screen}");
+}
+
+#[test]
+fn custom_and_generic_results_are_shown_as_recorded() {
+    let mut app = generic_live_app();
+    app.screen = Screen::Invariants;
+    let screen = render_to_string(&app, 260, 70);
+    assert!(
+        screen.contains("not re-evaluated: a generic campaign"),
+        "{screen}"
+    );
+    assert!(screen.contains("recorded violations: none (this alone is not a pass)"));
+    assert!(!screen.contains("step 0: held"), "{screen}");
 }
