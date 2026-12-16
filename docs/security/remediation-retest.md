@@ -56,7 +56,8 @@ Two runs are comparable only when these hold. Record each.
 
 | Condition | Why it matters |
 | --- | --- |
-| Same property | The same invariant ID, with its documented text. A property definition version does not exist in the product yet, so record it as unknown. |
+| Same property | The same invariant ID and documented text. Where both runs were recorded with a declaration, the same definition version too. Otherwise record the version as unknown, and say the comparison cannot establish it. |
+| Declaration identity, where one was used | Both digests and binding states. A declaration names the program digest and build lock, so a remediated binary needs a new declaration. Record what changed between the two. An `unestablished` or `mismatched` binding cannot support closure. |
 | Same scenario | The same scenario ID and seed. The ID derives from the scenario's content. |
 | Known target identity on both sides | Each run's program ELF SHA-256 from its provenance. |
 | Same tool and runtime, or a recorded difference | The product revision and the pinned runtime. A difference is stated, not hidden. |
