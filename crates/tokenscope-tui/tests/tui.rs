@@ -1096,3 +1096,98 @@ fn a_live_escrow_trace_keeps_its_snapshots_and_adds_recorded_raw_accounts() {
         .is_some();
     assert_eq!(screen.contains("raw accounts"), raw, "{screen}");
 }
+
+// ---- Layout, accessibility and safe rendering (TUI16) ----
+
+/// A saved campaign whose strings carry terminal escapes, direction overrides and wide text.
+fn hostile_app() -> App {
+    let sample = saved_sample("exact-amounts.json");
+    let hostile = "evil\\u001b[31m\\u202etxt\\u0007 \\u7b2c\\u4e8c e\\u0301 ";
+    let long = "n".repeat(300);
+    let marker = "\"name\": \"exact-amounts\"";
+    assert_eq!(sample.matches(marker).count(), 1);
+    let campaign = sample.replacen(marker, &format!("\"name\": \"{hostile}{long}\""), 1);
+    let logs = "\"logs\": [";
+    assert!(campaign.contains(logs));
+    let campaign = campaign.replacen(logs, &format!("{logs}\"log {hostile}\\n{long}\","), 1);
+    // An empty array followed by nothing would leave a trailing comma.
+    let campaign = campaign.replace(",]", "]");
+    let imported = import_evidence(EvidenceKind::Campaign, &campaign).unwrap();
+    App::from_saved(imported).unwrap()
+}
+
+#[test]
+fn file_text_cannot_drive_the_terminal_and_stays_visible() {
+    let mut app = hostile_app();
+    for screen in [Screen::Scenarios, Screen::Execution] {
+        let shown = saved_screen(&mut app, screen);
+        assert!(
+            !shown
+                .chars()
+                .any(|c| c != '\n' && (c.is_control() || c == '\u{202e}')),
+            "{screen:?}\n{shown}"
+        );
+        assert!(
+            shown.contains("evil\\x1b[31m\\u{202e}txt\\x07"),
+            "{screen:?}\n{shown}"
+        );
+    }
+}
+
+#[test]
+fn every_screen_renders_at_small_and_large_sizes() {
+    let mut apps = vec![hostile_app(), saved_app("legacy.json"), fresh()];
+    for app in &mut apps {
+        for screen in Screen::ALL {
+            app.screen = screen;
+            for (width, height) in [(1, 1), (10, 3), (40, 12), (80, 24), (111, 30), (300, 100)] {
+                let shown = render_to_string(app, width, height);
+                assert_eq!(shown.lines().count(), usize::from(height), "{screen:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_current_screen_is_marked_without_color_at_every_width() {
+    let mut app = saved_app("legacy.json");
+    for screen in Screen::ALL {
+        app.screen = screen;
+        for width in [60, 80, 160] {
+            let shown = render_to_string(&app, width, 24);
+            let tab = format!("[{} {}]", screen_number(screen), screen.title());
+            assert!(shown.contains(&tab), "{width} {tab}\n{shown}");
+        }
+        let narrow = render_to_string(&app, 60, 24);
+        assert!(narrow.contains("? help  q quit"), "{narrow}");
+    }
+}
+
+fn screen_number(screen: Screen) -> usize {
+    Screen::ALL.iter().position(|s| *s == screen).unwrap() + 1
+}
+
+#[test]
+fn long_names_wrap_in_detail_views_and_selection_stays_on_screen() {
+    let mut app = hostile_app();
+    app.screen = Screen::Execution;
+    let shown = render_to_string(&app, 80, 60);
+    assert!(
+        shown.lines().filter(|l| l.contains("nnnnnnnnnn")).count() > 3,
+        "the long name wraps: {shown}"
+    );
+    let mut list = saved_app("legacy.json");
+    list.screen = Screen::Scenarios;
+    press(&mut list, KeyCode::End);
+    let last = list.selected_run().unwrap().scenario.name.clone();
+    // Too short to show every row: the selected one is scrolled into view and marked.
+    let shown = render_to_string(&list, 80, 7);
+    assert!(
+        shown
+            .lines()
+            .any(|l| l.contains("> ") && l.contains(&last[..8])),
+        "{shown}"
+    );
+    press(&mut list, KeyCode::Home);
+    assert_eq!(list.selected, 0);
+}
