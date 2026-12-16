@@ -19,7 +19,7 @@ use tokenscope_model::{
 };
 use tokenscope_report::{import_evidence, render_finding_text};
 
-use crate::app::{App, Comparison, Screen};
+use crate::app::{App, Comparison, Screen, SpecPreview};
 
 fn outcome(o: OutcomeClass) -> (&'static str, Color) {
     match o {
@@ -398,8 +398,139 @@ fn footer_line(app: &App, hint: &str, width: u16) -> Paragraph<'static> {
     })
 }
 
+/// Most entries of one kind that the preview lists.
+const PREVIEW_ROWS: usize = 64;
+
+/// The first [`PREVIEW_ROWS`] entries of a list, and how many were left out.
+fn listed<T>(lines: &mut Vec<Line<'static>>, items: &[T], row: impl Fn(usize, &T) -> String) {
+    lines.extend(
+        items
+            .iter()
+            .take(PREVIEW_ROWS)
+            .enumerate()
+            .map(|(index, item)| plain(format!("  {}", row(index, item)))),
+    );
+    if let Some(more) = items
+        .len()
+        .checked_sub(PREVIEW_ROWS)
+        .filter(|more| *more > 0)
+    {
+        lines.push(plain(format!("  ... {more} more not shown")));
+    }
+}
+
+/// A read-only configuration preview. Every value from the spec goes through [`plain`] or
+/// [`kv`], which escape it.
+fn preview(frame: &mut Frame, app: &App, preview: &SpecPreview) {
+    let [body, footer] =
+        Layout::vertical([Constraint::Min(5), Constraint::Length(1)]).areas(frame.area());
+    let spec = &preview.spec;
+    let config = &spec.config;
+    let mut lines = vec![
+        plain(
+            "PREVIEW ONLY. Nothing is deployed or executed, and running a spec here is disabled.",
+        ),
+        plain("A valid preview does not mean the target deploys or runs, or that it is safe."),
+        plain(
+            "A spec is developer code: `tokenscope run --spec` executes its programs in-process, with no sandbox.",
+        ),
+        plain(""),
+        kv("target", config.target_id.clone()),
+        kv(
+            "program id",
+            config
+                .program_id
+                .clone()
+                .unwrap_or_else(|| "not given; derived from the target name at deployment".into()),
+        ),
+        kv("spec file", preview.path.display().to_string()),
+        kv("spec bytes", preview.bytes.to_string()),
+        kv("spec sha256", preview.sha256.clone()),
+        kv("build lock sha256", preview.lock_sha256.clone()),
+        kv("version", env!("CARGO_PKG_VERSION")),
+        plain(""),
+        plain(format!(
+            "programs (paths resolve from the working directory): {}, {} bytes",
+            preview.programs.len(),
+            preview.program_bytes
+        )),
+    ];
+    for program in preview.programs.iter().take(PREVIEW_ROWS) {
+        lines.push(plain(format!("  {}", program.label)));
+        lines.push(plain(format!("    written: {}", program.written.display())));
+        lines.push(plain(format!(
+            "    resolved: {}",
+            program.resolved.display()
+        )));
+        lines.push(plain(format!(
+            "    {} bytes, sha256 {}",
+            program.bytes, program.sha256
+        )));
+    }
+    if preview.programs.len() > PREVIEW_ROWS {
+        lines.push(plain(format!(
+            "  ... {} more not shown",
+            preview.programs.len() - PREVIEW_ROWS
+        )));
+    }
+    lines.push(plain(format!("mints: {}", config.mints.len())));
+    listed(&mut lines, &config.mints, |_, mint| {
+        format!("{} decimals {}", mint.label, mint.decimals)
+    });
+    lines.push(plain(format!("accounts: {}", config.accounts.len())));
+    listed(&mut lines, &config.accounts, |_, account| {
+        format!(
+            "{} kind {} role {}",
+            account.label, account.kind, account.role
+        )
+    });
+    for (title, calls) in [("setup calls", &config.setup_calls), ("calls", &spec.calls)] {
+        lines.push(plain(format!("{title}: {}", calls.len())));
+        listed(&mut lines, calls, |index, call| {
+            format!(
+                "{index}: {} on {}, {} accounts",
+                call.fn_name.as_deref().unwrap_or("unnamed"),
+                call.program_label.as_deref().unwrap_or("target"),
+                call.accounts.len()
+            )
+        });
+    }
+    lines.push(plain(format!("checks: {}", spec.checks.len())));
+    listed(&mut lines, &spec.checks, |_, check| {
+        format!("{} {} {}", check.id, check.severity, check.op)
+    });
+    lines.push(kv(
+        "scenario",
+        spec.scenario
+            .as_ref()
+            .map_or_else(|| "none".to_string(), |scenario| scenario.name.clone()),
+    ));
+    lines.extend(
+        [
+            "",
+            "checked: strict fields and values, document and value limits, program sizes (16 MiB each, 64 MiB together)",
+            "not checked: deployment limits on accounts, mints, programs, setup calls and account data",
+            "not checked: that a program file is a loadable program",
+            "not enforced anywhere: a memory ceiling, a deadline or a sandbox for execution",
+        ]
+        .map(plain),
+    );
+    frame.render_widget(
+        para(lines, "Generic target preview (read-only)", app.scroll),
+        body,
+    );
+    frame.render_widget(
+        Paragraph::new("up/down, page up/down scroll | q quit"),
+        footer,
+    );
+}
+
 /// Draw the whole UI.
 pub fn draw(frame: &mut Frame, app: &App) {
+    if let Some(spec) = &app.preview {
+        preview(frame, app, spec);
+        return;
+    }
     if let Some(comparison) = &app.comparison {
         compare::draw(frame, app, comparison);
         return;

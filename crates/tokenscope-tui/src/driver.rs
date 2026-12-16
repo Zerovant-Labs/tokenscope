@@ -1,7 +1,13 @@
 //! Glue between the pure [`App`] and the outside world: terminal loop, side effects, snapshots.
 
+use ratatui::{
+    Terminal,
+    backend::TestBackend,
+    crossterm::event::{self, Event, KeyEventKind},
+};
 use std::{
-    fs, io,
+    fs::{self, File},
+    io::{self, Read as _},
     path::Path,
     sync::{
         Arc,
@@ -10,14 +16,12 @@ use std::{
     },
     time::{Duration, Instant},
 };
-
-use ratatui::{
-    Terminal,
-    backend::TestBackend,
-    crossterm::event::{self, Event, KeyEventKind},
+use tokenscope_adapter::{
+    ConfigDiagnostic, ConfigErrorKind, MAX_CONFIG_DOCUMENT_BYTES, MAX_PROGRAM_BYTES,
+    ProgramByteBudget, parse_strict_config,
 };
 use tokenscope_core::{
-    Engine,
+    Engine, TARGETS,
     corpus::{Corpus, replay_case},
     read_document,
 };
@@ -25,7 +29,10 @@ use tokenscope_model::trace::evidence_sha256;
 use tokenscope_report::write_artifacts;
 
 use crate::{
-    app::{App, CaseMetadata, CaseOutcome, Command, Options, READ_ONLY, Screen},
+    app::{
+        App, CaseMetadata, CaseOutcome, Command, Options, ProgramPreview, READ_ONLY, Screen,
+        SpecPreview,
+    },
     runner::{RunEvent, build_engine, spawn_cancellable},
     ui,
 };
@@ -214,6 +221,114 @@ pub fn snapshot(opts: Options, screen: Screen, width: u16, height: u16) -> Strin
     app.elapsed = t0.elapsed();
     app.screen = screen;
     render_to_string(&app, width, height)
+}
+
+/// Why a configuration is not previewed. The first word of its message is the state:
+/// `unavailable`, `invalid`, `unsupported` or `too large`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreviewError(String);
+
+impl std::fmt::Display for PreviewError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for PreviewError {}
+
+fn refused(state: &str, detail: impl std::fmt::Display) -> PreviewError {
+    PreviewError(format!("{state}: {detail}"))
+}
+
+/// The state word for one of the Framework reader's categories.
+fn state_of(kind: ConfigErrorKind) -> &'static str {
+    match kind {
+        ConfigErrorKind::Io => "unavailable",
+        ConfigErrorKind::TooLarge => "too large",
+        ConfigErrorKind::UnsupportedValue => "unsupported",
+        _ => "invalid",
+    }
+}
+
+/// Open a path that must name a regular file, so that a directory, device or pipe is refused
+/// before anything is read. Returns the file and its size.
+fn regular_file(path: &Path) -> io::Result<(File, u64)> {
+    let not_regular = || io::Error::new(io::ErrorKind::InvalidInput, "not a regular file");
+    if !fs::metadata(path)?.is_file() {
+        return Err(not_regular());
+    }
+    let file = File::open(path)?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(not_regular());
+    }
+    Ok((file, metadata.len()))
+}
+
+/// Read at most one byte more than `limit`, so an oversized or growing file is detected.
+fn read_bounded(file: File, limit: u64) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
+/// Read and validate a local generic target spec for display. The Framework's strict reader
+/// decides what a valid document is, and its byte budget bounds the programs. Program files are
+/// only read and hashed. No engine is built and nothing is deployed, executed or written.
+pub fn load_preview(path: &Path, lock_sha256: &str) -> Result<SpecPreview, PreviewError> {
+    let named = |error: io::Error| refused("unavailable", format!("{}: {error}", path.display()));
+    let (file, _) = regular_file(path).map_err(named)?;
+    let bytes = read_bounded(file, MAX_CONFIG_DOCUMENT_BYTES).map_err(named)?;
+    let spec = parse_strict_config(&bytes).map_err(|error| {
+        let state = error
+            .diagnostics
+            .first()
+            .map_or("invalid", |d| state_of(d.kind));
+        let detail = error.to_string().replace('\n', "; ");
+        refused(state, format!("{}: {detail}", path.display()))
+    })?;
+    let target = spec.config.target_id.as_str();
+    if target == "demo-escrow" || TARGETS.contains(&target) {
+        return Err(refused("invalid", format!("reserved target `{target}`")));
+    }
+
+    let config = &spec.config;
+    let named_programs = std::iter::once(("target", &config.elf_path)).chain(
+        config
+            .extra_programs
+            .iter()
+            .map(|program| (program.label.as_str(), &program.elf_path)),
+    );
+    let mut budget = ProgramByteBudget::default();
+    let mut programs = Vec::new();
+    for (label, written) in named_programs {
+        let about = |detail: String| format!("program `{label}` {}: {detail}", written.display());
+        let unavailable = |error: io::Error| refused("unavailable", about(error.to_string()));
+        let over = |diagnostic: ConfigDiagnostic| {
+            refused(state_of(diagnostic.kind), about(diagnostic.message))
+        };
+        let (file, size) = regular_file(written).map_err(unavailable)?;
+        // Refuse by size before reading, without counting it twice.
+        budget.clone().admit(size).map_err(over)?;
+        let data = read_bounded(file, MAX_PROGRAM_BYTES).map_err(unavailable)?;
+        budget.admit(data.len() as u64).map_err(over)?;
+        programs.push(ProgramPreview {
+            label: label.to_string(),
+            written: written.clone(),
+            resolved: std::path::absolute(written).map_err(unavailable)?,
+            bytes: data.len() as u64,
+            sha256: evidence_sha256(&data),
+        });
+    }
+    Ok(SpecPreview {
+        path: std::path::absolute(path).map_err(named)?,
+        bytes: bytes.len() as u64,
+        sha256: evidence_sha256(&bytes),
+        program_bytes: budget.total(),
+        programs,
+        lock_sha256: lock_sha256.to_string(),
+        spec,
+    })
 }
 
 /// Render one screen of a saved campaign. Nothing runs and no corpus is read.

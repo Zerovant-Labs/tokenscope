@@ -12,6 +12,7 @@ use std::{
 };
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use tokenscope_adapter::GenericBatchSpec;
 use tokenscope_invariants::{InvariantDef, InvariantRegistry, catalog, extended_catalog};
 use tokenscope_model::{
     Campaign, CorpusCase, Expectation, Finding, ModelError, RunRecord,
@@ -162,6 +163,41 @@ pub struct Comparison {
     pub result: SavedComparison,
 }
 
+/// One program file a spec names, as read for a preview.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgramPreview {
+    /// `target`, or the extra program's label.
+    pub label: String,
+    /// The path as written in the spec.
+    pub written: PathBuf,
+    /// That path resolved against the working directory, as the CLI resolves it.
+    pub resolved: PathBuf,
+    /// Size of the bytes read.
+    pub bytes: u64,
+    /// SHA-256 of the bytes read. Nothing later is bound to it.
+    pub sha256: String,
+}
+
+/// A local generic target configuration, read and validated for display only. Nothing is
+/// deployed or executed to build it.
+#[derive(Debug, Clone)]
+pub struct SpecPreview {
+    /// The spec file, resolved against the working directory.
+    pub path: PathBuf,
+    /// Size of the spec document.
+    pub bytes: u64,
+    /// SHA-256 of the spec document.
+    pub sha256: String,
+    /// The document as Framework's strict reader returned it.
+    pub spec: GenericBatchSpec,
+    /// Every program file, target first.
+    pub programs: Vec<ProgramPreview>,
+    /// Bytes of all programs together.
+    pub program_bytes: u64,
+    /// Product build lock of this binary.
+    pub lock_sha256: String,
+}
+
 /// Full UI state.
 #[derive(Debug)]
 pub struct App {
@@ -221,6 +257,8 @@ pub struct App {
     pub saved: Option<ImportedEvidence>,
     /// Set for a comparison of two saved artifacts. Like [`App::saved`] it is display only.
     pub comparison: Option<Box<Comparison>>,
+    /// Set for a configuration preview. Display only, like [`App::saved`].
+    pub preview: Option<Box<SpecPreview>>,
 }
 
 impl App {
@@ -255,6 +293,38 @@ impl App {
             cancelled: false,
             saved: None,
             comparison: None,
+            preview: None,
+        }
+    }
+
+    /// Display a loaded configuration. Nothing runs and no run, export or replay can be
+    /// requested from this view.
+    pub fn from_preview(preview: SpecPreview) -> Self {
+        let mut app = Self::new(Options {
+            target: preview.spec.config.target_id.clone(),
+            seed: 0,
+            count: 0,
+            suite: SuiteSelection::None,
+            extended: false,
+            out_dir: PathBuf::new(),
+            corpus_dir: PathBuf::new(),
+            program_dir: None,
+        });
+        app.running = false;
+        app.status = "read-only preview: nothing runs".into();
+        app.preview = Some(Box::new(preview));
+        app
+    }
+
+    fn handle_preview_key(&mut self, key: KeyCode) {
+        match key {
+            KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
+            KeyCode::Down | KeyCode::Char('j') => self.scroll = self.scroll.saturating_add(1),
+            KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
+            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(10),
+            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(10),
+            KeyCode::Home => self.scroll = 0,
+            _ => {}
         }
     }
 
@@ -323,7 +393,7 @@ impl App {
 
     /// Whether this app only displays saved evidence.
     pub fn is_read_only(&self) -> bool {
-        self.saved.is_some() || self.comparison.is_some()
+        self.saved.is_some() || self.comparison.is_some() || self.preview.is_some()
     }
 
     /// The shared Framework projection of the saved evidence being displayed.
@@ -550,6 +620,10 @@ impl App {
         }
         if self.comparison.is_some() {
             self.handle_comparison_key(key.code);
+            return;
+        }
+        if self.preview.is_some() {
+            self.handle_preview_key(key.code);
             return;
         }
         if self.filtering {

@@ -355,7 +355,11 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             snapshot,
             import,
             compare,
+            spec,
         } => {
+            if let Some(path) = spec {
+                return tui_preview(&path, snapshot, out);
+            }
             if let Some(path) = import {
                 return match compare {
                     Some(other) => tui_compare(&path, &other, snapshot, out),
@@ -1791,6 +1795,34 @@ fn without_padding(page: &str) -> String {
 }
 
 /// Display a trusted saved campaign. The file is read and validated, never executed.
+/// `tui --spec`: a read-only preview. Nothing is deployed or executed.
+fn tui_preview(path: &Path, snapshot: Option<String>, out: &mut dyn Write) -> Result<i32> {
+    let preview = tokenscope_tui::driver::load_preview(path, env!("TOKENSCOPE_BUILD_LOCK_SHA256"))
+        .map_err(usage)?;
+    let app = tokenscope_tui::App::from_preview(preview);
+    match snapshot.as_deref() {
+        Some("preview") => {
+            let page = tokenscope_tui::snapshot_saved(
+                app,
+                tokenscope_tui::Screen::Dashboard,
+                140,
+                COMPARISON_SNAPSHOT_ROWS,
+            );
+            write!(out, "{}", without_padding(&page))?;
+        }
+        Some(other) => {
+            return Err(usage(format!(
+                "--spec has one screen, `preview`, not `{other}`"
+            )));
+        }
+        None => {
+            tokenscope_tui::run_interactive_saved(app)
+                .map_err(|e| CliError::Setup(format!("terminal error: {e}")))?;
+        }
+    }
+    Ok(EXIT_OK)
+}
+
 fn tui_saved(path: &Path, snapshot: Option<String>, out: &mut dyn Write) -> Result<i32> {
     use tokenscope_tui::Screen;
     let imported = crate::evidence_view::load(path, crate::ViewKind::Campaign).map_err(usage)?;

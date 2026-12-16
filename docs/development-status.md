@@ -1376,6 +1376,23 @@ Accepted at product revision `1663b75d56c9491c60a84a11f7824d14a4bba6f9`
 | Evaluation archive (20,182 content files, 516 packages) | `fe93d3e151da0bbd61ca87ba79aaed5d5eca4eea7c14c29b1889fdc83d964225` |
 | Archive provenance | `27b2e4c59280eb20804feb097e7df2dd6296525ce834af17b64f86c01dbc203f` |
 
+## TUI12 — Read-only generic configuration preview
+
+Planning revision TS-R2-7CB93BB6-P01, base `471a63e9605001d5fad9fb4508bb0ecb56f4e192`.
+`tokenscope tui --spec` loads, validates and shows a local generic spec without deploying or
+executing it ([design and behavior](decisions/local-generic-configuration.md#read-only-preview-as-implemented)).
+Generic execution stays disabled.
+
+The product lock changes by one dependency edge, to `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35`. Component pins and package
+identities are unchanged. **A required-property declaration that names the previous lock is
+refused by this build** and needs the new digest.
+
+Local verification: 177 workspace tests, both Clippy variants, formatting and 65 of 65 release
+checks. Under a pseudo-terminal the preview restored the terminal on `q` and on `SIGTERM`.
+
+Not checked by the preview: deployment limits and whether a program loads. Not provided: a memory
+ceiling, an interrupting deadline, or filesystem and network isolation.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1398,5 +1415,6 @@ Accepted at product revision `1663b75d56c9491c60a84a11f7824d14a4bba6f9`
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| TUI12 | VERIFIED | Read-only preview. Generic execution disabled. |
 | V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |
