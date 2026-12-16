@@ -1,12 +1,13 @@
 # Required-property evidence in product runs
 
-**Status: design draft, approved in principle by the owner with amendments.** The scenario
-inventory and the declaration reporting correction are merged. **Recording is not implemented.**
-It waits until the Framework identity-binding contract below is accepted and adopted. V08 stays
+**Status: design approved in principle by the owner with amendments. Producer dependencies are
+delivered and adopted. Recording is not implemented** and needs its own assignment. V08 stays
 PARTIAL.
 
-Planning revision TS-R2-7CB93BB6-P01. Product `7fc635ca792751f7b9f28d3754e4c5583e6987b6`,
-Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`.
+Planning revision TS-R2-7CB93BB6-P01. The sections from *Problem* to *Verification* describe the
+design as written against product `7fc635ca792751f7b9f28d3754e4c5583e6987b6` and Framework
+`df4d6e09471a72a64b0621bd55d1bf4a126cff58`. [Implementation handoff](#implementation-handoff)
+records the current state and governs where they differ.
 
 | Merged change | Pull request | Merge commit |
 | --- | --- | --- |
@@ -229,14 +230,86 @@ the integration manifest and export approval, none authorized here.
 Not claimed: `run --config`, the terminal UI and its runner, `replay`, `minimize`, `corpus`,
 `sbf-run`, `scan`, the HTTP provider and Web.
 
-## Remaining blockers and open items
+## Implementation handoff
 
-1. **Blocker:** acceptance and adoption of the Framework amendment (A, B and C). No Framework
-   change has been made and no issue filed. Until then product runs record no ledger and no
-   declaration result can pass.
-2. **Blocker:** adoption needs an M04 change to the component pins and export approval, which is
-   not authorized.
-3. Separate approval to implement recording once the amendment is adopted.
-4. Whether a new clean owned control is wanted for an end-to-end `accepted` result.
-5. Outside this design, and also keeping V08 PARTIAL: the Web gaps G4 and G5 and the composed
-   product gap G6 in the [V08 record](../development-status.md).
+Product base: M04-4A `c8b6705c1830acd0167e3a19e7e04b6221bb645d` or later, with Framework
+`719fa6d2c9833cafa20599239832b84eb4751bc5`.
+
+### Amendment reconciliation
+
+| Request | Delivered by | State |
+| --- | --- | --- |
+| A. Declaration digest in the evidence | Framework [#30](https://github.com/Zerovant-Labs/tokenscope-framework/pull/30), completed by [#31](https://github.com/Zerovant-Labs/tokenscope-framework/pull/31) (`2f14789`) | Accepted, adopted in M04-3 |
+| B. Identity binding before execution | Framework [#32](https://github.com/Zerovant-Labs/tokenscope-framework/pull/32) (`719fa6d`) | Accepted, adopted in M04-4A |
+| C. Reviewed samples | #30 submitted them, #31 reviewed them: `fixtures/declaration-identity/`, manifest SHA-256 `b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d` | Accepted, adopted in M04-3 |
+
+All producer dependencies are accepted. The blockers *Framework amendment* and *M04 adoption* are
+cleared. The contract is Framework's
+[checked campaign execution](https://github.com/Zerovant-Labs/tokenscope-framework/blob/719fa6d2c9833cafa20599239832b84eb4751bc5/docs/specifications/declaration-identity.md#checked-campaign-execution).
+
+### `run --declaration`
+
+1. Read the file once. `CompatibilityProfile::from_json` takes those original bytes. Never
+   re-serialize before parsing or hashing.
+2. Refuse before anything runs, exit `2`: an invalid or batch-scope declaration, or a `--target`
+   whose single target differs from `target_id`. `demo-escrow` runs two targets and is refused.
+3. The CLI already registers the build lock with `set_runtime_dependency_lock_sha256`. Keep that.
+   The digest a declaration must name is `cargo_lock_sha256` in `integration/components.toml` for
+   the build in use. A declaration written for an earlier composition is refused.
+4. Attach `PropertyRequirements::from_profile(&profile)` with
+   `Engine::with_property_requirements`, then call `Engine::run_campaign_checked`, only for a
+   declared run. Without `--declaration` keep `run_campaign_parallel` and identical output.
+5. Map the results:
+
+| Result | CLI behavior |
+| --- | --- |
+| `IdentityMismatch { field, expected, actual }` | Name all three, write no artifact, exit `2` |
+| `UnsupportedTarget` | Write no artifact, exit `2` |
+| `Preparation` | Setup error, write no artifact, exit `3` |
+| `Ok(None)` | Existing cancellation behavior, no partial artifact |
+| `Ok(Some(campaign))` | Write artifacts with the ledgers as produced. `run` keeps its exit codes and judges no evidence |
+
+A field the host cannot establish does not refuse the run. Its ledger records `unestablished`.
+Never fill, repair or add a ledger or digest afterward.
+
+### Report
+
+`report --declaration` currently always adds *binding is unavailable*. Replace that with two
+separate results, each a JUnit property and test case:
+
+- `declared_scope`: satisfied only as defined in
+  [Two results](#two-results-reported-separately). Use Framework's
+  `Campaign::assess_compatibility_profile` evidence result and recorded ledger binding. Do not
+  reimplement its rules. Master observes no runtime, issuer or target context, so it keeps passing
+  those as unavailable and claims **no compatibility disposition**.
+- `campaign_disposition`: accepted only when declared scope is satisfied and, over **all** runs,
+  there is no unexpected rejection, setup error or recorded violation and no declared scenario is
+  missing. Framework does not apply this gate.
+
+Exit: `0` accepted, `1` not accepted, `3` setup error, `2` invalid input. Strict reporting without
+a declaration and `legacy` reporting stay as they are. Check the validity window at report time.
+
+### Controls
+
+Keep every row of [Expected results](#expected-results-after-implementation) as a test, with the
+[negative results](#negative-results-kept-as-regression-evidence). Positive sample:
+`campaign-bound-v1.json` with `declaration-v1.json`. Its lock digest is synthetic, so it tests
+saved-report acceptance only. Using it with `run` must be refused as a mismatch. Also cover:
+`campaign-unbound-v1.json`, `campaign-mismatched-v1.json`, `declaration-edited-v1.json`,
+historical `campaign-v1.json`, serial and parallel equality, cancellation, and unchanged bytes
+without a declaration. The existing test that expects `binding=unavailable` changes with this
+work.
+
+### Claims and exclusions
+
+[Exact file claims](#exact-file-claims) are unchanged: `crates/tokenscope-cli/src/lib.rs`,
+`src/commands.rs`, `tests/cli.rs`, `FORMAT.md` and `docs/development-status.md`. Not claimed:
+`run --config`, the terminal UI and its runner, `replay`, `minimize`, `corpus`, `sbf-run`, `scan`,
+the HTTP provider and Web. No new scenario, target or execution capability.
+
+### Open items
+
+1. Separate approval to implement.
+2. Owner choice, not blocking: whether to add a clean owned control for an end-to-end `accepted`
+   run. Without it, acceptance is shown only by the reviewed saved sample.
+3. The embedded viewer and composed-product parity are verified under V08 after recording.
