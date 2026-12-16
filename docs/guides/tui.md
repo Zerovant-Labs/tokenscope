@@ -19,15 +19,17 @@ Side effects happen only on a key:
 
 | Key | Effect |
 | --- | --- |
+| `c` | Cancel the running campaign. |
 | `r` | Re-run the campaign. |
 | `t` | Switch between the vulnerable and corrected demo target, then re-run. |
 | `x` | Switch between 6 and 13 invariants, then re-run. |
 | `e` | Write artifacts to the output directory. Refused until the campaign finishes. |
 | `p` or Enter on Corpus | Replay the selected corpus case. |
 
-There is no cancel key. `q` or Ctrl-C quits, and SIGTERM and SIGHUP also exit and restore the
-terminal. A new run drops the old one, which stops after its current scenario. A scenario in
-progress is not interrupted. The TUI sets no wall-clock, memory or output limit. It accepts at most
+`c` cancels cooperatively: the scenario in progress finishes and no further one starts. A
+cancelled campaign is incomplete, cannot be exported and is never labelled finished. `q` or Ctrl-C
+quits, and SIGTERM and SIGHUP also exit and restore the terminal. A new run stops the old one
+before its next scenario. The TUI sets no wall-clock, memory or output limit. It accepts at most
 10,000 generated scenarios and runs one target at a time.
 
 ## Saved mode
@@ -36,6 +38,8 @@ progress is not interrupted. The TUI sets no wall-clock, memory or output limit.
 tokenscope tui --import path/to/campaign.json
 tokenscope tui --import path/to/campaign.json --snapshot dashboard
 ```
+
+In a saved view `c` is disabled with the other run keys.
 
 `--import` conflicts with every run option (`--target`, `--seed`, `--count`, `--suite`,
 `--no-suite`, `--extended`, `--out`, `--corpus`).
