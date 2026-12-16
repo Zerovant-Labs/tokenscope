@@ -1305,6 +1305,31 @@ samples. A digest field that is not a SHA-256 is shown as `malformed`, never pri
 
 **Next eligible assignment:** V09.
 
+## D-V09-1 — Safe text rendering (partially corrected)
+
+Planning revision TS-R2-7CB93BB6-P01, base `fd978b001b76da257b8da06f81719fa2e106cdbe`. V09 verification
+found that some text outputs printed strings from untrusted files without escaping them. **V09 is
+not accepted.**
+
+**Corrected here (Master).** `view` text, `declaration`, `corpus list`, `sbf-run` text,
+`inspect --spec` target names and usage messages now show control and direction characters as
+visible escapes, so a value cannot drive the terminal or start a line of its own. Identifiers that
+share a line with stated values also have runs of spaces escaped. The renderer's own line breaks
+and layout, ordinary Unicode, JSON output, evidence bytes, verdicts, dispositions and exit codes
+are unchanged. 171 workspace tests, both Clippy variants, formatting and 65 of 65 release checks
+passed. Outputs for reviewed samples match the previous build; `sbf-run` account maps print in a
+varying order both before and after.
+
+**Open.**
+
+- Framework's `render_text` and `render_markdown`, used by `run`, `replay` and `report` text and
+  Markdown. Corrected independently in Framework. Master then needs Scan aligned to the same
+  Framework revision, an M04 adoption with its own redistribution approval, and the V09 probe
+  repeated on every text output.
+- Scan's `render_text`, used by `scan` text output, prints provider fields and has not been
+  assessed.
+- A very long value can still wrap in a narrow terminal.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
@@ -1327,4 +1352,5 @@ samples. A digest field that is not a SHA-256 is shown as `malformed`, never pri
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
+| V09 | NOT ACCEPTED | D-V09-1 corrected in Master only. Framework adoption outstanding. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |
