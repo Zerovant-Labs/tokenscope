@@ -1075,7 +1075,8 @@ Planning revision TS-R2-7CB93BB6-P01. Product base `dcc1f5ad90a2cc8cfd9965a2a762
 Framework `df4d6e09471a72a64b0621bd55d1bf4a126cff58`. Verification only: no producer or consumer
 behavior was changed.
 
-**V08 remains partial.** G1 and G3 are resolved, and G2 is partly resolved.
+**V08 is accepted** at `b037791` ([composed verification](#composed-verification)). The text
+below records the earlier state, when G1 and G3 were resolved and G2 partly.
 Full cross-interface parity and checked recording remain open.
 
 **M04-3 candidate update.** The standalone WEB21/V16 receipt supports the G4 and
@@ -1201,14 +1202,105 @@ binaries built before and after the change are byte-identical.
   programs exit `3`, and none writes an artifact. A run cancelled before the checked call writes
   nothing. Discarding partial results mid-campaign rests on Framework's verification.
 
+### Checked recording acceptance
+
+Accepted at product revision `b037791143a5430dda131561548bdcad336156b1`
+([#50](https://github.com/Zerovant-Labs/tokenscope/pull/50), tested head `b92f179b10d760a9d43e38db6fc468187c1fac57`,
+identical tree). Hosted main passed: [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244779),
+[closure](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244569),
+[live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244598) and
+[invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49846244619).
+Evaluation archive SHA-256 `689e03bb62a00af13842ead43c148eb1001f8fc3a4a1b5f67f114d29d7b9ced1`.
+
+### Composed verification
+
+Tested product `b037791143a5430dda131561548bdcad336156b1` with Framework `719fa6d`, Scan `8729686` and
+Web `d406fa4` (served page SHA-256 `f85594ec2012784a…`). Eighteen artifacts were recorded or
+taken from reviewed samples and read by `view`, `report`, legacy and strict JUnit, the TUI
+snapshots and the viewer served by `tokenscope serve`. No surface changed a file, and the viewer
+made no request after load. The CLI, TUI and JUnit comparisons are committed as `v08_*` tests.
+The browser pass was a temporary Chromium harness outside this repository.
+
+| Artifact | SHA-256 prefix |
+| --- | --- |
+| Recorded: declared over holding scenarios (`rec-accepted`) | `339a69b7fd275893` |
+| Recorded: subset declared, rejections elsewhere (`rec-subset-rejection`) | `aeaa80226a961e64` |
+| Recorded: violation only in undeclared runs (`rec-undeclared-violation`) | `44633dad3a537597` |
+| Recorded: violating scenarios declared (`rec-declared-violation`) | `172c08dd11702fc6` |
+| Recorded without a declaration (`rec-undeclared-run`) | `2d576210409e2dfb` |
+| Derived from the first: stale observation digest (`rec-stale-digest`) | `d6d8ab83a0a38736` |
+| Reviewed: bound (`sample-campaign-bound-v1`) | `199d11601a64e781` |
+| Reviewed: unestablished (`sample-campaign-unbound-v1`) | `507faa980a470acb` |
+| Reviewed: mismatched (`sample-campaign-mismatched-v1`) | `101de1aa9bd3bb3c` |
+| Reviewed: historical, held (`sample-campaign-v1`) | `ef4ed57281d4d24c` |
+| Reviewed: applicability unrecorded (`sample-legacy`) | `b69b2291ab1d8f5a` |
+| Reviewed: applicability false (`sample-exact-amounts`) | `b2302e8d50ece0b4` |
+| Derived: violated (`var-violated`) | `247f2ddd671339d3` |
+| Derived: missing (`var-missing`) | `4a270124793054a5` |
+| Derived: unknown (`var-unknown`) | `ecbeb84cd8e44439` |
+| Derived: exclusion permitted (`var-inapplicable-permitted`) | `538f93badf8dd2cc` |
+| Derived: exclusion not permitted (`var-inapplicable-not-permitted`) | `15351a6df4a15e25` |
+| Derived: stale digest (`var-stale-digest`) | `a5b59251eb4cf01b` |
+
+| State | `view`, TUI | Strict JUnit | Embedded viewer | Declared result (JUnit) |
+| --- | --- | --- | --- | --- |
+| Held | complete, satisfied, verified | passes | Complete, Satisfied | bound: satisfied |
+| Violated | complete, not satisfied | fails | Complete, Violated | violated |
+| Missing, unknown, exclusion not permitted | incomplete | fails | Incomplete | not satisfied |
+| Exclusion permitted, none held | complete, not established | fails | Complete, unknown | not satisfied |
+| Applicability false or unrecorded | unknown | fails | untested or unavailable | none |
+| Stale digest | unavailable | fails | Unavailable, binding invalid | unavailable |
+| Unestablished or mismatched identity | incomplete | fails, `unavailable` | Incomplete | unavailable |
+| Historical ledger | complete, satisfied | passes | Complete, Satisfied, identity Historical | unavailable |
+| Edited declaration | unchanged | unchanged | unchanged | unavailable |
+
+Declared scope and campaign disposition appear only in the strict declaration report. A recorded
+subset with satisfied scope and failures elsewhere is `not_accepted`, and the other surfaces
+claim no disposition. The viewer states that it is unavailable. Contradictions built from the
+recorded VIEW-1 projection (violated, missing, unknown, unpermitted exclusion) are flagged, and
+only the affected run is withheld.
+
+| Gap | State |
+| --- | --- |
+| G1 strict JUnit for required evidence | Resolved, opt-in. |
+| G2 declaration and recording | Resolved by #49, #51 and #50. |
+| G3 dashboard over-counting | Resolved. The count equals complete and held runs on every artifact. |
+| G4 viewer ignores a stale digest | Resolved. The served viewer marks the binding invalid and withholds both summaries. |
+| G5 viewer shows no completeness or satisfaction | Resolved. |
+| G6 composed parity not checkable | Resolved by the comparison above. |
+
+**Disposition: V08 accepted** against its task card: true, false and missing applicability in
+CLI, TUI, Web and JUnit, required-property completeness, and no misleading verified result from
+strict or interactive surfaces.
+
+Limits that remain:
+
+- Legacy JUnit and the text report are not property gates. On the derived `violated` artifact,
+  whose run outcome still says pass, they report the run as held. A producer does not record that
+  combination: a real violation fails both.
+- Mismatched and unestablished ledgers read `unavailable` in strict JUnit and incomplete
+  elsewhere. Neither is positive.
+- The browser comparison covers Chromium only, has no manual screen-reader pass and does not run
+  in hosted CI.
+
+**Open defect D-V08-1 (Master, presentation).** The TUI and `view` text do not show declaration
+binding state or digest. Reproduce with Framework's `campaign-mismatched-v1.json` and
+`campaign-unbound-v1.json`: `tokenscope view <file>` and
+`tokenscope tui --import <file> --snapshot invariants` print the same required-property lines for
+both, and a historical ledger reads like a bound one. The viewer and `view --format json` do
+state it. No value is shown as verified that should not be, and the task card does not require
+the display, so it does not block V08. This assignment's request to verify declaration binding
+is met by strict JUnit and the viewer, not by these two text surfaces. Minimum fix claim:
+`crates/tokenscope-cli/src/evidence_view.rs`, `crates/tokenscope-tui/src/ui.rs` and their tests.
+
 | ID | Disposition | What remains |
 | --- | --- | --- |
-| V08 | PARTIAL | The CLI, TUI, JUnit and embedded Web comparison on the same recorded artifacts, replacing the first-pass Web column above. |
-| V09 | NOT ACCEPTED, prerequisites available | Composed import and report accuracy over the adopted bundle, CLI and TUI: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. |
-| TUI12 | NOT STARTED, read-only preview only | Needs its own assignment. Generic execution stays disabled without hard resource isolation. |
-| TUI15 | NOT STARTED, prerequisites available | Saved observation and coverage view over OBSERVATION-1. |
+| V08 | ACCEPTED | D-V08-1 as a follow-up. |
+| V09 | NOT ACCEPTED, eligible | Composed import and report accuracy: schema validation, no side effects, exact large integers, missing and malformed input, legacy artifacts and safe text. |
+| TUI12 | NOT STARTED | Unchanged. |
+| TUI15 | NOT STARTED | Unchanged. |
 
-**Next assignment:** V08 parity over recorded artifacts.
+**Next eligible assignment:** V09.
 
 ## Backlog status
 
@@ -1232,4 +1324,4 @@ binaries built before and after the change are byte-identical.
 | T13 | VERIFIED | Input limits, score applicability, note-only scan semantics, opt-in parallel logging, browser loading/empty/error states and TUI terminal restoration verified. |
 | T14 | PARTIAL | Verified 65 local release checks, source and archive installs, reproducible packaging and checksum validation. CI wiring is local. Hosted audit/CI at the new head and an owner-confirmed disclosure channel remain open. |
 | T15 | VERIFIED | Recorded original-item dispositions and measurable Level 1–5 gates in the checked-in roadmap. External release and distinct non-escrow control evidence remain documented gaps. |
-| V08 | PARTIAL | G1 to G3 resolved and the VIEW-1 correction adopted. Composed parity over recorded artifacts remains open. |
+| V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 is open. |

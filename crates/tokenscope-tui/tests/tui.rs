@@ -18,6 +18,7 @@ use tokenscope_tui::{
     driver::{execute, load_corpus},
     render_to_string,
     runner::{RunEvent, build_scenarios, spawn, spawn_cancellable},
+    snapshot_saved,
 };
 
 const VULN: &str = "demo-escrow-vulnerable";
@@ -2041,5 +2042,48 @@ fn v08_dashboard_verifies_only_established_required_evidence() {
         assert_eq!(counts, expected, "{name}\n{dashboard}");
         assert!(dashboard.contains("Not property verification."), "{name}");
         assert_eq!(app.pending, None, "{name}");
+    }
+}
+
+/// Reviewed declaration-identity samples and the historical control, read without a
+/// declaration. Evidence that is mismatched or unestablished is never property-verified.
+#[test]
+fn v08_mismatched_and_unestablished_identity_are_never_property_verified() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let components = std::fs::read_to_string(root.join("integration/components.toml")).unwrap();
+    let revision = components
+        .split("[framework]")
+        .nth(1)
+        .and_then(|section| section.lines().find_map(|l| l.strip_prefix("rev = \"")))
+        .and_then(|line| line.strip_suffix('"'))
+        .expect("framework revision in the integration manifest");
+    let dir = root
+        .join("target/components/framework")
+        .join(revision)
+        .join("fixtures/declaration-identity");
+    let sums = std::fs::read_to_string(dir.join("SHA256SUMS")).unwrap();
+    assert_eq!(
+        evidence_sha256(sums.as_bytes()),
+        "b42d7ec9218f7725d3098a4d8ed284514f939a5b5a54e546f4c21e74bfd24f9d"
+    );
+    for (name, verified, complete) in [
+        ("campaign-bound-v1.json", "1", "complete: true"),
+        ("campaign-mismatched-v1.json", "0", "complete: false"),
+        ("campaign-unbound-v1.json", "0", "complete: false"),
+    ] {
+        let bytes = std::fs::read(dir.join(name)).unwrap();
+        let line = format!("{}  {name}", evidence_sha256(&bytes));
+        assert!(sums.lines().any(|l| l == line), "{name}");
+        let json = String::from_utf8(bytes).unwrap();
+        let load =
+            || App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let dashboard = snapshot_saved(load(), Screen::parse("dashboard").unwrap(), 140, 40);
+        assert_eq!(
+            row(&dashboard, "property-verified (required evidence held): "),
+            verified,
+            "{name}"
+        );
+        let properties = snapshot_saved(load(), Screen::parse("invariants").unwrap(), 140, 40);
+        assert!(properties.contains(complete), "{name}\n{properties}");
     }
 }
