@@ -105,6 +105,7 @@ restores them.
 | [M04-5](#m04-5) (TS-R2-7CB93BB6-P01) | `6dcf21d` | `377ccdd` | unchanged, `d406fa4` | `8edeeae0…579d` | M04-4B pins above, lock `0aa37cfd…abb` |
 | [M04-6](#m04-6) (TS-R2-7CB93BB6-P01) | `50425c1` | `258fa46` | unchanged, `d406fa4` | `580bf4d6…968b` | M04-5 pins above, lock `8edeeae0…579d` |
 | [M04-7](#m04-7) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | unchanged, `258fa46` | `bbd298a` | unchanged, `0afe362c…9b35` | M04-6 pins above, Web `d406fa4` |
+| [M04-8](#m04-8) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | `e1f3606` | unchanged, `bbd298a` | `d9fb11eb…1b3b` | M04-7 pins above, Scan `258fa46`, lock `ea642a8c…c7fa` |
 
 ### M04-2
 
@@ -405,3 +406,54 @@ approves this Web revision in a separate change.
 
 **Rollback.** Revert this adoption with its approval to restore Web `d406fa4`, bundle
 `f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c`.
+
+### M04-8
+
+TS-R2-7CB93BB6-P01, product base `01bf464b6e88b641c8c1edf142214c010162974f` (version `0.2.0`).
+A Scan correctness fix: SC02, accepted by the owner.
+
+| Input | Value |
+| --- | --- |
+| Scan | `e1f3606511857ab740e94c6892b50adba7cc9946`, [PR 17](https://github.com/Zerovant-Labs/tokenscope-scan/pull/17), [hosted main](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49920741674) passed |
+| Scan `Cargo.lock` | unchanged, `f08731d36dfeb6d56784d07efdb5fcab602769ba9007b54c01883b2fbb45f302` |
+| Product `Cargo.lock` SHA-256 | `d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b` |
+
+Only the `tokenscope-scan` source line changes in the product lock. Framework, Web, fixtures and
+external dependencies are unchanged.
+
+**Behavior change.** `ok` now requires at least one compared amount. A successful replay with none
+is `not-compared`, which is not eligible for a score, and a report with no eligible check has no
+score. Both replay paths classify a failed replay the same way. In the built-in escrow layout a
+program's own refusal (custom code 6000 or higher) is no longer a violation, and a failed `init`
+now adds a warning finding. The report shape is unchanged.
+
+**Saved reports.** They are not rewritten. An `ok` produced with Scan `258fa46` or earlier does not
+by itself show that an amount was compared.
+
+**Composed verification.** The previous and adopted debug builds ran on identical owned fixtures
+against a local JSON-RPC stand-in. The adopted build's `POST /api/scan` matched its CLI report in
+all six cases and `GET /api/scan` matched in the three without an IDL.
+
+| Case | Previous build | Adopted build |
+| --- | --- | --- |
+| Vulnerable escrow, built-in layout | 75, `init` `ok` | 75, `init` `not-compared`; same finding, exit `1` |
+| Corrected escrow, built-in layout | 100, `init` `ok` | 100 from `deposit`; `init` `not-compared`, exit `0` |
+| Anchor escrow, full IDL | 55 | 55, same findings; three replays `not-compared` |
+| Anchor escrow, IDL without accounts | 80 | 80, same findings; four replays `not-compared` |
+| Anchor escrow, only `make_offer`, no accounts | **100 with nothing compared** | **no score**, exit `0` |
+| Forwarder ELF at an escrow address | no score | no score |
+
+The product suite passed with 183 tests and 65 release checks. No owned fixture produces a
+program's own refusal or a failed `init` inside a composed run, so those exit-code changes rest on
+Scan's tests.
+
+**Web follow-up.** The pinned page shows `not-compared` as unrecognized and not counted, which is
+safe. An explicit label is a small compatibility improvement for the next authorized Web update.
+
+**Review.** No independent human reviewed the Scan correction or its acceptance review.
+
+**Export approval.** The [M04-8 approval record](decisions/m04-8-evaluation-export-approval.md)
+approves this Scan revision in a separate change.
+
+**Rollback.** Revert this adoption with its approval. That restores Scan `258fa46` and lock
+`ea642a8c9ee3711784f48ead1beba37cee728874955c6e296ef984ace912c7fa`, and it restores the defect.
