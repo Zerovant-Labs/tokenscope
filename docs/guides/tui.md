@@ -1,7 +1,8 @@
 # Terminal UI guide
 
-`tokenscope tui` has two modes. **Live** mode runs a campaign and shows results as they arrive.
-**Saved** mode displays a campaign file read-only and runs nothing. This guide describes what the
+`tokenscope tui` has four modes. **Live** mode runs a campaign and shows results as they arrive.
+**Saved** mode displays a campaign file, **comparison** mode two of them, and **preview** mode a
+local generic spec. The last three are read-only and run nothing. This guide describes what the
 code does today. [FORMAT.md](../../FORMAT.md) defines the files, and the
 [component policy](../component-updates.md) pins the Framework contracts used here.
 
@@ -65,10 +66,10 @@ Every screen is drawn from the Framework VIEW-1 projection of the file, the same
 | --- | --- |
 | Dashboard | Source kind, schema, digest, target and seed. Recorded totals appear beside the run statuses from the shared interpretation. |
 | Scenarios | One row per run: status, name, scenario ID, recorded outcome and whether verdicts applied. `/` filters. |
-| Execution | The selected run's steps with status, action, compute units, errors, exact value flows, snapshots and logs. |
+| Execution | The selected run's steps with status, action, compute units, errors, exact value flows, snapshots and logs, and any recorded [instruction coverage](#instruction-coverage). |
 | Findings | Recorded findings with exact deltas. Severity is advisory. |
 | Token | The saved scenario's mint configuration. |
-| Invariants | Required properties the file declares and the positions it records, not the live invariant catalog. |
+| Invariants | Required properties the file declares and the positions it records, not the live invariant catalog, with the recorded declaration binding and digest. |
 | Corpus | Not available. Replay executes scenarios. |
 | Reports | Export is disabled. Names the file's digest and the commands that print reports. |
 | Help | Mode, limits and keys. |
@@ -99,6 +100,44 @@ says `passed: 1`.
 - Amounts are exact base-10 integers with their unit, including values above 2^53. Nothing is
   rounded.
 - Redacted reports and batch results are not campaigns. View them with the command below.
+
+### Declaration binding
+
+A recorded ledger reads `bound` (as recorded, not an acceptance), `mismatched`, `unestablished`,
+historical with no digest recorded, or unavailable when it cannot be read. A digest that is not a
+SHA-256 shows as `malformed`. Acceptance is judged only by
+[`report --declaration`](../../FORMAT.md#required-property-declarations).
+
+### Instruction coverage
+
+For a run that recorded it, the Execution screen lists the record version, collecting runtime,
+retention limit, truncation and, per binary, program ID, ELF SHA-256, exact location ranges and
+whether they match the run's own fingerprints. No total is recorded, so there is no percentage. A
+run without a record reads `not recorded`, which is not zero. A record that fails Framework
+validation shows nothing.
+
+## Comparison mode
+
+```sh
+tokenscope tui --import first.json --compare second.json
+```
+
+Sources whose scope or identity cannot be compared are flagged first and show no differences.
+
+## Preview mode
+
+```sh
+tokenscope tui --spec path/to/spec.json
+tokenscope tui --spec path/to/spec.json --snapshot preview
+```
+
+The spec is validated by Framework's strict reader, and each program is read and hashed, at most
+16 MiB each and 64 MiB together. Paths resolve from the working directory. Arrows, `j`, `k`, Page
+Up and Page Down scroll; `q` or Esc quits. **Nothing is deployed or executed, and running the spec
+in the terminal UI is disabled.** Deployment limits and whether a program loads are not checked.
+`--spec` conflicts with every other option except `--snapshot`.
+
+Text from files is shown with control and direction characters as visible escapes.
 
 ## Other saved artifacts
 
