@@ -2190,11 +2190,29 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
         (shown.code, shown.stdout, shown.stderr)
     };
 
+    // The file matches what is recorded. Nothing binds it to the recording, so it cannot pass.
     let (code, xml, err) = check("matching", &declaration, &[]);
-    assert_eq!(code, 0, "{xml}{err}");
+    assert_eq!(code, 1, "{xml}{err}");
     assert_eq!(
-        junit_property(&xml, "tokenscope.declaration.evidence"),
+        junit_property(&xml, "tokenscope.declaration.binding"),
+        "unavailable"
+    );
+    assert_eq!(
+        junit_property(&xml, "tokenscope.declaration.consistency"),
         "satisfied"
+    );
+    assert!(
+        xml.contains("declaration identity binding is unavailable"),
+        "{xml}"
+    );
+    assert!(!xml.contains("tokenscope.declaration.evidence"), "{xml}");
+    assert_eq!(
+        junit_property(&xml, "tokenscope.run.0.completeness"),
+        "complete"
+    );
+    assert_eq!(
+        junit_property(&xml, "tokenscope.run.0.satisfaction"),
+        "held"
     );
     assert_eq!(
         junit_property(&xml, "tokenscope.declaration.sha256"),
@@ -2253,8 +2271,13 @@ fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
         let (code, xml, err) = check(name, &value, &[]);
         assert_eq!(code, 1, "{name}: {xml}{err}");
         assert_ne!(
-            junit_property(&xml, "tokenscope.declaration.evidence"),
+            junit_property(&xml, "tokenscope.declaration.consistency"),
             "satisfied",
+            "{name}"
+        );
+        assert_eq!(
+            junit_property(&xml, "tokenscope.declaration.binding"),
+            "unavailable",
             "{name}"
         );
     }
@@ -2324,5 +2347,45 @@ fn declarations_are_validated_and_printed_without_claiming_anything() {
         let shown = tokenscope(&["declaration", s(&path)]);
         assert_eq!(shown.code, 2, "{}: {}", path.display(), shown.stdout);
         assert!(shown.stdout.is_empty());
+    }
+}
+
+#[test]
+fn v08_no_unbound_artifact_is_accepted_for_a_declaration() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, declaration) = declared_control();
+    let path = dir.path().join("declaration.json");
+    fs::write(&path, declaration.to_string()).unwrap();
+    for case in applicability_cases() {
+        let out = dir.path().join(case.name);
+        let id = store_saved_campaign(&out, &case.json);
+        let plain = strict_report(&out, &id, &[]);
+        let declared = strict_report(&out, &id, &["--declaration", s(&path)]);
+        assert_eq!(declared.code, 1, "{}: {}", case.name, declared.stderr);
+        assert_eq!(
+            junit_property(&declared.stdout, "tokenscope.declaration.binding"),
+            "unavailable",
+            "{}",
+            case.name
+        );
+        // Supplying a declaration changes nothing about the recorded property states.
+        for property in ["completeness", "satisfaction"] {
+            let property = format!("tokenscope.run.0.{property}");
+            assert_eq!(
+                junit_property(&declared.stdout, &property),
+                junit_property(&plain.stdout, &property),
+                "{}",
+                case.name
+            );
+        }
+        // Strict reporting without a declaration makes no statement about one.
+        assert!(!plain.stdout.contains("tokenscope.declaration.binding"));
+        assert_eq!(plain.code, i32::from(case.name != "held"), "{}", case.name);
+        assert_eq!(
+            fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
+            case.json,
+            "{}",
+            case.name
+        );
     }
 }
