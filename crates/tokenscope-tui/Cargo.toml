@@ -10,11 +10,11 @@ publish.workspace = true
 
 [dependencies]
 ratatui = "0.30"
-tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "719fa6d2c9833cafa20599239832b84eb4751bc5" }
-tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "719fa6d2c9833cafa20599239832b84eb4751bc5" }
-tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "719fa6d2c9833cafa20599239832b84eb4751bc5" }
-tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "719fa6d2c9833cafa20599239832b84eb4751bc5" }
-tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "719fa6d2c9833cafa20599239832b84eb4751bc5" }
+tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6dcf21d8519d61b6332b042e829e4dee23c4a984" }
+tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6dcf21d8519d61b6332b042e829e4dee23c4a984" }
+tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6dcf21d8519d61b6332b042e829e4dee23c4a984" }
+tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6dcf21d8519d61b6332b042e829e4dee23c4a984" }
+tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6dcf21d8519d61b6332b042e829e4dee23c4a984" }
 
 # Already in the tree via crossterm; used to leave the event loop (and so restore the terminal)
 # on SIGTERM/SIGHUP.
