@@ -28,8 +28,8 @@ use tokenscope_model::{
     Action, Campaign, CorpusCase, Expectation, Finding, ModelError, OutcomeClass, Scenario,
 };
 use tokenscope_report::{
-    render_json, render_junit, render_markdown, render_sarif, render_text, render_view_json,
-    write_artifacts,
+    JunitPolicy, render_json, render_junit, render_junit_with_policy, render_markdown,
+    render_sarif, render_text, render_view_json, write_artifacts,
 };
 use tokenscope_scenarios::{
     SplitMix64, SuiteSelection, builtin_suite, extension_suite, generate, generate_extended,
@@ -39,7 +39,7 @@ use tokenscope_shrinker::{ShrinkConfig, ShrinkError};
 
 use crate::{
     Command, CorpusCommand, EXIT_NOT_REPRODUCED, EXIT_OK, EXIT_SETUP, EXIT_USAGE, EXIT_VIOLATIONS,
-    Format, ViewFormat,
+    Format, JunitPolicyArg, ViewFormat,
 };
 
 const DEFAULT_CORPUS: &str = "fixtures/corpus";
@@ -290,7 +290,20 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             campaign_id,
             format,
             out: out_path,
-        } => report(&campaign_id, format, out_dir(out_path), out),
+            junit_policy,
+        } => {
+            let strict = junit_policy == JunitPolicyArg::RequireCompleteEvidence;
+            if strict && format != Format::Junit {
+                return Err(usage("--junit-policy applies to --format junit only"));
+            }
+            if !strict {
+                return report(&campaign_id, format, out_dir(out_path), out);
+            }
+            let campaign = stored_campaign(&campaign_id, &out_dir(out_path))?;
+            let (xml, code) = strict_junit(&campaign);
+            write!(out, "{xml}")?;
+            Ok(code)
+        }
         Command::View { path, kind, format } => {
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
@@ -923,7 +936,7 @@ fn valid_campaign_id(id: &str) -> bool {
         .is_some_and(|h| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+fn stored_campaign(id: &str, dir: &Path) -> Result<Campaign> {
     if !valid_campaign_id(id) {
         return Err(usage(format!(
             "`{id}` is not a campaign id (expected cp_ followed by 16 hex digits)"
@@ -936,7 +949,11 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
             path.display()
         ))
     })?;
-    let campaign = Campaign::from_json(&text).map_err(|e| model_err(&path, e))?;
+    Campaign::from_json(&text).map_err(|e| model_err(&path, e))
+}
+
+fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result<i32> {
+    let campaign = stored_campaign(id, &dir)?;
     match format {
         Format::Json => write!(out, "{}", render_json(&campaign))?,
         Format::Text => write!(out, "{}", render_text(&campaign))?,
@@ -945,6 +962,131 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
     }
     Ok(EXIT_OK)
+}
+
+/// Text for an XML attribute or element.
+fn xml_escape(value: &str) -> String {
+    value
+        .chars()
+        .map(|c| match c {
+            '&' => "&amp;".to_string(),
+            '<' => "&lt;".to_string(),
+            '>' => "&gt;".to_string(),
+            '"' => "&quot;".to_string(),
+            '\'' => "&apos;".to_string(),
+            c if c.is_control() => " ".to_string(),
+            c => c.to_string(),
+        })
+        .collect()
+}
+
+/// Whether each run's recorded evidence is complete, and separately whether it was satisfied,
+/// as the Framework's property catalog counts them.
+fn run_evidence_states(campaign: &Campaign) -> Vec<(&'static str, &'static str)> {
+    let catalog = campaign.property_evidence_catalog().ok();
+    campaign
+        .runs
+        .iter()
+        .enumerate()
+        .map(|(index, run)| {
+            let declared = run
+                .trace
+                .as_ref()
+                .is_some_and(|trace| trace.required_property_evidence.is_some());
+            let entries = catalog
+                .as_ref()
+                .and_then(|catalog| catalog.runs.get(index))
+                .and_then(|run| run.properties.value())
+                .filter(|entries| !entries.is_empty());
+            let Some(entries) = entries else {
+                let completeness = if declared {
+                    "unavailable"
+                } else {
+                    "undeclared"
+                };
+                return (completeness, "not established");
+            };
+            let complete = entries.iter().all(|entry| entry.counts.is_complete());
+            let satisfaction = if entries.iter().any(|entry| entry.counts.violated != 0) {
+                "violated"
+            } else if complete && entries.iter().any(|entry| entry.counts.held != 0) {
+                "held"
+            } else {
+                "not established"
+            };
+            (
+                if complete { "complete" } else { "incomplete" },
+                satisfaction,
+            )
+        })
+        .collect()
+}
+
+/// The Framework's strict JUnit report, followed by one suite that records the selected policy
+/// and gates the campaign as a whole. Returns the report and the exit code.
+fn strict_junit(campaign: &Campaign) -> (String, i32) {
+    let mut xml = render_junit_with_policy(campaign, JunitPolicy::RequireCompleteEvidence);
+    let setup_error = xml.contains("<error ");
+    let mut reasons = Vec::new();
+    if campaign.runs.is_empty() {
+        reasons.push("the campaign has no runs".to_string());
+    }
+    if setup_error {
+        reasons.push("a run had a setup error".into());
+    }
+    if xml.contains("<failure ") {
+        reasons.push("a run failed or did not establish its required evidence".into());
+    }
+    if xml.contains("<skipped ") {
+        reasons.push("a run was rejected, so its evidence is not established".into());
+    }
+    let mut properties = vec![(
+        "tokenscope.junit_policy".to_string(),
+        "require-complete-evidence".to_string(),
+    )];
+    for (index, (completeness, satisfaction)) in
+        run_evidence_states(campaign).into_iter().enumerate()
+    {
+        properties.push((
+            format!("tokenscope.run.{index}.completeness"),
+            completeness.into(),
+        ));
+        properties.push((
+            format!("tokenscope.run.{index}.satisfaction"),
+            satisfaction.into(),
+        ));
+    }
+    let mut suite = format!(
+        "  <testsuite name=\"tokenscope.required-evidence\" tests=\"1\" failures=\"{}\" errors=\"0\" skipped=\"0\">\n    <properties>\n",
+        usize::from(!reasons.is_empty())
+    );
+    for (name, value) in &properties {
+        suite.push_str(&format!(
+            "      <property name=\"{}\" value=\"{}\"/>\n",
+            xml_escape(name),
+            xml_escape(value)
+        ));
+    }
+    suite.push_str(
+        "    </properties>\n    <testcase classname=\"tokenscope\" name=\"required evidence gate\">\n",
+    );
+    if !reasons.is_empty() {
+        suite.push_str(&format!(
+            "      <failure type=\"required-evidence\">{}</failure>\n",
+            xml_escape(&reasons.join("; "))
+        ));
+    }
+    suite.push_str("    </testcase>\n  </testsuite>\n");
+    let end = xml.rfind("</testsuites>").unwrap_or(xml.len());
+    xml.insert_str(end, &suite);
+    let code = if setup_error {
+        EXIT_SETUP
+    } else if reasons.is_empty() {
+        EXIT_OK
+    } else {
+        EXIT_VIOLATIONS
+    };
+    (xml, code)
 }
 
 fn corpus(cmd: CorpusCommand, out: &mut dyn Write) -> Result<i32> {

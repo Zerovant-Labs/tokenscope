@@ -1967,58 +1967,150 @@ fn v08_view_and_report_keep_applicability_and_required_completeness_apart() {
     }
 }
 
-/// V08 gap: the product's report formats use the legacy policy and carry no required-property
-/// evidence. This records today's behavior next to the strict Framework policy (Q05) that no
-/// product command exposes. It is not acceptance: adopting the policy must change this test.
+const STRICT: [&str; 4] = [
+    "--format",
+    "junit",
+    "--junit-policy",
+    "require-complete-evidence",
+];
+
+fn strict_report(out: &Path, id: &str, extra: &[&str]) -> Out {
+    let mut args = vec!["report", id, "--out", s(out)];
+    args.extend(STRICT);
+    args.extend_from_slice(extra);
+    tokenscope(&args)
+}
+
+/// The value of one recorded JUnit property.
+fn junit_property<'a>(junit: &'a str, name: &str) -> &'a str {
+    let marker = format!("name=\"{name}\" value=\"");
+    let start = junit
+        .find(&marker)
+        .unwrap_or_else(|| panic!("{name}\n{junit}"))
+        + marker.len();
+    &junit[start..start + junit[start..].find('"').unwrap()]
+}
+
 #[test]
-fn v08_gap_product_reports_stay_green_where_required_evidence_is_incomplete() {
+fn v08_strict_junit_passes_only_established_required_evidence() {
     let dir = tempfile::tempdir().unwrap();
-    let mut green_but_not_established = Vec::new();
-    for case in applicability_cases() {
-        let out = dir.path().join(case.name);
-        let id = store_saved_campaign(&out, &case.json);
-        let render = |format: &str| {
-            let shown = tokenscope(&["report", &id, "--format", format, "--out", s(&out)]);
-            assert_eq!(shown.code, 0, "{} {format}: {}", case.name, shown.stderr);
-            shown.stdout
-        };
-        for format in ["json", "text", "markdown", "sarif", "junit"] {
-            let shown = render(format);
-            assert!(
-                !shown.contains("required_propert") && !shown.contains("framework-02-control"),
-                "{} {format} now carries required-property evidence: update V08",
-                case.name
-            );
-        }
-        let campaign = Campaign::from_json(&case.json).unwrap();
-        let strict = tokenscope_report::render_junit_with_policy(
-            &campaign,
-            tokenscope_report::JunitPolicy::RequireCompleteEvidence,
-        );
-        let established = case.required == Ok((true, Some(true)));
-        assert_eq!(
-            !first_testcase(&strict).contains("<failure"),
-            established,
-            "{}: the strict reference passes only established evidence\n{strict}",
-            case.name
-        );
-        let product = render("junit");
-        if !established && !first_testcase(&product).contains("<failure") {
-            green_but_not_established.push(case.name);
-        }
-    }
-    assert_eq!(
-        green_but_not_established,
-        [
-            "none-applicable",
-            "unrecorded",
-            "violated-position",
-            "missing-position",
-            "unknown-position",
+    let expected = [
+        ("held", "complete", "held"),
+        ("none-applicable", "undeclared", "not established"),
+        ("unrecorded", "undeclared", "not established"),
+        ("violated-position", "complete", "violated"),
+        ("missing-position", "incomplete", "not established"),
+        ("unknown-position", "incomplete", "not established"),
+        (
             "inapplicable-not-permitted",
-            "inapplicable-excluded",
-            "stale-digest",
-        ],
-        "the recorded JUnit gap changed"
+            "incomplete",
+            "not established",
+        ),
+        ("inapplicable-excluded", "complete", "not established"),
+        ("stale-digest", "unavailable", "not established"),
+    ];
+    for (case, (name, completeness, satisfaction)) in
+        applicability_cases().into_iter().zip(expected)
+    {
+        assert_eq!(case.name, name);
+        let out = dir.path().join(name);
+        let id = store_saved_campaign(&out, &case.json);
+        let strict = strict_report(&out, &id, &[]);
+        let passes = name == "held";
+        assert_eq!(strict.code, i32::from(!passes), "{name}: {}", strict.stderr);
+        let xml = &strict.stdout;
+        assert_eq!(
+            !first_testcase(xml).contains("<failure"),
+            passes,
+            "{name}\n{xml}"
+        );
+        assert_eq!(
+            junit_property(xml, "tokenscope.junit_policy"),
+            "require-complete-evidence"
+        );
+        // Completeness and satisfaction are separate statements.
+        assert_eq!(
+            junit_property(xml, "tokenscope.run.0.completeness"),
+            completeness,
+            "{name}"
+        );
+        assert_eq!(
+            junit_property(xml, "tokenscope.run.0.satisfaction"),
+            satisfaction,
+            "{name}"
+        );
+        // Legacy stays byte for byte what it was, and is the default.
+        let campaign = Campaign::from_json(&case.json).unwrap();
+        let historical = tokenscope_report::render_junit(&campaign);
+        for extra in [&[][..], &["--junit-policy", "legacy"]] {
+            let mut args = vec!["report", id.as_str(), "--out", s(&out), "--format", "junit"];
+            args.extend_from_slice(extra);
+            let legacy = tokenscope(&args);
+            assert_eq!(legacy.code, 0, "{name}: {}", legacy.stderr);
+            assert_eq!(legacy.stdout, historical, "{name}");
+        }
+        assert_eq!(
+            fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
+            case.json,
+            "{name}: reporting never rewrites evidence"
+        );
+        assert_eq!(fs::read_dir(out.join(&id)).unwrap().count(), 1, "{name}");
+    }
+}
+
+#[test]
+fn strict_junit_does_not_pass_rejected_runs_or_setup_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    // A rejected run is only `skipped` in JUnit, which a CI job would not fail on.
+    let mut rejected: serde_json::Value =
+        serde_json::from_str(&saved_evidence_sample("campaign-v1.json")).unwrap();
+    rejected["runs"][0]["outcome"] = "execution_failure".into();
+    let out = dir.path().join("rejected");
+    let id = store_saved_campaign(&out, &rejected.to_string());
+    let shown = strict_report(&out, &id, &[]);
+    assert_eq!(shown.code, 1, "{}{}", shown.stdout, shown.stderr);
+    assert!(
+        shown.stdout.contains("a run was rejected"),
+        "{}",
+        shown.stdout
     );
+
+    let out = dir.path().join("setup");
+    let run = tokenscope_env(
+        &["run", "--target", FIXED, "--count", "0", "--out", s(&out)],
+        &[("TOKENSCOPE_PROGRAM_DIR", s(&dir.path().join("missing")))],
+    );
+    assert_eq!(run.code, 3, "{}", run.stderr);
+    let id = only_dir(&out)
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    let shown = strict_report(&out, &id, &[]);
+    assert_eq!(shown.code, 3, "{}", shown.stderr);
+    assert!(shown.stdout.contains("required-evidence"));
+}
+
+#[test]
+fn strict_policy_options_are_validated() {
+    let dir = tempfile::tempdir().unwrap();
+    let id = store_saved_campaign(dir.path(), &saved_evidence_sample("campaign-v1.json"));
+    let base = ["report", id.as_str(), "--out", s(dir.path())];
+    for extra in [
+        &["--junit-policy", "require-complete-evidence"][..],
+        &[
+            "--format",
+            "text",
+            "--junit-policy",
+            "require-complete-evidence",
+        ],
+        &["--format", "junit", "--junit-policy", "strict"],
+    ] {
+        let mut args = base.to_vec();
+        args.extend_from_slice(extra);
+        let shown = tokenscope(&args);
+        assert_eq!(shown.code, 2, "{extra:?}: {}", shown.stdout);
+        assert!(shown.stdout.is_empty(), "{extra:?}");
+    }
 }
