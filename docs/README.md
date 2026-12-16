@@ -11,6 +11,9 @@
 | Architecture | [Architecture](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md) for execution flow, crate responsibilities, and extension points. |
 | Technical reference | [Formats and exit codes](../FORMAT.md), [invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md), and [supported extensions](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md). |
 | Security and assurance | [Security policy](../SECURITY.md) for disclosure, [threat model](threat-model.md) for execution assumptions, [service boundary](decisions/service-boundary.md) for local and hosted exposure, [assessment methodology](security/assessment-methodology.md) for engagement scope, evidence and review, and [dependency review](dependency-review.md) for advisory dispositions. |
+| Required properties and evidence | [Declarations, `run --declaration` and the two-result report](../FORMAT.md#required-property-declarations), [recording design and record](decisions/required-property-evidence-integration.md), and [saved coverage view](development-status.md#tui15--coverage-evidence-view). |
+| Configuration preview | [`tokenscope tui --spec`](decisions/local-generic-configuration.md#read-only-preview-as-implemented): read-only; generic execution in the terminal UI is disabled. |
+| Verification records | [V08 applicability and required-property parity](development-status.md#v08--applicability-and-required-property-parity), [V09 import and report accuracy](development-status.md#v09--ui-import-and-report-accuracy), and [safe text rendering](development-status.md#d-v09-1--safe-text-rendering-corrected-across-the-composed-product). |
 | Performance and verification | [Benchmarks](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/benchmarks.md) for measured runtime and memory, [CI workflow](../.github/workflows/ci.yml) for checks, and [release candidate](release-candidate.md) for distribution evidence. |
 | Project maintenance | [Contributing](../CONTRIBUTING.md), [changelog](../CHANGELOG.md), [development status](development-status.md), and [roadmap](roadmap.md). |
 
@@ -24,6 +27,31 @@
 | Fuzzing | [Fuzz harness guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/fuzz/README.md) documents the host fuzz targets and smoke runner. |
 | SBF instruction locations | [Optional regression](roadmap.md#optional-sbf-instruction-locations) verifies observed PCs with the `sbf-coverage` feature. |
 | SARIF and demo | [Audit workflow](../.github/workflows/tokenscope-audit.yml) and [demo workflow](../.github/workflows/live-demo.yml) show repository CI usage. |
+
+## Link and example verification
+
+D14, planning revision TS-R2-7CB93BB6-P01, at product
+`8d16e18de34fd635a70e0b0309b1f3cdbde78377`. It reuses the
+[migration's 287-link receipt](migration-status.md) and checks what changed since.
+
+- Every relative link and anchor in the 52 tracked Markdown files resolves.
+- The 15 `tokenscope` command lines in code blocks, outside planning and the development ledger,
+  name existing commands and flags, and the example paths they name exist after bootstrap. Flags
+  were checked against `--help`; the commands were not all executed.
+- External links were not fetched.
+
+Links that name an older revision on purpose are evidence pins and stay: the component ledger,
+decision records, planning documents, the two security documents (each states the revision it was
+reviewed against) and the roadmap's CI reference.
+
+**Outstanding corrections**, outside this task's file claim:
+
+| Where | Correction | Owner |
+| --- | --- | --- |
+| `FORMAT.md` | Links name Framework `2f14789` and Scan `4f3cfa1` as current; the pins are in the [component manifest](../integration/components.toml) | D12, blocked by R16 |
+| [`reference/interfaces.md`](reference/interfaces.md) | Says Web links are at the pinned revision but names `11f9bc5` | D04's file |
+| [`guides/tui.md`](guides/tui.md) | Does not describe `tui --spec` or the saved coverage view | D06's file |
+| Embedded page | Links name Framework `df4d6e0`, Scan `ca42955` and product `c163615` | Web repository |
 
 ## Interface screenshots
 
