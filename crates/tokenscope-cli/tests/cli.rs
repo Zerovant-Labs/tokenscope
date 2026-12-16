@@ -2105,6 +2105,8 @@ fn strict_policy_options_are_validated() {
             "--junit-policy",
             "require-complete-evidence",
         ],
+        &["--format", "junit", "--declaration", "x.json"],
+        &["--format", "junit", "--assessed-at", "1"],
         &["--format", "junit", "--junit-policy", "strict"],
     ] {
         let mut args = base.to_vec();
@@ -2112,5 +2114,215 @@ fn strict_policy_options_are_validated() {
         let shown = tokenscope(&args);
         assert_eq!(shown.code, 2, "{extra:?}: {}", shown.stdout);
         assert!(shown.stdout.is_empty(), "{extra:?}");
+    }
+    assert_eq!(
+        strict_report(dir.path(), &id, &["--declaration", "absent.json"]).code,
+        2
+    );
+}
+
+/// The reviewed control with a recorded build lock, and a declaration that matches it. The
+/// ledger's observation digest is recomputed because the lock is part of what it covers.
+fn declared_control() -> (String, serde_json::Value) {
+    let mut campaign = Campaign::from_json(&saved_evidence_sample("campaign-v1.json")).unwrap();
+    let lock = "a".repeat(64);
+    let trace = campaign.runs[0].trace.as_mut().unwrap();
+    trace
+        .provenance
+        .as_mut()
+        .unwrap()
+        .runtime_dependency_lock_sha256 = lock.clone();
+    let digest = trace.observation_sha256();
+    trace
+        .required_property_evidence
+        .as_mut()
+        .unwrap()
+        .observation_sha256 = digest;
+    let ledger = trace.required_property_evidence.as_ref().unwrap();
+    let provenance = trace.provenance.as_ref().unwrap();
+    let (program, elf) = provenance
+        .program_elf_sha256
+        .iter()
+        .find(|(program, _)| program.starts_with("CZ1f"))
+        .unwrap();
+    let declaration = serde_json::json!({
+        "kind": "compatibility_profile",
+        "schema_version": 1,
+        "profile": {"id": ledger.profile_id, "version": ledger.profile_version},
+        "target": {"target_id": campaign.target, "program_id": program, "elf_sha256": elf},
+        "runtime": {"name": "synthetic-runtime", "version": "1", "dependency_lock_sha256": lock},
+        "issuer_policy": {
+            "declaration": {"id": "synthetic-issuer", "version": "1"},
+            "sha256": "c".repeat(64)
+        },
+        "scope": {
+            "kind": "campaign",
+            "observation_model": "escrow",
+            "scenario_ids": [campaign.runs[0].scenario_id]
+        },
+        "exclusions": [],
+        "validity": {"not_before": 1_700_000_000_u64, "expires_at": 4_000_000_000_u64},
+        "required_properties": [{
+            "property": {
+                "producer_namespace": "campaign_registry",
+                "property_id": "INV-ACCT-001",
+                "definition_version": "tokenscope-framework/escrow/v1"
+            },
+            "positions": [0],
+            "allow_inapplicable": false
+        }]
+    });
+    (campaign.to_json(), declaration)
+}
+
+#[test]
+fn a_declaration_is_checked_against_saved_evidence_and_never_fills_it_in() {
+    let dir = tempfile::tempdir().unwrap();
+    let (json, declaration) = declared_control();
+    let out = dir.path().join("out");
+    let id = store_saved_campaign(&out, &json);
+    let check = |name: &str, declaration: &serde_json::Value, extra: &[&str]| {
+        let path = dir.path().join(format!("{name}.json"));
+        fs::write(&path, declaration.to_string()).unwrap();
+        let mut args = vec!["--declaration", s(&path)];
+        args.extend_from_slice(extra);
+        let shown = strict_report(&out, &id, &args);
+        (shown.code, shown.stdout, shown.stderr)
+    };
+
+    let (code, xml, err) = check("matching", &declaration, &[]);
+    assert_eq!(code, 0, "{xml}{err}");
+    assert_eq!(
+        junit_property(&xml, "tokenscope.declaration.evidence"),
+        "satisfied"
+    );
+    assert_eq!(
+        junit_property(&xml, "tokenscope.declaration.sha256"),
+        tokenscope_executor::sha256_hex(declaration.to_string().as_bytes())
+    );
+    assert!(junit_property(&xml, "tokenscope.declaration.not_verified").contains("issuer policy"));
+
+    let changed = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut value = declaration.clone();
+        change(&mut value);
+        value
+    };
+    // Each asks for something the file does not record. None is filled in from the run.
+    let unmet = [
+        (
+            "extra-property",
+            changed(&|d| {
+                let mut extra = d["required_properties"][0].clone();
+                extra["property"]["property_id"] = "INV-SOLV-001".into();
+                d["required_properties"].as_array_mut().unwrap().push(extra);
+            }),
+        ),
+        (
+            "other-definition",
+            changed(&|d| {
+                d["required_properties"][0]["property"]["definition_version"] = "v2".into()
+            }),
+        ),
+        (
+            "extra-position",
+            changed(&|d| d["required_properties"][0]["positions"] = serde_json::json!([0, 1])),
+        ),
+        (
+            "other-binary",
+            changed(&|d| d["target"]["elf_sha256"] = "d".repeat(64).into()),
+        ),
+        (
+            "other-lock",
+            changed(&|d| d["runtime"]["dependency_lock_sha256"] = "e".repeat(64).into()),
+        ),
+        (
+            "other-revision",
+            changed(&|d| d["profile"]["version"] = "2".into()),
+        ),
+        (
+            "unrun-scenario",
+            changed(&|d| {
+                d["scope"]["scenario_ids"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push("sc_0123456789abcdef".into())
+            }),
+        ),
+    ];
+    for (name, value) in unmet {
+        let (code, xml, err) = check(name, &value, &[]);
+        assert_eq!(code, 1, "{name}: {xml}{err}");
+        assert_ne!(
+            junit_property(&xml, "tokenscope.declaration.evidence"),
+            "satisfied",
+            "{name}"
+        );
+    }
+    let (code, xml, _) = check("expired", &declaration, &["--assessed-at", "4000000000"]);
+    assert_eq!(code, 1);
+    assert!(xml.contains("outside its validity window"), "{xml}");
+
+    // A run that recorded no declaration is not verified retroactively.
+    let archived = saved_evidence_sample("legacy.json");
+    let old = dir.path().join("old");
+    let old_id = store_saved_campaign(&old, &archived);
+    let path = dir.path().join("matching.json");
+    let shown = strict_report(&old, &old_id, &["--declaration", s(&path)]);
+    assert_eq!(shown.code, 1, "{}", shown.stderr);
+    assert_eq!(
+        junit_property(&shown.stdout, "tokenscope.run.0.completeness"),
+        "undeclared"
+    );
+    assert_eq!(
+        fs::read_to_string(old.join(&old_id).join("campaign.json")).unwrap(),
+        archived
+    );
+    assert_eq!(
+        fs::read_to_string(out.join(&id).join("campaign.json")).unwrap(),
+        json
+    );
+}
+
+#[test]
+fn declarations_are_validated_and_printed_without_claiming_anything() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, declaration) = declared_control();
+    let write = |name: &str, body: String| {
+        let path = dir.path().join(name);
+        fs::write(&path, body).unwrap();
+        path
+    };
+    let good = write("good.json", declaration.to_string());
+    let shown = tokenscope(&["declaration", s(&good)]);
+    assert_eq!(shown.code, 0, "{}", shown.stderr);
+    for expected in [
+        "valid PROFILE-1 declaration",
+        "framework-02-control 1",
+        "INV-ACCT-001 tokenscope-framework/escrow/v1 at step(s) 0",
+        "It is not evidence and verifies nothing.",
+    ] {
+        assert!(
+            shown.stdout.contains(expected),
+            "{expected}: {}",
+            shown.stdout
+        );
+    }
+    let mut newer = declaration.clone();
+    newer["schema_version"] = 2.into();
+    let mut empty = declaration.clone();
+    empty["required_properties"] = serde_json::json!([]);
+    let mut batch = declaration.clone();
+    batch["scope"] = serde_json::json!({"kind": "batch", "input_sha256": "f".repeat(64)});
+    for path in [
+        write("newer.json", newer.to_string()),
+        write("empty.json", empty.to_string()),
+        write("batch.json", batch.to_string()),
+        write("broken.json", "{".into()),
+        write("campaign.json", saved_evidence_sample("campaign-v1.json")),
+        dir.path().join("absent.json"),
+    ] {
+        let shown = tokenscope(&["declaration", s(&path)]);
+        assert_eq!(shown.code, 2, "{}: {}", path.display(), shown.stdout);
+        assert!(shown.stdout.is_empty());
     }
 }

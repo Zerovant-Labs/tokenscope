@@ -190,6 +190,18 @@ pub enum Command {
         /// `1` when any run does not establish its required evidence, `3` on a setup error.
         #[arg(long, value_enum, default_value = "legacy")]
         junit_policy: JunitPolicyArg,
+        /// Reviewed PROFILE-1 declaration the saved evidence must also satisfy. Needs the
+        /// strict policy. It is only read: nothing is added to the campaign.
+        #[arg(long, value_name = "PROFILE_JSON")]
+        declaration: Option<PathBuf>,
+        /// Unix seconds at which the declaration's validity is judged (default: now).
+        #[arg(long, value_name = "SECONDS", requires = "declaration")]
+        assessed_at: Option<u64>,
+    },
+    /// Validate a PROFILE-1 required-property declaration and print what it requires.
+    Declaration {
+        /// Declaration file (`kind: "compatibility_profile"`, campaign scope, at most 32 MiB).
+        path: PathBuf,
     },
     /// Show a saved artifact through the shared evidence projection. Read-only: nothing is run,
     /// replayed or written, and unresolved fields stay visible as such.
