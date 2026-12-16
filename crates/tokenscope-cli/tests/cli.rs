@@ -1815,3 +1815,210 @@ fn an_interrupted_run_is_reported_as_incomplete_and_writes_no_artifact() {
     assert!(done.stdout.is_empty(), "no result may look complete");
     assert!(!out.exists(), "no artifact may be written");
 }
+
+// ---- V08: applicability and required-property parity across interfaces ----
+
+/// What one synthetic artifact records, and what every consumer should therefore be able to say.
+struct ApplicabilityCase {
+    name: &'static str,
+    json: String,
+    /// `has_applicable_verdicts` of run 0: `None` when the artifact does not record it.
+    applicable: Option<bool>,
+    /// Required-property evidence of run 0: completeness and satisfaction, or why there is none.
+    required: Result<(bool, Option<bool>), &'static str>,
+}
+
+/// Variants of the reviewed Framework control. Each edits only the recorded ledger, so the
+/// observation digest stays valid except in the stale case.
+fn applicability_cases() -> Vec<ApplicabilityCase> {
+    let control = saved_evidence_sample("campaign-v1.json");
+    let edit = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut value: serde_json::Value = serde_json::from_str(&control).unwrap();
+        change(&mut value["runs"][0]["trace"]["required_property_evidence"]);
+        value.to_string()
+    };
+    let outcome = |status: serde_json::Value, permitted: bool| {
+        edit(&move |ledger| {
+            ledger["properties"][0]["positions"][0]["outcome"] = status.clone();
+            ledger["properties"][0]["allow_inapplicable"] = permitted.into();
+        })
+    };
+    let case = |name, json, applicable, required| ApplicabilityCase {
+        name,
+        json,
+        applicable,
+        required,
+    };
+    vec![
+        case("held", control.clone(), Some(true), Ok((true, Some(true)))),
+        case(
+            "none-applicable",
+            saved_evidence_sample("exact-amounts.json"),
+            Some(false),
+            Err("unknown"),
+        ),
+        case(
+            "unrecorded",
+            saved_evidence_sample("legacy.json"),
+            None,
+            Err("unknown"),
+        ),
+        case(
+            "violated-position",
+            outcome(
+                serde_json::json!({"status": "violated", "observed": "synthetic"}),
+                false,
+            ),
+            Some(true),
+            Ok((true, Some(false))),
+        ),
+        case(
+            "missing-position",
+            outcome(serde_json::json!({"status": "missing"}), false),
+            Some(true),
+            Ok((false, None)),
+        ),
+        case(
+            "unknown-position",
+            outcome(
+                serde_json::json!({"status": "unknown", "reason": "synthetic"}),
+                false,
+            ),
+            Some(true),
+            Ok((false, None)),
+        ),
+        case(
+            "inapplicable-not-permitted",
+            outcome(
+                serde_json::json!({"status": "inapplicable", "reason": "synthetic"}),
+                false,
+            ),
+            Some(true),
+            Ok((false, None)),
+        ),
+        case(
+            "inapplicable-excluded",
+            outcome(
+                serde_json::json!({"status": "inapplicable", "reason": "synthetic"}),
+                true,
+            ),
+            Some(true),
+            Ok((true, None)),
+        ),
+        case(
+            "stale-digest",
+            edit(&|ledger| ledger["observation_sha256"] = "0".repeat(64).into()),
+            Some(true),
+            Err("unavailable"),
+        ),
+    ]
+}
+
+/// The first `testcase` element of a JUnit report.
+fn first_testcase(junit: &str) -> &str {
+    let start = junit.find("<testcase").expect("a testcase");
+    let end = junit[start..].find("</testcase>").expect("closed testcase");
+    &junit[start..start + end]
+}
+
+#[test]
+fn v08_view_and_report_keep_applicability_and_required_completeness_apart() {
+    let dir = tempfile::tempdir().unwrap();
+    // Set `TOKENSCOPE_V08_DUMP` to hand the exact same bytes to another consumer.
+    let dump = std::env::var_os("TOKENSCOPE_V08_DUMP").map(std::path::PathBuf::from);
+    for case in applicability_cases() {
+        let out = dir.path().join(case.name);
+        let id = store_saved_campaign(&out, &case.json);
+        let path = out.join(&id).join("campaign.json");
+        if let Some(dump) = &dump {
+            fs::write(dump.join(format!("{}.json", case.name)), &case.json).unwrap();
+        }
+
+        let projected = view(&path, "campaign", "json");
+        assert_eq!(projected.code, 0, "{}: {}", case.name, projected.stderr);
+        let projected: serde_json::Value = serde_json::from_str(&projected.stdout).unwrap();
+        let run = &projected["runs"]["value"][0];
+        let flag = &run["has_applicable_verdicts"];
+        match case.applicable {
+            Some(value) => assert_eq!(flag["value"], value, "{}", case.name),
+            None => assert_eq!(flag["state"], "unknown", "{}", case.name),
+        }
+        let required = &run["execution"]["value"]["required_properties"];
+        match case.required {
+            Ok((complete, satisfied)) => {
+                assert_eq!(required["value"]["complete"], complete, "{}", case.name);
+                let recorded = &required["value"]["satisfied"];
+                match satisfied {
+                    Some(value) => assert_eq!(recorded["value"], value, "{}", case.name),
+                    None => assert_ne!(recorded["state"], "observed", "{}", case.name),
+                }
+            }
+            Err(state) => assert_eq!(required["state"], state, "{}", case.name),
+        }
+
+        let report = tokenscope(&["report", &id, "--format", "json", "--out", s(&out)]);
+        assert_eq!(report.code, 0, "{}: {}", case.name, report.stderr);
+        let report = Report::from_json(&report.stdout).unwrap();
+        assert_eq!(
+            report.runs[0].has_applicable_verdicts, case.applicable,
+            "{}",
+            case.name
+        );
+    }
+}
+
+/// V08 gap: the product's report formats use the legacy policy and carry no required-property
+/// evidence. This records today's behavior next to the strict Framework policy (Q05) that no
+/// product command exposes. It is not acceptance: adopting the policy must change this test.
+#[test]
+fn v08_gap_product_reports_stay_green_where_required_evidence_is_incomplete() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut green_but_not_established = Vec::new();
+    for case in applicability_cases() {
+        let out = dir.path().join(case.name);
+        let id = store_saved_campaign(&out, &case.json);
+        let render = |format: &str| {
+            let shown = tokenscope(&["report", &id, "--format", format, "--out", s(&out)]);
+            assert_eq!(shown.code, 0, "{} {format}: {}", case.name, shown.stderr);
+            shown.stdout
+        };
+        for format in ["json", "text", "markdown", "sarif", "junit"] {
+            let shown = render(format);
+            assert!(
+                !shown.contains("required_propert") && !shown.contains("framework-02-control"),
+                "{} {format} now carries required-property evidence: update V08",
+                case.name
+            );
+        }
+        let campaign = Campaign::from_json(&case.json).unwrap();
+        let strict = tokenscope_report::render_junit_with_policy(
+            &campaign,
+            tokenscope_report::JunitPolicy::RequireCompleteEvidence,
+        );
+        let established = case.required == Ok((true, Some(true)));
+        assert_eq!(
+            !first_testcase(&strict).contains("<failure"),
+            established,
+            "{}: the strict reference passes only established evidence\n{strict}",
+            case.name
+        );
+        let product = render("junit");
+        if !established && !first_testcase(&product).contains("<failure") {
+            green_but_not_established.push(case.name);
+        }
+    }
+    assert_eq!(
+        green_but_not_established,
+        [
+            "none-applicable",
+            "unrecorded",
+            "violated-position",
+            "missing-position",
+            "unknown-position",
+            "inapplicable-not-permitted",
+            "inapplicable-excluded",
+            "stale-digest",
+        ],
+        "the recorded JUnit gap changed"
+    );
+}

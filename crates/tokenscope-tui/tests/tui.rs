@@ -1872,3 +1872,158 @@ fn a_comparison_never_executes_or_writes() {
     press(&mut app, KeyCode::Char('q'));
     assert!(app.should_quit);
 }
+
+// ---- V08: applicability and required-property parity on the saved screens ----
+
+/// The same variants of the reviewed control as the CLI's V08 test, as (name, artifact,
+/// verdicts-applied word, required-property lines the Invariants screen must show).
+fn v08_cases() -> Vec<(&'static str, String, &'static str, Vec<&'static str>)> {
+    let control = saved_sample("campaign-v1.json");
+    let edit = |change: &dyn Fn(&mut serde_json::Value)| {
+        let mut value: serde_json::Value = serde_json::from_str(&control).unwrap();
+        change(&mut value["runs"][0]["trace"]["required_property_evidence"]);
+        value.to_string()
+    };
+    let outcome = |status: serde_json::Value, permitted: bool| {
+        edit(&move |ledger| {
+            ledger["properties"][0]["positions"][0]["outcome"] = status.clone();
+            ledger["properties"][0]["allow_inapplicable"] = permitted.into();
+        })
+    };
+    let declared = |complete: &'static str, satisfied: &'static str, position: &'static str| {
+        vec![complete, satisfied, position]
+    };
+    let inapplicable = serde_json::json!({"status": "inapplicable", "reason": "synthetic"});
+    vec![
+        (
+            "held",
+            control.clone(),
+            "true",
+            declared("complete: true", "satisfied: true", "at step 0: held"),
+        ),
+        (
+            "none-applicable",
+            saved_sample("exact-amounts.json"),
+            "false",
+            vec!["required properties: unknown"],
+        ),
+        (
+            "unrecorded",
+            saved_sample("legacy.json"),
+            "unknown",
+            vec!["required properties: unknown"],
+        ),
+        (
+            "violated-position",
+            outcome(
+                serde_json::json!({"status": "violated", "observed": "synthetic"}),
+                false,
+            ),
+            "true",
+            declared("complete: true", "satisfied: false", "at step 0: violated"),
+        ),
+        (
+            "missing-position",
+            outcome(serde_json::json!({"status": "missing"}), false),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: missing",
+            ),
+        ),
+        (
+            "unknown-position",
+            outcome(
+                serde_json::json!({"status": "unknown", "reason": "synthetic"}),
+                false,
+            ),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: unknown",
+            ),
+        ),
+        (
+            "inapplicable-not-permitted",
+            outcome(inapplicable.clone(), false),
+            "true",
+            declared(
+                "complete: false",
+                "satisfied: unknown",
+                "at step 0: inapplicable",
+            ),
+        ),
+        (
+            "inapplicable-excluded",
+            outcome(inapplicable, true),
+            "true",
+            declared(
+                "complete: true",
+                "satisfied: unknown",
+                "at step 0: inapplicable",
+            ),
+        ),
+        (
+            "stale-digest",
+            edit(&|ledger| ledger["observation_sha256"] = "0".repeat(64).into()),
+            "true",
+            vec!["required properties: unavailable"],
+        ),
+    ]
+}
+
+#[test]
+fn v08_saved_screens_show_recorded_applicability_and_completeness() {
+    for (name, json, applied, required) in v08_cases() {
+        let mut app =
+            App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let execution = saved_screen(&mut app, Screen::Execution);
+        assert!(
+            execution.contains(&format!("verdicts applied: {applied}")),
+            "{name}\n{execution}"
+        );
+        let properties = saved_screen(&mut app, Screen::Invariants);
+        for expected in required {
+            assert!(
+                properties.contains(expected),
+                "{name}: {expected}\n{properties}"
+            );
+        }
+    }
+}
+
+/// V08 gap: the dashboard's `property-verified` count and the run status follow the
+/// any-applicable-check flag, not required-property completeness. A run whose declared property
+/// is missing, unknown, violated or stale is still counted. This records today's behavior. It
+/// is not acceptance: fixing it must change this test.
+#[test]
+fn v08_gap_dashboard_counts_runs_whose_required_evidence_is_not_established() {
+    let mut counted = Vec::new();
+    for (name, json, _, _) in v08_cases() {
+        let mut app =
+            App::from_saved(import_evidence(EvidenceKind::Campaign, &json).unwrap()).unwrap();
+        let dashboard = saved_screen(&mut app, Screen::Dashboard);
+        let verified = row(&dashboard, "property-verified (a check held): ");
+        if name != "held" && verified != "0" {
+            counted.push(name);
+        }
+        // Zero applicable and unrecorded applicability are never counted as verified.
+        if matches!(name, "none-applicable" | "unrecorded") {
+            assert_eq!(verified, "0", "{name}\n{dashboard}");
+        }
+    }
+    assert_eq!(
+        counted,
+        [
+            "violated-position",
+            "missing-position",
+            "unknown-position",
+            "inapplicable-not-permitted",
+            "inapplicable-excluded",
+            "stale-digest",
+        ],
+        "the recorded dashboard gap changed"
+    );
+}
