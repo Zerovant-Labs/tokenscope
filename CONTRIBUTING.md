@@ -1,5 +1,22 @@
 # Contributing
 
+## Repositories and ownership
+
+| Repository | Owns |
+| --- | --- |
+| [tokenscope](https://github.com/Zerovant-Labs/tokenscope) (this one) | CLI, terminal UI, HTTP provider, product tests, packaging and the component pins |
+| [tokenscope-framework](https://github.com/Zerovant-Labs/tokenscope-framework) | Model, execution, invariants, reports, evidence contracts, SBF programs and fixtures |
+| [tokenscope-scan](https://github.com/Zerovant-Labs/tokenscope-scan) | Program ID scanner and its response contract |
+| [tokenscope-web](https://github.com/Zerovant-Labs/tokenscope-web) | The single-page viewer, embedded here as a pinned, checksummed bundle |
+
+Change code in the repository that owns it. Do not copy a component's validation or contract into
+this one, and do not edit the embedded Web bundle by hand. A component change reaches the product
+only through an [adoption](docs/component-updates.md#update-procedure) with exact revisions, and
+exporting new revisions needs its own owner approval.
+
+Keep each change to the files it needs. Run the checks it affects once, reuse results recorded at
+the same revision, and say what was not verified.
+
 ## Setup
 
 Install the pinned Rust and SBF tools, then run these checks from the repository
