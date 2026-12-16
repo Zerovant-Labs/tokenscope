@@ -229,7 +229,9 @@ The composition makes `Engine::run_campaign_checked` available. No product
 command calls it, so `run` records no required-property ledger and no V08 or
 V09 acceptance is claimed. HTTP v1 and SCAN-V1 are unchanged.
 
-**Export approval** is a separate change. Until it merges, the exporter refuses
+**Export approval.** The
+[M04-4A approval record](decisions/m04-4a-evaluation-export-approval.md) approves
+exactly these revisions in a separate change. Without it the exporter refuses
 this composition.
 
 **Rollback.** Revert this adoption with its approval to restore the M04-3
