@@ -1,24 +1,23 @@
 # TokenScope release candidate
 
-Status as of 2026-12-17, after M04-7. Read each claim under its label.
+Status as of 2026-12-17, after nomination of the `0.2.0` candidate. Read each claim under its label.
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| [Latest product evidence](#latest-product-evidence) | Hosted runs on product `main` at `62a1c1a` | Verified, hosted. Not a qualification of any candidate. |
-| [Qualification packet](#qualification-packet-r04-r19-v11) | What R04, R19 and V11 will need | Prepared. Not executed. |
+| [Qualification candidate](#qualification-candidate-020) | The nominated revision `b3df807`, its evidence and what blocks it | Nominated. Hosted checks and R04 passed. RG-1 not passed. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 run for the candidate. R19 and V11 not done. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
-**No release candidate has been selected**, and none should be while the
-[open changes](#open-changes-before-a-candidate) remain.
+**The candidate is not approved for release**, and it cannot be while the
+[open items](#open-before-release) remain.
 
-## Latest product evidence
+## Qualification candidate 0.2.0
 
-Product `main` at
-[`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238),
-package version `0.2.0`. **It is not a nominated candidate.**
+Nominated under TS-R2-7CB93BB6-P01: [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), version `0.2.0`. **It is not released and it has not
+passed the release gate.** No tag exists for it.
 
-| Input | Value |
+| Frozen input | Value |
 | --- | --- |
 | Framework and fixtures | `50425c1d1cfd5f2bbed8545c1249974d32f16942` |
 | Scan | `e1f3606511857ab740e94c6892b50adba7cc9946` |
@@ -26,61 +25,99 @@ package version `0.2.0`. **It is not a nominated candidate.**
 | Product `Cargo.lock` SHA-256 | `d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b` |
 | Toolchain | Rust `1.99.0` (declared minimum `1.97`), `cargo-build-sbf` `4.5.0`, platform-tools `v1.58` |
 
+A change to any of these inputs needs a new candidate.
+
+### Hosted evidence on this revision
+
 | Evidence | Result |
 | --- | --- |
-| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49925245298) | Lint, 183 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
-| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49925245233) | Passed. Evaluation archive SHA-256 `0844772b7087f1c09df1824a8921f35307832f40ca93209649ba0ad909eec828`, 20,187 content checksums. |
-| Live demo and invariant audit | Passed on the same revision. |
+| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49928037931) | Lint, 183 tests, 65 of 65 release checks, packaging, `doctor` after extraction, terminal restoration and the dependency audit passed. Both conditional exceptions applied; four unmaintained warnings. |
+| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49929363651) | Passed, dispatched by hand because the path filter did not select the nominating commit. Evaluation archive SHA-256 `e1e8c443ab48422b1f4ab9fe1e299b5a1b10265966df55820c3ebdbe59159edb`, 20,188 content checksums. |
+| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49928037672) and [invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49928038112) | Passed. |
 
-### Linux x86-64 archive
+### Archives
 
-The CI artifact was downloaded and checked without running it. All three sidecars and all six
-content checksums matched. Provenance names `59def88`, `generated, unsigned`.
+All sidecars and content checksums matched. Builds are **generated and unsigned**: nothing proves
+who built them, and no attestation was published.
 
 | File | SHA-256 |
 | --- | --- |
-| `tokenscope-linux-x86_64.tar.gz` | `baf139a6b5bf6df1a03ee27090f19ba9acc40031abc8badce412a80a04b2c788` |
-| `tokenscope` | `387eeed753899d5a0659fdb1bc2f3dd5667bf5a1a2c65527a3b2483e4139e48c` |
+| `tokenscope-linux-x86_64.tar.gz` (CI artifact, not run locally) | `baf139a6b5bf6df1a03ee27090f19ba9acc40031abc8badce412a80a04b2c788` |
+| `tokenscope` inside it | `387eeed753899d5a0659fdb1bc2f3dd5667bf5a1a2c65527a3b2483e4139e48c` |
+| `tokenscope-darwin-arm64.tar.gz` (R04 build) | `1919aee4a7106c0bfd4c07b62640f75811243061ceb47e6fbdd9c8ce7021d2e0` |
+| `tokenscope` inside it | `7309da6c749ad9391c0600f52b5df11a5db199b925133ed993664c45ae2c0b39` |
 
-The four fixture digests equal those in
-[`integration/fixtures/SHA256SUMS`](../integration/fixtures/SHA256SUMS).
+### R04: macOS arm64
 
-### macOS arm64 rehearsal
+Built natively on an Apple M2, macOS 27.3, from a fresh checkout of the candidate with a new
+target directory and fixtures built by `scripts/bootstrap-components.py`. Cargo's download cache
+and the toolchains were the development machine's. 65 of 65 release checks passed. From an empty
+directory and environment:
 
-**A rehearsal of R04's procedure, not qualification.** It ran on the development machine
-(macOS 27.3, arm64), with its cached dependencies and previously built fixtures that match the
-manifest. The source tree was `62a1c1a`, version `0.1.0`, plus one documentation-only commit. It
-does not cover the current version or lock.
+- `doctor`: `environment OK`, including real Token-2022 execution.
+- Vulnerable escrow core suite: exit `1`, 14 runs, 8 violations, 0 setup errors.
+- Corrected escrow core suite: exit `0`, 14 runs, 0 violations, 0 setup errors.
 
-| Step | Result |
+### R19 and V11: not done
+
+No independent verifier or clean environment has been used. The archives, checksums, SBOM,
+provenance and instructions are collected in the owner's local evidence folder
+`release-0.2.0-b3df807`, `SHA256SUMS`
+`e99418839aaff064b9ad9f719383e40d96cc9a04e9599b25ed83c32514d4c06d`.
+
+## Release acceptance gate (RG-1)
+
+A release candidate is accepted only under the
+[regression governance policy](security/assessment-methodology.md#regression-governance-developer-releases),
+RG-1 version 1.0.
+
+### Proposed declaration
+
+**Proposed, not approved.** Scope: the corrected escrow (`demo-escrow-corrected`, ELF
+`ab852f66…31df1e71d`), core suite with no generated scenarios. Required properties: all six core
+invariants, definition `tokenscope-framework/escrow/v1`, inapplicable positions allowed. Because a
+declaration applies the same step positions to each scenario, record 3 has one file per scenario
+length.
+
+| Record | SHA-256 | Outcome |
+| --- | --- | --- |
+| 1 | `37dd0e0f3843b9aa2a03ec7572de89c5c92a8658b7374b211b91e3c5731211be` | Invalid: validity began a day late in UTC (`outside_validity_window`) |
+| 2 | `019a9eb5eb04632dd43dfc3eb0898a7e8087e3226da9415a7ba45c23720b93f6` | Invalid: scenario numbers were declared as step positions |
+| 3, one step (9 scenarios) | `b83616fb79b85b63ec8a1c09b6138e4a9f11bcdb76652a04215793c2b4136a58` | `incomplete`, `not_accepted` |
+| 3, two steps (4) | `3d75fbf18f9dd88236681de3db5bfa6ac7e28da387245403566bcbd307ec9c05` | `incomplete`, `not_accepted` |
+| 3, three steps (1) | `b5174d6d85db292fe423fd345c26b2c8133c83bfe84380069e97411db88f0c71` | `incomplete`, `not_accepted` |
+
+The property set and permissions did not change between records. Records 1 and 2 were replaced
+for the stated errors. The control campaigns had already run for R04, so their pass or fail
+outcomes were known before record 1.
+
+**Why record 3 is incomplete.** Of 120 required positions, 60 held, none was violated or missing,
+and 60 were inapplicable **with no recorded reason**. The pinned Framework counts an inapplicable
+position only when a reason is recorded, and RG-1 asks for an evidenced reason. Ways forward, each
+needing an owner decision: record reasons in Framework, adopt it and nominate a new candidate; or
+declare a narrower scope in a new record; or grant a written RG-1 exception.
+
+| RG-1 criterion | State |
 | --- | --- |
-| Locked release build | Built |
-| `scripts/release-check.sh` | 65 of 65 passed |
-| Package and verify | Sidecars and six content checksums matched |
-| Extract to an empty directory, empty environment, `doctor` | `environment OK` |
-| Documented control: vulnerable escrow core suite | Exit `1` with the expected violations: 14 runs, 8 violations, 0 setup errors |
-| Archive SHA-256 | `482ab5bb39753a07ec6cdb8f38f9c3e13d953a96c9a83a52ddfefe8ae82bb75b` |
+| Declared revision, properties, cases, approver | Revision nominated. Properties proposed. No saved regression case exists in the product repository. **No approver.** |
+| Hosted workflows on the exact revision | Passed |
+| Required-property evidence | **Incomplete. Blocks.** |
+| Regression cases | None saved. The approver decides whether that is acceptable. |
+| Pins, lock and bundle digests | Match the manifest |
+| Dependency advisory disposition | Conditional development exceptions, expiry 2027-03-15. **Not accepted for release.** |
+| Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) still links the earlier Scan revision; `ok` now requires a compared amount |
+| Residual risk and exceptions | **None accepted** |
+| Rollback | No earlier release exists. Withdraw the candidate and stay on source builds. |
+| Human approval | **Not given** |
 
-It does not show a clean-machine install (R19) or independent verification (V11).
-
-### Dependency exceptions
-
-| Item | State |
-| --- | --- |
-| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Conditional CI exception, expires 2027-03-15. Unresolved. |
-| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Conditional CI exception, expires 2027-03-15. Unresolved. |
-| Unmaintained | `bincode`, `derivative`, `libsecp256k1`, `paste`. |
-
-The guard conditions are in the
-[exception policy](dependency-review.md#exceptions-scope-review-and-expiry). No residual risk is
-accepted for a release.
+**Result: the candidate does not pass RG-1.** Publication and reporting gates are also open.
 
 ## Qualification packet: R04, R19, V11
 
-### Planning target
+### Version
 
-The proposed next product version is `0.2.0`. It is a planning target until a final candidate is
-selected. The existing `v0.1.0` tag stays where it is.
+`0.2.0` is the owner's selected version for qualification. The existing `v0.1.0` tag stays where
+it is.
 
 ### Build attestation
 
@@ -91,15 +128,16 @@ enabling them is irreversible for every build attested.
 The CI job would need `id-token: write` and `attestations: write`. Nothing is enabled. It needs
 the owner's authorization, and should be limited to the release candidate's build.
 
-### Open changes before a candidate
+### Open before release
 
-- M04-8 is complete, and Framework's accuracy corrections are merged at `1f92349` with no
-  production input changed. Nomination follows this change.
-- R07 and D02 are reassessed against the nominated candidate.
-- Dependency exceptions need a disposition for that candidate.
+- Complete required-property evidence, or decide the alternative above.
+- Independent R19 and V11.
+- Approver and dependency disposition.
 - Some documents outside this handoff still link earlier component revisions, among them
   [`FORMAT.md`](../FORMAT.md) (Scan) and the [interface reference](reference/interfaces.md) (Web).
 - README banner images still show `v0.1.0`.
+- The `0.2.0` changelog and the draft release notes do not yet describe the Scan change: the
+  `not-compared` outcome and the missing score when nothing was compared ([M04-8](component-updates.md#m04-8)).
 
 ### Steps, in order
 
@@ -189,7 +227,7 @@ This evidence does not show:
 
 ## Current hosted evidence and audit qualification
 
-> **Historical.** "Current" here meant `8d5dbb2`. See [latest product evidence](#latest-product-evidence).
+> **Historical.** "Current" here meant `8d5dbb2`. See [latest product evidence](#qualification-candidate-020).
 
 Job-level detail for the runs above, all at `8d5dbb2`. The facts come from
 GitHub's run metadata and logs on 2026-12-15.
@@ -349,34 +387,6 @@ Local candidate `0.1.0-a6a52e0` uses source revision
 `a6a52e0bd48b0c24610994a31932bde9c3dbd05b`. The package version is `0.1.0`.
 The maintainer selects the public release version and tag.
 [Integration evidence](development-status.md#checkpoint-43--gate-final-integration-verification)
-
-## Release acceptance gate (RG-1)
-
-A release candidate is accepted only under the
-[regression governance policy](security/assessment-methodology.md#regression-governance-developer-releases),
-RG-1 version 1.0. This section records its state. It selects no candidate.
-
-The hosted evidence recorded above was produced at `8d5dbb2` with the pins it
-lists. Product `main` has moved since: at
-`c94da61f4ebaa83d1394c7385aef75da0765e411` the
-[component manifest](../integration/components.toml) pins other Framework and
-Scan revisions. Evidence does not carry across revisions.
-
-| RG-1 criterion | State for a candidate on current `main` |
-| --- | --- |
-| Declared revision, required properties, cases and approver | **None declared.** |
-| Hosted workflows on the exact revision | Not assessed here. Record them when a candidate is chosen. |
-| Required-property evidence | **Missing.** Product commands record none. |
-| Regression cases | Not assessed here for a candidate. |
-| Pins, lock and bundle digests | Recorded in the manifest. Verify for the chosen revision. |
-| Dependency advisory disposition | The recorded Dalek exception is for the earlier baseline. Confirm it for the candidate's lock. |
-| Format and compatibility documentation | Documented in [FORMAT.md](../FORMAT.md). Confirm for the candidate. |
-| Residual risk and exceptions | **None accepted.** |
-| Rollback | To be described for the candidate. |
-| Human approval | **Not given.** |
-
-**Result: no candidate passes RG-1.** The publication and reporting gates
-[below](#hosted-status-and-remaining-release-gates) are separate and also open.
 
 ## Draft release notes
 

@@ -1,19 +1,18 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `59def88`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `b3df807`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 169 |
+| Completed | 171 |
 | Blocked by another task | 25 |
-| Blocked by owner decision | 20 |
+| Blocked by owner decision | 19 |
 | Partial | 10 |
 | Deferred research | 9 |
-| Awaiting acceptance | 7 |
+| Awaiting acceptance | 8 |
 | Blocked (reviewed) | 3 |
-| Requires correction | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -26,10 +25,10 @@ file holds its current disposition. Update both counts and rows together.
 | R01 | Completed | — | — |
 | R02 | Completed | — | — |
 | R03 | Completed | — | — |
-| R04 | Blocked by owner decision | — | owner-selected release revision |
-| R05 | Blocked by owner decision | R04, R06, R07, R20, V11, C02, C03 | — |
+| R04 | Awaiting acceptance | — | receipt recorded for candidate b3df807 |
+| R05 | Blocked by owner decision | R04, R06, R20, V11, C02, C03 | — |
 | R06 | Blocked by owner decision | — | — |
-| R07 | Requires correction | — | refresh against the selected candidate |
+| R07 | Completed | — | accepted against candidate b3df807; criteria met |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
 | R15 | Partial | — | Nothing is signed or attested (owner decision). |
@@ -114,7 +113,7 @@ file holds its current disposition. Update both counts and rows together.
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
-| D02 | Requires correction | R07 | refresh against the selected candidate |
+| D02 | Completed | — | accepted against candidate b3df807; criteria met |
 | D04 | Completed | — | accepted after correction |
 | D06 | Completed | — | accepted after correction |
 | D08 | Completed | — | — |
@@ -252,7 +251,7 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- | --- | --- |
 | A06 | Blocked by owner decision | tokenscope:O23 | tokenscope:O23 |
 | WEB01 | Completed | — | — |
-| WEB02 | Blocked by owner decision | tokenscope:O07, tokenscope:R07 | tokenscope:O07 |
+| WEB02 | Blocked by owner decision | tokenscope:O07 | tokenscope:O07 |
 | WEB03 | Completed | — | — |
 | WEB04 | Completed | — | — |
 | WEB05 | Completed | — | — |

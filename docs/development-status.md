@@ -5,10 +5,10 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Current.** The latest verified product is [`59def88`](https://github.com/Zerovant-Labs/tokenscope/commit/59def88a9552f79d7200adcc08abc4f9b557f238), version `0.2.0` in qualification, with
-  Framework `50425c1`, Scan `e1f3606` and Web `bbd298a`. Hosted CI, container, demo and audit
-  workflows passed. No candidate is nominated and no release is published. The private
-  disclosure channel remains unconfirmed. [Release handoff](release-candidate.md)
+- **Current.** Candidate [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), version `0.2.0`, is nominated for qualification with Framework
+  `50425c1`, Scan `e1f3606` and Web `bbd298a`. Hosted CI, container, demo and audit workflows
+  passed. The release gate is not passed and no release is published. The private disclosure
+  channel remains unconfirmed. [Release handoff](release-candidate.md)
 - **Level 1, historical.** Candidate `a6a52e0` passed local workspace, release,
   and macOS arm64 distribution checks before the migration. The hosted
   follow-up matched the Dalek failure and removed four host audit warnings
@@ -1674,13 +1674,20 @@ Adopted at `59def88a9552f79d7200adcc08abc4f9b557f238`
   `6e79fd6af048684158763c796135bfdcccbae14861923aeb1c5810854950a65f`.
 - Rollback: revert the adoption and its approval. [Composed results](component-updates.md#m04-8)
 
+### R07 and D02
+
+Reassessed against the nominated candidate under the owner's authorization to accept them if
+their criteria are met. The handoff names the candidate and separates local, hosted and
+unpublished evidence (R07). The five D02 documents describe it, with hosted success and the audit
+qualification. Both are accepted. R04's receipt is recorded and awaits acceptance. R19 and V11 are
+open.
+
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 169 completed,
-25 blocked by another task, 20 by an owner decision, 10 partial, 2 requiring
-correction, 9 deferred, 3 blocked after review, 7 awaiting acceptance and
-1 recurring. An earlier count of 97 included D12, for which no acceptance statement is
-recorded.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 171 completed,
+25 blocked by another task, 19 by an owner decision, 10 partial, 9 deferred,
+8 awaiting acceptance, 3 blocked after review and 1 recurring. An earlier count of 97
+included D12, for which no acceptance statement is recorded.
 
 ## Backlog status
 
