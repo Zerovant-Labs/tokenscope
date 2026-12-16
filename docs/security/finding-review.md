@@ -56,8 +56,9 @@ Stop at the first check that fails and record why.
    present. A setup failure is a harness result, not a property result.
 2. **Applicability.** Read `has_applicable_verdicts`. A finding is itself an
    applicable verdict. Record the property by its invariant ID and its documented
-   text. A property definition version does not exist in the product yet, so
-   record the version as unknown. `false` means execution evidence only. Absent
+   text. When the run was recorded with a declaration, also record the
+   definition version, declaration digest and binding state that `view` shows.
+   Otherwise record the version as unknown. `false` means execution evidence only. Absent
    means unknown history.
 3. **Reproduction.** Replay the scenario against the saved campaign. A match
    returns `replay evidence matches`. Record the exit code. A different binary or
@@ -130,9 +131,9 @@ record covers one finding.
 - It does not deliver or approve a report. Report approval and secure delivery
   are a separate task that waits for its owner prerequisites. No such procedure
   exists yet.
-- It does not use the Framework per-property evidence catalog (Q23). That is
-  merged in Framework and not adopted by the product. The product records the
-  invariant ID and its documented text.
+- It does not treat recorded property evidence as a verdict of the review. A
+  `held` position, a satisfied declared scope or a `bound` declaration is an
+  input. The product writes no per-property evidence catalog.
 
 ## POLICY-1 handoff
 

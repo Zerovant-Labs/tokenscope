@@ -147,8 +147,9 @@ These three are different products. Do not describe one as another.
   recorded scope: a loader, a hash, a fee comparison, a replayed case. It is
   evidence for a reader to weigh. Scan observations do not certify behavior.
   The scoped compatibility profile that names a verified disposition is a
-  Framework contract at the pinned revision. No product command produces that
-  disposition. [PROFILE-1](../planning/contracts.md#profile-1--scoped-compatibility-profile)
+  Framework contract at the pinned revision. A declared run reports
+  declared-scope satisfaction and campaign disposition. Neither is that
+  compatibility disposition, and no product command produces one. [PROFILE-1](../planning/contracts.md#profile-1--scoped-compatibility-profile)
 - **Human assessment.** A reviewed judgment about named properties of a named
   revision, with its reasoning, limits and uncertainty stated. It uses
   observations as inputs and is the only place a severity rationale is made.
@@ -207,8 +208,9 @@ contains the work. It does not mean a product command applies it.
 
 | Capability | State |
 | --- | --- |
-| Scoped compatibility profile (PROFILE-1) | In the pinned Framework. Library only: no product command declares a profile or produces a disposition. |
-| Property evidence and applicability (PROPERTY-1) | In the pinned Framework. Product commands record no required properties. `view` and the terminal UI display them when a saved campaign carries them. |
+| Scoped compatibility profile (PROFILE-1) | `tokenscope declaration` validates one and `run --declaration` records against it. No product command produces a compatibility disposition: runtime, issuer and target context are not observed. |
+| Property evidence and applicability (PROPERTY-1) | `run --declaration` records required properties, with their definition versions, for the two built-in escrow controls. Other runs record none. `view` and the terminal UI display them. |
+| Declared scope and campaign disposition | `report --declaration` reports the two separately. Neither is a human assessment. [Format](../../FORMAT.md#required-property-declarations) |
 | Saved-evidence projection and local import (VIEW-1) | Available: `tokenscope view` and `tokenscope tui --import`, read-only. [TUI guide](../guides/tui.md) |
 | Customer evidence and engagement service (CUSTOMER-1) | Proposed. Waits for owner policy and the Web service design. |
 
