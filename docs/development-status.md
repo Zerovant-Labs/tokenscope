@@ -1533,6 +1533,157 @@ recomputed after these acceptances. WEB23 is counted as completed: Web's
 [deployment policy](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/deployment.md)
 records the owner's acceptance.
 
+## Component acceptances
+
+Planning revision TS-R2-7CB93BB6-P01. The owner accepted the tasks below from component reviews.
+**None of these reviews is independent**, and none re-executed every behavior or audited each test
+body against its criterion. Acceptance stays within each original scope and the limit stated.
+
+### Web: 19 tasks
+
+Reviewed at `bbd298a`. Common verification: 139 standalone Chromium tests in the
+[Web main run](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/49908915624), 183 product
+workspace tests and 70 composed Web tests during M04-7. Common limits: Chromium only; no manual
+screen-reader assessment; VIEW-1 is not campaign acceptance; no customer authorization or workload
+containment; no deployment; large imports block about 0.4 s near 32 MiB.
+
+| ID | Implementing merge | Evidence | Limitation |
+| --- | --- | --- | --- |
+| W01 | a95720c (PR3) | adapter + sample manifest tests; http-contract-v1.md | mock/synthetic responses |
+| WEB01 | dfe3e05 (4) | catalog, figure-source and contact tests; page text read | behavior summary omits some newer supported extensions; matrix is correct |
+| WEB03 | 65e057d (5) | metadata tests | some states synthetic |
+| WEB04 | 65e057d (5) | comparison-state tests | synthetic where no SC03 sample |
+| WEB05 | 89128f9 (6) | batch tests | saved batch carries no check list or SARIF |
+| WEB06 | 89128f9 (6) | library and F01 manifest tests | validates only fields read; memory only |
+| WEB07 | 70063c6 (7) | scenario tests; V08 cases (79655ea) | partly synthetic |
+| WEB08 | 70063c6 (7) | trace tests | CPI tree shown as depth-indented list |
+| WEB09 | 70063c6 (7) | finding tests | review status is not recorded in the artifact |
+| WEB10 | 443ffc6 (8); 79655ea, e2a97ec, bee5726 | catalog, V08, identity and matrix tests | catalog digests cannot be recomputed |
+| WEB11 | 443ffc6 (8); 79655ea, e2a97ec | disposition tests | synthetic reports, no X28 sample consumed |
+| WEB12 | 1afaaab (10); e2a97ec, d406fa4 | export, package, VIEW-1 tests | no PDF (none approved); package fixtures synthetic |
+| WEB13 | 1797bb1 (11); df308f1 | corpus tests | results only from opened campaigns |
+| WEB14 | 1797bb1 (11); df308f1 | comparison tests | fail-closed: only campaigns can be eligible; report kinds never yield measurements |
+| WEB15 | 1797bb1 (11) | coverage tests; its contract 93b2e89 is now inside pin 50425c1 | synthetic coverage fixtures |
+| WEB21 | 27ef5ff (12); 7e75b75, df308f1, b375776 | state, a11y, contrast, width tests | contrast skips gradient text; 3 min deadline is a choice |
+| V16 | 27ef5ff (12); b375776 | same suite | one keyboard test was racy until PR20 |
+| D07 | 1afaaab (10); bee5726 | guide table lists all 17 readers | names d406fa4 for V08/V09 (true, historical) |
+| WEB22 | dfe3e05 (4); 72cd374 (17) | measurements; exact-integer import 514->396 ms | one host; no file split (not justified) |
+
+WEB23 was accepted earlier and is not repeated. WEB12, WEB21 and V16 were already counted as
+completed; these rows add their receipts.
+
+### Framework: 50 tasks
+
+Reviewed against main `517d5d4`, whose
+[hosted run](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49909578526) reports 478
+tests passed. The product pin stays `50425c1`. The review read receipts, pull requests and static
+checks. Q18 and V13 are recorded above.
+
+| ID | PR / checkpoint / merge | Evidence | Limitation |
+| --- | --- | --- | --- |
+| A02 | #3 / 678443e / 33281b7 | static checks: links, corpus hashes; no runtime run by design | contract only |
+| Q04 | #4 / 66b2328 / 9246340 | 18 core, 38 invariant, 35 model tests | legacy runs have no per-property history; identity binding tightened later (#30-#32) |
+| Q22 | #4 / 4e1298d / 9246340 | 12 report, 103 targeted tests; redacted sample digest | IDs and totals can correlate exports; source check needs trusted campaign |
+| A04 | #5 / 56454bf / 8613683 | 35 model, 15 report tests | 32 MiB input cap; legacy batch identity unknown |
+| Q21 | #5 / d1f8db3 / 8613683 | 16 report, 18 core tests; later escaping fixes #33, #34 | unsupported needs explicit evidence |
+| F01 | #5 / e2041b5 / 8613683 | 6 samples with digests; 6 read-only consumer tests | synthetic/owned samples; no behavior certified |
+| A03 | #6 / b49586d / 07b7e46 | 38 model tests; synthetic declaration digest | issuer content and Scan integration out of scope |
+| Q23 | #6 / 4aa2a25 / 07b7e46 | 43 invariant, 38 model, 16 report, 18 core tests; catalog digest | sample runtime lock unavailable; matched identity uses synthetic provenance; no batch assessment |
+| D03 | #6 / c964dd0 / 07b7e46 | documented declaration decoded and assessed | synthetic identifiers |
+| D05 | #6 / 55fee6b / 07b7e46 | counter and link checks; Master FORMAT.md documents required_property_evidence | docs/invariants.md omits later opt-in invariants |
+| Q05 | #7 / 7d8bf83 / 5152f60 | 17 report tests | opt-in; legacy JUnit default |
+| Q06 | #7 / 43b1e9b / 5152f60 | 4 adapter, 16 generic SBF, 43 invariant tests | opt-in adapter API; no product ingestion |
+| E14 | #8 / 5356d71 / 3b7e039 | 2 build-provenance tests with real fixtures, synthetic runtime metadata | features/limits need host-supplied values; else unknown |
+| Q12 | #8 / 03428b4 / 3b7e039 | 9 replay/shrink, 2 provenance, 18 core tests | strong equality needs known identity |
+| E15 | #9 / d7b1fce / 66151c2 | 19 report tests: access, tamper, redaction | trust digest and authorization come from caller; 32 MiB, 64 members |
+| F02 | #9 / 78a4189 / 66151c2 | 38 model, 21 report tests | numeric diffs only for bound campaigns/traces |
+| E17 | #10 / f4b7da8 / 50812a6 | 38 model, 1 core test; one Darwin child sample | adapter CPU/RSS unavailable; timing opt-in |
+| S14 | #10 / 3c4e296 / 50812a6 | 7 malformed-input, 5 fuzz-target tests; reader memory bound later (#29) | service sandboxing and authorization are Master's |
+| R10 | #11 / 1f0dbcd / d5047b8 | locked-edge review, audit at DB 94bf588; lock c61b81be unchanged | no compatible fix for Dalek 4.1.3 or crypto-bigint 0.5.5; risk acceptance is a separate owner decision |
+| R12 | #11 / 0e260b0,84ac6ff / d5047b8 | hosted rerun passed; audit passes on current main | text says ecdsa RUSTSEC-2026-0675 is reported; advisory withdrawn 2026-12-15 (crate still yanked) |
+| R13 | #11 / 8eb31f2 / d5047b8 | 4 warnings matched with owner and trigger; same 4 in hosted fuzz-lock report | installer graphs separate |
+| E11 | #12 / 1d8c314 / 11a602b | identical canonical digests Darwin arm64 and Ubuntu x86-64 (run 49481748025) | 2 controls; Linux result recorded in PR only; artifact expires 2026-12-29; Darwin captures not retained in repo/CI |
+| V14 | #12 / 554f56d / 11a602b | verifier run on Darwin pair and Darwin/Ubuntu pair; 21 core tests | same retention limit as E11 |
+| E13 | #12 / 6cb6062 / 11a602b | owned Agave 3.1.11 validator receipt 07f7f171; 21 core tests | distinct runtime versions; validator receipt not retained in repo/CI; not re-runnable in CI |
+| X25 | #13 / 39acaef / 3cccaf2 | 28-row inventory keyed to ELF b2a7ce1e | interface newer than ELF |
+| X26 | #13 / 6df3a6b / 3cccaf2 | 66 pairs run, 65 accepted, 1 expected rejection | pairs only; ELF accepts NonTransferable+ConfidentialTransferMint against interface rule (inconclusive) |
+| D10 | #13 / 2662323 / 3cccaf2 | dated scope; hosted Linux now runs the tests | 'Linux x86-64 unmeasured' line is out of date; fix with V15 |
+| X27 | #14 / 58ac1c0 / 20ec239 | 42 model unit, 7 integration tests; sample digest | stances not evaluated by module (later via S06); no ELF identity check |
+| E20 | #15 / 2aef5a6 / df4d6e0 | 3 baseline processes, values published; 5 verdict controls | one runner (Apple M2); escrow paths not re-measured; no CI baseline or gate |
+| V22 | #15 / f8dc721 / df4d6e0 | unchanged, altered CU, other CPU, faster baseline, noisy controls | same-runner comparison only |
+| D11 | #15 / a6c246d / df4d6e0 | methodology and evaluation guide | one runner |
+| Q10 | #17 / 2521c6a / bd7922b | 44 model, 12 differential tests; negative controls | covers the reference model; generic-target actions unsupported; reviewer should confirm that meets 'generic model' |
+| Q19 | #17 / 8ce2e4e / bd7922b | relations with negative controls | example-based; demo escrows only |
+| V12 | #18 / 2f08a5d / 831ab8a | 8 wrappers x 60 s, about 21.2M executions, 5 deterministic tests | stable, no sanitizer; earlier revision; not listed as accepted by Master |
+| X03 | #20 / 40ae959 / 20eb94e | allowed and denied transitions with state | single harness authority; multisig untested |
+| X04 | #20 / 9304809 / 20eb94e | 15 default-state tests incl. fee and pause compositions | some rejections lack a specific code |
+| X05 | #20 / 1c2a009 / 20eb94e | 9 pausable tests | some rejections lack a specific code |
+| X15 | #22 / 32d3b3d / bd30c0e | real-ELF tests, hosted Linux | no validator run |
+| X16 | #22 / 84ddd47 / bd30c0e | denial plus mutable control | no validator run |
+| X17 | #22 / 41a12a0 / bd30c0e | authorization and supply preconditions, denial and closure | no validator run |
+| X18 | #22 / 5fdbcc0 / bd30c0e | balance reconciliation, rollback | mint-only reallocation asserted as rejected only |
+| X19 | #23 / a631663 / e8298d7 | named clocks and rates vs interface crate | f64 display inexact above 2^53 (recorded exclusion) |
+| X20 | #23 / b897f7a / e8298d7 | rounding boundaries, raw values kept | conversion not invertible |
+| X21 | #23 / 580602f / e8298d7 | contents and authority, denials | Emit not exercised; under-funded realloc untestable |
+| X22 | #23 / 81f444c / e8298d7 | sizes to u64::MAX, denials | member removal not exercised; ELF accepts foreign pointer (observed) |
+| S01 | #25 / 341332e / 0b17939 | model-based lifecycle test; 51 invariant tests | opt-in; conservation only for fully tracked assets; closure at executor level |
+| S02 | #26 / 9700178 / 9a369f1 | ledger reconciled with real fee-bearing vault | synthetic model; opt-in INV-RECON-001 |
+| S04 | #26 / 04b571f / 9a369f1 | fee and scaled display matched runtime | runtime f64 differs at u64::MAX |
+| S05 | #26 / b579e8f / 9a369f1 | CollateralPool reconciled on two real mints | no oracle, interest, time or multi-step liquidation |
+| S08 | #27 / d87586f / 93b2e89 | 5 rollback/recovery acceptance tests | one local runtime; no validator, fees, concurrency or compute exhaustion |
+
+**Later Framework handoff.** Main `1f92349` corrects E12, V15 and R12's text and adds finding-level
+and report-level evaluation ([hosted run](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/49922632840):
+481 passed). Only documentation, tests, evaluation fixtures and the fuzz script differ from the pin,
+so nothing is adopted. Raw E11 and E13 evidence is preserved in the owner's local evidence folder,
+`SHA256SUMS` `ebe818a767d5de981a357ab7d41d3947d447c39a50a8b31d8bb0a5c353082cff`.
+
+Ready and not yet accepted: Q14 and X06 (re-export deviations approved), E12 and V15 (corrected),
+Q24 and V20 (criteria reported met on synthetic data whose labels share an author with the code;
+the owner's conditional acceptance reached this ledger only through a relay).
+
+### Scan: 7 tasks
+
+Reviewed at `258fa46`, Framework `50425c1`, by the session that wrote Scan PRs 13 to 16. Receipts
+were reused: 42 local tests and
+[Scan main CI](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49873286255). Nothing was rerun.
+
+| ID | PR | Evidence | Limitation |
+| --- | --- | --- | --- |
+| SC02 | 17 | 47 local tests; [PR](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49919963563) and [main](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/49920741674) CI | `ok` means at least one amount compared, not all; a program refusal is recognized only from custom code 6000 |
+| SC01 | 3 | Field tables; mocked timeout and null tests | A typed round trip loses omitted versus null |
+| SC03 | 5 | Manifest, 3 samples, digests | Unscored sample is constructed; producer revision `576e302`; SC02 applies |
+| SC04 | 5 onward | Mocked RPC, malformed input, legacy consumers | No regression for the SC02 cases |
+| SC05 | 6, 14, 16 | Own lock reviewed, no exceptions | Advisories open; full audit output not retained; no review date; no audit job in Scan CI |
+| E16 | 7 | Verified, observed and unavailable asserted | "Verified" is a caller-authenticated digest match; synthetic only |
+| X28 | 10, 11 | Scoped dispositions from digest-checked inputs | Caller supplies trusted digests; synthetic fixtures; no product consumer |
+
+SC02 corrected a path that recorded success with no accounting comparison, and is adopted in
+[M04-8](component-updates.md#m04-8). Scan confirmed SC03, SC04 and X28 evidence after it. Neither the
+review nor the correction had independent human review. S10 and S11 stay partial.
+
+### M04-8 receipt
+
+Adopted at `59def88a9552f79d7200adcc08abc4f9b557f238`
+([#84](https://github.com/Zerovant-Labs/tokenscope/pull/84), with its approval
+[#85](https://github.com/Zerovant-Labs/tokenscope/pull/85)). Scan `e1f3606`, product lock
+`d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b`.
+
+- Hosted main: CI (183 tests, 65 of 65 release checks), container and evaluation source, live demo
+  and invariant audit passed.
+- Evaluation archive SHA-256 `0844772b7087f1c09df1824a8921f35307832f40ca93209649ba0ad909eec828`,
+  20,187 content checksums verified; provenance
+  `6e79fd6af048684158763c796135bfdcccbae14861923aeb1c5810854950a65f`.
+- Rollback: revert the adoption and its approval. [Composed results](component-updates.md#m04-8)
+
+### Progress
+
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 169 completed,
+25 blocked by another task, 20 by an owner decision, 10 partial, 2 requiring
+correction, 9 deferred, 3 blocked after review, 7 awaiting acceptance and
+1 recurring. An earlier count of 97 included D12, for which no acceptance statement is
+recorded.
+
 ## Backlog status
 
 | ID | Status | Sanitized summary / evidence |
