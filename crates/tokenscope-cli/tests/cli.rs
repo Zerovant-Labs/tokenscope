@@ -1771,3 +1771,47 @@ fn view_rejects_unreadable_unsupported_and_mismatched_files_without_side_effects
         2
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn an_interrupted_run_is_reported_as_incomplete_and_writes_no_artifact() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out");
+    // Far more scenarios than can finish before the signal arrives.
+    let child = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args([
+            "run",
+            "--target",
+            "demo-escrow",
+            "--no-suite",
+            "--count",
+            "10000",
+            "--out",
+        ])
+        .arg(&out)
+        .env_remove("RUST_LOG")
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    let signalled = Command::new("kill")
+        .args(["-INT", &child.id().to_string()])
+        .status()
+        .unwrap();
+    assert!(signalled.success());
+    let done = child.wait_with_output().unwrap();
+    let stderr = String::from_utf8_lossy(&done.stderr);
+    assert_eq!(done.status.code(), Some(3), "{stderr}");
+    assert!(stderr.contains("results are incomplete"), "{stderr}");
+    assert!(
+        stderr.contains("job 1/2 demo-escrow-vulnerable: cancelled before completion"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("job 2/2 demo-escrow-corrected: not started"),
+        "{stderr}"
+    );
+    assert!(done.stdout.is_empty(), "no result may look complete");
+    assert!(!out.exists(), "no artifact may be written");
+}

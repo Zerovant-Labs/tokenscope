@@ -268,7 +268,10 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
             };
-            run_campaigns(&spec, out_dir(out_path), out, &CANCEL_REQUESTED)
+            // Ctrl-C asks for cooperative cancellation: workers stop before their next
+            // scenario, a running one finishes, and the stopped target writes no artifact.
+            let interrupted = tokenscope_tui::driver::interrupt_flag();
+            run_campaigns(&spec, out_dir(out_path), out, &interrupted)
         }
         Command::Replay {
             scenario_file,
@@ -581,11 +584,6 @@ fn parse_strategy(name: &str) -> Result<Strategy> {
         ))),
     }
 }
-
-/// Set to request cooperative cancellation of this process's local campaigns. Workers stop
-/// before their next scenario, a scenario already running finishes, and a cancelled campaign
-/// produces no artifact.
-static CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 /// Status of a `run` that was cancelled. `run` has one job per target, in order: earlier jobs
 /// are complete and keep their artifacts, the stopped job has none, later jobs never started.
