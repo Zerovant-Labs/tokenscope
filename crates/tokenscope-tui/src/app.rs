@@ -277,9 +277,7 @@ impl App {
 
     /// Projection of the selected run.
     pub fn selected_saved_run(&self) -> Option<&RunView> {
-        let visible = self.visible_runs();
-        let index = *visible.get(self.selected.min(visible.len().saturating_sub(1)))?;
-        self.saved_run(index)
+        self.saved_run(self.selected_index()?)
     }
 
     /// Required property definitions the selected saved run declares. Empty when the saved
@@ -371,11 +369,15 @@ impl App {
             .collect()
     }
 
+    /// Position in [`App::runs`] of the selected run, after filtering.
+    pub fn selected_index(&self) -> Option<usize> {
+        let v = self.visible_runs();
+        v.get(self.selected.min(v.len().saturating_sub(1))).copied()
+    }
+
     /// Currently selected run.
     pub fn selected_run(&self) -> Option<&RunRecord> {
-        let v = self.visible_runs();
-        v.get(self.selected.min(v.len().saturating_sub(1)))
-            .map(|&i| &self.runs[i])
+        self.selected_index().map(|i| &self.runs[i])
     }
 
     /// All findings in run order.

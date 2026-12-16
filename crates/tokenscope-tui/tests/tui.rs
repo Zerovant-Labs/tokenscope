@@ -1191,3 +1191,70 @@ fn long_names_wrap_in_detail_views_and_selection_stays_on_screen() {
     press(&mut list, KeyCode::Home);
     assert_eq!(list.selected, 0);
 }
+
+// ---- Read-only scenario inspection (TUI02) ----
+
+#[test]
+fn saved_scenarios_show_identity_completeness_and_relocation_limits() {
+    let mut app = saved_app("campaign-v1.json");
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    for expected in [
+        "Inspection (read-only)",
+        "target: demo-escrow-corrected",
+        // The scenario's own seed, not the campaign's.
+        "seed: 12",
+        "actions: 1",
+        "matches the scenario content",
+        "steps recorded: 1 of 1 actions",
+        "verdicts applied: true",
+        "required properties: complete",
+        "not compared with this build",
+        "relocation: the file holds no program binaries.",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    assert!(app.pending.is_none());
+
+    let mut legacy = saved_app("legacy.json");
+    let screen = saved_screen(&mut legacy, Screen::Scenarios);
+    for expected in [
+        "scenario config sha256: unknown",
+        "build lock: unknown",
+        "verdicts applied: unknown",
+        "required properties: unknown",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+
+    let mut generic = saved_app("exact-amounts.json");
+    let screen = saved_screen(&mut generic, Screen::Scenarios);
+    assert!(
+        screen.contains("generic observations: 1 of 1 steps"),
+        "{screen}"
+    );
+}
+
+#[test]
+fn inspection_follows_the_selection_and_the_filter() {
+    let mut app = saved_app("legacy.json");
+    app.screen = Screen::Scenarios;
+    press(&mut app, KeyCode::Down);
+    let name = app.selected_run().unwrap().scenario.name.clone();
+    let actions = app.selected_run().unwrap().scenario.actions.len();
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    assert!(screen.contains(&name));
+    assert!(screen.contains(&format!("actions: {actions}")), "{screen}");
+    press(&mut app, KeyCode::Char('/'));
+    for c in "no-such-scenario".chars() {
+        press(&mut app, KeyCode::Char(c));
+    }
+    let screen = saved_screen(&mut app, Screen::Scenarios);
+    assert!(
+        screen.contains("No scenario matches the filter."),
+        "{screen}"
+    );
+    // Tall and narrow keeps the inspection under the list.
+    press(&mut app, KeyCode::Esc);
+    let narrow = render_to_string(&app, 90, 40);
+    assert!(narrow.contains("Inspection (read-only)"), "{narrow}");
+}
