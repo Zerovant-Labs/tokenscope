@@ -10,13 +10,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Split Framework, Scan, and Web into independently built repositories. The
   product pins component revisions and verifies fixture and Web artifacts.
 
+No version has been released since 0.1.0. The
+[support and update policy](docs/component-updates.md#product-support-and-update-policy)
+applies from the next release.
+
+### Breaking and behavior changes
+
+- `report --declaration` now reports `tokenscope.declared_scope` and
+  `tokenscope.campaign_disposition` and can exit `0`. The earlier
+  `tokenscope.declaration.binding` and `.consistency` properties are gone. [Format](FORMAT.md#required-property-declarations)
+- A declaration must name the lock of the running build. The lock changes with dependency
+  updates, so declarations need updating after them. [Product lock identity](FORMAT.md#product-lock-identity)
+- Terminal text output shows control and direction characters from input files as visible escapes.
+
 ### Added
+
+- **Required-property declarations.** `declaration` validates one. `run --declaration` records
+  evidence through Framework's checked campaign execution and refuses a known program or lock
+  mismatch before anything runs. Declared-scope satisfaction and campaign disposition are
+  reported separately, and a failure outside the declared scope is not hidden.
+- **Strict JUnit policy.** `--junit-policy require-complete-evidence`; `legacy` stays the default.
+- **Saved evidence.** `view`, `tui --import` and `tui --compare` read saved artifacts without
+  running them, including declaration binding and instruction coverage. [Commands](FORMAT.md#reading-saved-and-local-input)
+- **Scenario inventory.** `scenarios` lists the predefined controls without running them.
+- **Configuration preview.** `tui --spec` previews a local generic spec. It executes nothing.
+- **HTTP provider controls.** Opt-in bearer token, origin allowlist, per-peer rate limit and a
+  public mode that disables execution. Off by default. [Access policy](docs/operations/service-access.md)
+- **Release evidence.** The packager writes an SBOM and unsigned build provenance. Nothing is signed.
 
 - **Generic SBF batches and sessions.** JSON specs declare accounts, watched fields, and calls for a local SBF ELF. `sbf-run` evaluates declarative checks and exports SARIF findings. `sbf-session` supports snapshots over JSON-RPC. Specs support associated token accounts through `associated: true`. [Generic target guide](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/guides/generic-targets.md)
 - **Registered generic campaigns.** Spec-driven targets use the existing engine for seeded prefix exploration, replay, finding-preserving minimization, and corpus replay. An explicit spec can override a stored corpus spec path. The test-only share-ledger pair exercises the full lifecycle with a declared property and controls. [Fixture acceptance evidence](docs/development-status.md#checkpoint-31--l2-a-shared-lifecycle)
 - **Saved evidence and reports.** Campaigns record ELF and configuration fingerprints. `replay --against` compares saved provenance, outcomes, and invariant IDs. Versioned JSON, JUnit, and existing SARIF reports use the campaign artifacts. [Format reference](FORMAT.md)
 - **Opt-in execution checks.** `--extended` selects the 13-invariant catalog, and the TUI supports switching between that catalog and the six core invariants. `INV-PRIV-001` is separately registerable. The `profiles` and `full` suites exercise combined mint configurations. Optional `sbf-coverage` records observed instruction locations, with a targeted memo regression wired into CI. [Invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md) · [Instruction-location test scope](docs/roadmap.md#optional-sbf-instruction-locations)
 - **Demo and distribution.** The bundled Solana Foundation Anchor escrow example retains its upstream MIT license and has documented control runs. The CI test job retains checksummed CLI archives after checking extracted files and running `doctor`. [Upstream example and controls](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/demo/README.md) · [Release handoff](docs/release-candidate.md)
+
+### Known limitations
+
+- Pre-1.0, no release, and no platform has completed final release qualification.
+- Generic execution has no memory ceiling, interrupting deadline or filesystem and network
+  isolation, and is disabled in the terminal UI.
+- The HTTP provider has no customer authorization, native TLS or tenant isolation, and is not
+  accepted for production deployment.
+- Legacy JUnit and text reports are not property gates.
+- No compatibility disposition, certification or complete program assurance is produced.
 
 ### Changed
 

@@ -86,14 +86,18 @@ meaning. This file names only the persisted fields.
 
 - `environment`: PROVENANCE-1 v1 identity of the producing adapter, runtime and
   host, with explicit availability for fields the producer could not establish.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
 - `resources`: observed wall time, CPU time, peak memory and output size, each with an
   availability state. It is a measurement record, not a limit or a verdict.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
+- `instruction_coverage`: OBSERVATION-1 v1 executed instruction locations per program and ELF
+  SHA-256, with the retention limit and a truncation flag. It has no total, so it supports no
+  percentage. An absent record means unavailable, not zero.
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
 - `required_property_evidence`: PROPERTY-1 v1 record of the properties a
   versioned declaration required for this trace. It carries `producer_namespace`,
   `profile_id`, `profile_version`, `observation_sha256` and `properties[]`.
-  [Declaration identity v1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/declaration-identity.md)
+  [Declaration identity v1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/declaration-identity.md)
   adds optional `declaration_sha256` (exact UTF-8 file bytes) and `identity`
   (`bound`, `mismatched` or `unestablished`). The binding covers the primary
   program, its ELF and the recorded build lock. Mismatched or unestablished
@@ -102,7 +106,7 @@ meaning. This file names only the persisted fields.
   Each required position is a zero-based index into `steps[]`, even when a step's own
   `index` differs. An absent record leaves required-property history unknown. It does
   not change the meaning of `has_applicable_verdicts`.
-  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/property-evidence.md)
+  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/property-evidence.md)
 
 To compare a scenario replay with an earlier campaign, use
 `tokenscope replay <scenario.json> --against <campaign.json>` and supply the
@@ -254,12 +258,12 @@ original reader.
 
 | Name | Persisted shape | Reader checks | Specification |
 | --- | --- | --- | --- |
-| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/property-evidence.md) |
-| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/evidence-redaction.md) |
-| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/portable-evidence.md) |
-| Compatibility profile and assessment | PROFILE-1 v1 declaration. The product reads one, as above, and writes no assessment. | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/compatibility-profile.md) |
-| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/fixtures/saved-evidence/manifest.json) |
-| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/2f14789c5fb161cd155032805d57f07c7d0a1b3b/docs/specifications/saved-comparison.md) |
+| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/property-evidence.md) |
+| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/evidence-redaction.md) |
+| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/portable-evidence.md) |
+| Compatibility profile and assessment | PROFILE-1 v1 declaration. The product reads one, as above, and writes no assessment. | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/compatibility-profile.md) |
+| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/fixtures/saved-evidence/manifest.json) |
+| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/saved-comparison.md) |
 
 A VIEW-1 projection is computed from the saved bytes and never replaces them. It
 names the source by SHA-256 and positions by zero-based source index. It keeps
@@ -271,10 +275,42 @@ VIEW-1 version is independent of the artifact `schema_version`.
 Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
 RPC call or replay and writes no file.
 
-[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/4f3cfa1d08d80d468210b13c43f28754fd58d6cd/docs/scanner.md)
+[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md)
 responses keep the SCAN-V1 contract. The Scan revision adds a library interface
 that checks saved evidence against a compatibility profile and writes no new
 product artifact.
+
+## Reading saved and local input
+
+These commands run nothing and write nothing.
+
+| Command | Reads | Shows |
+| --- | --- | --- |
+| `view <file> --kind <kind>` | `campaign`, `trace`, `report`, `redacted-report` or `batch`, at most 32 MiB | The saved-evidence projection as text or VIEW-1 JSON, including the recorded declaration binding and digest |
+| `tui --import <campaign.json>` | A saved campaign | The same evidence on the terminal screens. The Execution screen shows recorded instruction coverage |
+| `tui --import <a> --compare <b>` | Two saved campaigns | Differences, after eligibility. Sources that cannot be compared show none |
+| `tui --spec <spec.json>` | A local generic SBF spec and the programs it names | A preview of identity, paths, digests, accounts, calls and limits |
+
+Instruction coverage shows `not recorded` when a run has no record, and marks a record that fails
+Framework validation, truncation and a program identity that differs from the run's own
+fingerprints. It is not evidence of any property.
+
+**The preview is not execution readiness or certification.** It validates the spec with
+Framework's strict reader and limits programs to 16 MiB each and 64 MiB together. It does not
+check deployment limits or that a program loads. Running a generic spec in the terminal UI is
+disabled; `run --spec` and `sbf-run` execute a spec's programs in-process with no memory limit,
+deadline or sandbox. [Design and behavior](docs/decisions/local-generic-configuration.md#read-only-preview-as-implemented)
+
+Text output shows control and direction characters from input files as visible escapes. JSON
+keeps values as recorded. Legacy JUnit and text reports are not property gates.
+
+## Product lock identity
+
+A campaign records `runtime_dependency_lock_sha256`, the SHA-256 of the producing build's
+`Cargo.lock`. A declaration must name the lock of the build that runs it: `cargo_lock_sha256` in
+the [component manifest](integration/components.toml). **Any change to the product lock changes
+this value**, and a declaration naming an earlier one is refused until it is updated. Saved
+campaigns keep the value they recorded.
 
 ## Corpus case (`fixtures/corpus/<id>.json`, `schema_version` 1)
 
@@ -348,6 +384,10 @@ is the input to `minimize`. `scenarios/<scenario-id>.json` contains the replay
 input for each distinct scenario associated with a finding.
 
 ## Compatibility policy
+
+The [product support and update policy](docs/component-updates.md#product-support-and-update-policy)
+states the support window, compatibility and breaking-change rules that apply from the first
+release. No release exists yet.
 
 Changes that older readers cannot parse require a new `schema_version`.
 Readers reject versions they do not know. Optional v1 fields documented above
