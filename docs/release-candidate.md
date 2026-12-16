@@ -1,10 +1,10 @@
 # TokenScope release candidate
 
-Status as of 2026-12-17. Read each claim under its label.
+Status as of 2026-12-17, after M04-7. Read each claim under its label.
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| [Latest product evidence](#latest-product-evidence) | Hosted runs on product `main` at `99021e2` | Verified, hosted. Not a qualification of any candidate. |
+| [Latest product evidence](#latest-product-evidence) | Hosted runs on product `main` at `62a1c1a` | Verified, hosted. Not a qualification of any candidate. |
 | [Qualification packet](#qualification-packet-r04-r19-v11) | What R04, R19 and V11 will need | Prepared. Not executed. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
@@ -15,39 +15,53 @@ Status as of 2026-12-17. Read each claim under its label.
 ## Latest product evidence
 
 Product `main` at
-[`99021e2`](https://github.com/Zerovant-Labs/tokenscope/commit/99021e244631bf1b441384d5214502bb8ee3067f),
+[`62a1c1a`](https://github.com/Zerovant-Labs/tokenscope/commit/62a1c1a00eef38ca82929543bea1a03b5b750190),
 package version `0.1.0`.
 
 | Input | Value |
 | --- | --- |
 | Framework and fixtures | `50425c1d1cfd5f2bbed8545c1249974d32f16942` |
 | Scan | `258fa46487c68e9142856b6c29874eddecff7f1a` |
-| Web and embedded page | `d406fa49f6fa814fb7a768fc2c453e1d15c042da`, SHA-256 `f85594ec2012784a8a0670daea08ef933e10d2cbabd5268493ee5a3ffdc2ae0c` |
+| Web and embedded page | `bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777`, SHA-256 `4591a81c5f01190ece41d5b2bd46e11e12bfc6d5d6d714c888f4cbe16f55524d` |
 | Product `Cargo.lock` SHA-256 | `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35` |
 | Toolchain | Rust `1.99.0` (declared minimum `1.97`), `cargo-build-sbf` `4.5.0`, platform-tools `v1.58` |
 
 | Evidence | Result |
 | --- | --- |
-| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452142) | Lint, 182 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
-| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452278), [invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49903452087) | Passed. |
-| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49894381526) | Passed at `8d16e18`. Only documentation changed after it, so it applies by identical inputs and was not run again. |
+| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49913701496) | Lint, 183 tests, release build, 65 of 65 release checks, packaging, checksums, `doctor` after extraction, terminal restoration and the dependency audit passed. |
+| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49913701058) | Passed. Evaluation archive SHA-256 `f0eb745cfceddeec98dcc812c0194f22edbca93330ef5f40838055544c98bf94`, 20,186 content checksums. |
+| Live demo and invariant audit | Passed on the same revision. |
 
 ### Linux x86-64 archive
 
-The CI artifact was downloaded on 2026-12-17 and checked without running it. All three
-sidecars and all six content checksums matched.
+The CI artifact was downloaded and checked without running it. All three sidecars and all six
+content checksums matched. Provenance names `62a1c1a`, `generated, unsigned`; the SBOM lists 472
+components, 460 of which ship.
 
 | File | SHA-256 |
 | --- | --- |
-| `tokenscope-linux-x86_64.tar.gz` | `3a3bd8e4751b395a846cbf2d16cea1464400a8245981a55abaea21c30ba03832` |
-| `tokenscope` | `28e2a34aec67832ce7ed120d228f654c74b91c5f44da2e0a0c87f7a620823ba4` |
-| `programs/demo_escrow_vulnerable.so` | `fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d` |
-| `programs/demo_escrow_corrected.so` | `ab852f66af893c8b201d1f6b20298d782e46fb84fe7a6e72068743131df1e71d` |
-| `programs/demo_hook.so` | `a75ba188cfc63ee3c799126d48daff3813e5149c90a40089510d2640301c1dde` |
-| `programs/demo_forwarder.so` | `a6311399052c49bd6607f3041487a18430b43fc2b57437aa170aaae37ed1e602` |
+| `tokenscope-linux-x86_64.tar.gz` | `bf78df25e16fd6254b570236bdeb70bd4b5e4e100fa2739dbcb9284622c2db96` |
+| `tokenscope` | `20e6ab7d3a682c8dde851ffa0cb92e36755d63c4cb0c8d948822f532ce985128` |
 
-Its provenance names `99021e2` and the lock above, and says `generated, unsigned` with no
-attestation. The SBOM lists 472 components: 460 ship and 12 are build-time.
+The four fixture digests equal those in
+[`integration/fixtures/SHA256SUMS`](../integration/fixtures/SHA256SUMS).
+
+### macOS arm64 rehearsal
+
+**A rehearsal of R04's procedure, not qualification.** It ran on the development machine
+(macOS 27.3, arm64), with its cached dependencies and previously built fixtures that match the
+manifest. The source tree was `62a1c1a` plus one documentation-only commit.
+
+| Step | Result |
+| --- | --- |
+| Locked release build | Built |
+| `scripts/release-check.sh` | 65 of 65 passed |
+| Package and verify | Sidecars and six content checksums matched |
+| Extract to an empty directory, empty environment, `doctor` | `environment OK` |
+| Documented control: vulnerable escrow core suite | Exit `1` with the expected violations: 14 runs, 8 violations, 0 setup errors |
+| Archive SHA-256 | `482ab5bb39753a07ec6cdb8f38f9c3e13d953a96c9a83a52ddfefe8ae82bb75b` |
+
+It does not show a clean-machine install (R19) or independent verification (V11).
 
 ### Dependency exceptions
 
@@ -77,9 +91,10 @@ the owner's authorization, and should be limited to the release candidate's buil
 
 ### Open changes before a candidate
 
-- The Web adoption M04-7 (waiting on Web's final `WEB23` handoff and a redistribution approval).
-- Three assessment documents and two product guides that describe earlier behavior.
-- [`SECURITY.md`](../SECURITY.md) does not yet point to the approved support policy.
+- The package version is still `0.1.0`. The `0.2.0` change and its changelog entry are not made.
+- [`roadmap.md`](roadmap.md) still calls `8d5dbb2` the current baseline, which keeps D02 open.
+- R07 waits for a selected candidate.
+- Dependency exceptions need a disposition for that candidate.
 
 ### Steps, in order
 
