@@ -2,7 +2,7 @@ manifest_version = 1
 
 [product]
 artifact_schema_version = 1
-cargo_lock_sha256 = "ea642a8c9ee3711784f48ead1beba37cee728874955c6e296ef984ace912c7fa"
+cargo_lock_sha256 = "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
 
 [framework]
 url = "https://github.com/Zerovant-Labs/tokenscope-framework.git"
@@ -10,7 +10,7 @@ rev = "50425c1d1cfd5f2bbed8545c1249974d32f16942"
 
 [scan]
 url = "https://github.com/Zerovant-Labs/tokenscope-scan.git"
-rev = "258fa46487c68e9142856b6c29874eddecff7f1a"
+rev = "e1f3606511857ab740e94c6892b50adba7cc9946"
 
 [web]
 url = "https://github.com/Zerovant-Labs/tokenscope-web.git"
