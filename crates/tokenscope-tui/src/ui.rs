@@ -715,69 +715,229 @@ fn findings(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(para(detail, "Evidence", app.scroll), right);
 }
 
+/// Mint and account configuration, keeping apart what the scenario configured, what the trace
+/// observed and what neither establishes.
 fn token_config(frame: &mut Frame, app: &App, area: Rect) {
     let Some(r) = app.selected_run() else {
         return no_selection(frame, area, "scenario");
     };
+    let trace = r.trace.as_ref();
+    // A generic target is provisioned by its spec: the scenario's mint fields did not set it up,
+    // and the escrow snapshot fields are placeholders.
+    let generic = trace.is_some_and(|t| t.observation_model == ObservationModel::Generic);
     let m = &r.scenario.mint;
-    let mut lines = vec![
-        kv(
-            "scenario",
-            format!("{} ({})", r.scenario.name, r.scenario_id),
-        ),
-        kv("mint decimals", m.decimals.to_string()),
-        kv(
+    let mut lines = vec![kv(
+        "scenario",
+        format!("{} ({})", r.scenario.name, r.scenario_id),
+    )];
+    lines.push(plain(""));
+    lines.push(plain("configured (by the scenario):"));
+    if generic {
+        lines.push(plain(
+            "  unavailable: a generic target is provisioned by its spec, which is not in this run",
+        ));
+    } else {
+        lines.push(kv("mint decimals", m.decimals.to_string()));
+        lines.push(kv(
             "initial depositor balance",
             r.scenario.initial_balance.to_string(),
-        ),
-        plain(""),
-        plain("extensions:"),
-    ];
-    let mut has_ext = false;
-    if let Some(f) = m.transfer_fee {
-        has_ext = true;
-        lines.push(plain(format!(
-            "  TransferFeeConfig: {} bp, maximum fee {}",
-            f.basis_points, f.maximum_fee
-        )));
-        lines.push(plain(
-            "    fee = min(ceil(amount * bp / 10000), maximum fee)",
         ));
-    }
-    for ext in &r.scenario.extensions {
-        has_ext = true;
-        let desc = match ext {
-            MintExtension::DefaultAccountState { frozen } => {
-                format!("DefaultAccountState: frozen={frozen}")
-            }
-            MintExtension::Pausable => "Pausable (pause authority: harness payer)".into(),
-            MintExtension::PermanentDelegate => {
-                "PermanentDelegate (delegate: harness issuer)".into()
-            }
-            MintExtension::TransferHook => "TransferHook (program: demo-hook)".into(),
-        };
-        lines.push(plain(format!("  {desc}")));
-    }
-    if !has_ext {
-        lines.push(plain("  (none)"));
+        lines.push(plain("extensions:"));
+        if let Some(f) = m.transfer_fee {
+            lines.push(plain(format!(
+                "  TransferFeeConfig: {} bp, maximum fee {}",
+                f.basis_points, f.maximum_fee
+            )));
+            lines.push(plain(
+                "    fee = min(ceil(amount * bp / 10000), maximum fee)",
+            ));
+        }
+        for ext in &r.scenario.extensions {
+            let desc = match ext {
+                MintExtension::DefaultAccountState { frozen } => {
+                    format!("DefaultAccountState: frozen={frozen}")
+                }
+                MintExtension::Pausable => "Pausable (pause authority: harness payer)".into(),
+                MintExtension::PermanentDelegate => {
+                    "PermanentDelegate (delegate: harness issuer)".into()
+                }
+                MintExtension::TransferHook => "TransferHook (program: demo-hook)".into(),
+            };
+            lines.push(plain(format!("  {desc}")));
+        }
+        if m.transfer_fee.is_none() && r.scenario.extensions.is_empty() {
+            lines.push(plain("  (none)"));
+        }
     }
     lines.push(plain(""));
-    lines.push(plain("authorities (harness-defined):"));
-    lines.push(plain("  mint authority / transfer-fee config authority / withdraw-withheld authority: harness payer"));
-    lines.push(plain(
-        "  freeze authority: harness payer (used by FreezeDepositor / ThawDepositor)",
-    ));
-    lines.push(plain(
-        "  vault owner: escrow PDA (seeds [\"escrow\", escrow_state])",
-    ));
-    if let Some(t) = &r.trace {
+    lines.extend(extension_matrix(r, generic));
+    lines.push(plain(""));
+    lines.push(plain("policy scope:"));
+    let environment = trace.and_then(|t| t.environment.as_ref());
+    let profile = match environment.map(|e| &e.profile) {
+        Some(Evidence::Observed { value }) => {
+            format!("PROFILE-1 {} {}", value.id, value.version)
+        }
+        Some(Evidence::Absent) | None => "no PROFILE-1 declaration recorded".into(),
+        Some(other) => format!("PROFILE-1 declaration {}", saved::state(other)),
+    };
+    lines.push(plain(format!("  {profile}; no policy is assessed here")));
+    lines.push(plain(""));
+    lines.extend(identity_lines(r));
+    if !generic {
         lines.push(plain(""));
-        lines.push(plain("accounts:"));
+        lines.push(plain("authorities (harness-defined):"));
+        lines.push(plain("  mint authority / transfer-fee config authority / withdraw-withheld authority: harness payer"));
+        lines.push(plain(
+            "  freeze authority: harness payer (used by FreezeDepositor / ThawDepositor)",
+        ));
+        lines.push(plain(
+            "  vault owner: escrow PDA (seeds [\"escrow\", escrow_state])",
+        ));
+    }
+    if let Some(t) = trace {
+        lines.push(plain(""));
+        lines.push(plain("accounts (observed):"));
         for a in &t.accounts {
             lines.push(plain(format!("  {:<22} {}", a.label, a.address)));
         }
+        if let Some(raw) = t.raw_initial.as_ref().filter(|_| generic) {
+            for account in &raw.accounts {
+                lines.push(plain(format!(
+                    "  {} owner {} lamports {}",
+                    account.address, account.owner, account.lamports
+                )));
+            }
+        }
     }
     frame.render_widget(para(lines, "Token configuration", app.scroll), area);
+}
+
+/// One row per extension: whether the scenario configured it and what the trace observed.
+fn extension_matrix(run: &RunRecord, generic: bool) -> Vec<Line<'static>> {
+    let snapshots: Vec<&Snapshot> = run
+        .trace
+        .as_ref()
+        .filter(|_| !generic)
+        .map(|t| {
+            std::iter::once(&t.initial)
+                .chain(t.steps.iter().flat_map(|s| [&s.before, &s.after]))
+                .collect()
+        })
+        .unwrap_or_default();
+    let unobserved = if generic {
+        "not derived from generic observations"
+    } else if snapshots.is_empty() {
+        "unavailable, no trace"
+    } else {
+        "not observed"
+    };
+    let configured = |wanted: &str| {
+        if generic {
+            "unavailable"
+        } else if run.scenario.extensions.iter().any(|e| e.name() == wanted) {
+            "yes"
+        } else {
+            "no"
+        }
+    };
+    let fee = if generic {
+        "unavailable"
+    } else if run.scenario.mint.transfer_fee.is_some() {
+        "yes"
+    } else {
+        "no"
+    };
+    let last = snapshots.last();
+    let observed = |text: Option<String>| text.unwrap_or_else(|| unobserved.to_string());
+    let rows = [
+        (
+            "TransferFeeConfig",
+            fee,
+            observed(
+                last.and_then(|s| s.vault_withheld)
+                    .map(|withheld| format!("vault withheld {withheld}")),
+            ),
+        ),
+        (
+            "Pausable",
+            configured("pausable"),
+            observed(
+                last.and_then(|s| s.mint_paused)
+                    .map(|paused| format!("mint paused {paused}")),
+            ),
+        ),
+        (
+            "TransferHook",
+            configured("transfer_hook"),
+            observed(
+                last.and_then(|s| s.hook_invocations)
+                    .map(|count| format!("{count} hook invocations")),
+            ),
+        ),
+        (
+            "DefaultAccountState",
+            configured("default_account_state"),
+            if snapshots.is_empty() {
+                unobserved.to_string()
+            } else {
+                "mint setting not observable".into()
+            },
+        ),
+        (
+            "PermanentDelegate",
+            configured("permanent_delegate"),
+            if snapshots.is_empty() {
+                unobserved.to_string()
+            } else {
+                "mint setting not observable".into()
+            },
+        ),
+        (
+            "CPI Guard (account)",
+            "by action",
+            observed(last.map(|s| format!("source guard {}", s.source_cpi_guard))),
+        ),
+    ];
+    let mut lines = vec![plain(
+        "extension matrix (configured | observed at the last step):",
+    )];
+    lines.extend(rows.into_iter().map(|(name, configured, observed)| {
+        plain(format!("  {name:<20} {configured:<12}| {observed}"))
+    }));
+    lines.push(plain("  Confidential transfers   unsupported, not tested"));
+    lines
+}
+
+/// What ran: the runtime and program binaries the trace recorded.
+fn identity_lines(run: &RunRecord) -> Vec<Line<'static>> {
+    let trace = run.trace.as_ref();
+    let runtime = match trace
+        .and_then(|t| t.environment.as_ref())
+        .map(|e| &e.runtime)
+    {
+        Some(Evidence::Observed { value }) => format!("{} {}", value.name, value.version),
+        Some(other) => saved::state(other),
+        None => "unknown, no environment record".into(),
+    };
+    let mut lines = vec![
+        plain("runtime and binaries:"),
+        plain(format!("  runtime: {runtime}")),
+    ];
+    match trace.and_then(|t| t.provenance.as_ref()) {
+        None => lines.push(plain("  program ELF digests: unknown, no provenance")),
+        Some(provenance) => {
+            lines.push(plain(format!(
+                "  build lock sha256: {}",
+                provenance.runtime_dependency_lock_sha256
+            )));
+            for (program, digest) in &provenance.program_elf_sha256 {
+                lines.push(plain(format!("  program {program}")));
+                lines.push(plain(format!("    ELF sha256 {digest}")));
+            }
+        }
+    }
+    lines
 }
 
 fn invariants(frame: &mut Frame, app: &App, area: Rect) {

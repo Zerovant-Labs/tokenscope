@@ -1435,3 +1435,78 @@ fn custom_and_generic_results_are_shown_as_recorded() {
     assert!(screen.contains("recorded violations: none (this alone is not a pass)"));
     assert!(!screen.contains("step 0: held"), "{screen}");
 }
+
+// ---- Configured, observed and unavailable token configuration (TUI05) ----
+
+fn token_screen(app: &mut App) -> String {
+    app.screen = Screen::TokenConfig;
+    render_to_string(app, 200, 90)
+}
+
+fn matrix_row<'a>(screen: &'a str, extension: &str) -> &'a str {
+    screen
+        .lines()
+        .find(|l| l.contains(&format!("  {extension} ")) && l.contains('|'))
+        .unwrap_or_else(|| panic!("no row {extension}\n{screen}"))
+}
+
+#[test]
+fn token_screen_separates_configured_from_observed() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = finished_app(VULN, dir.path().to_path_buf());
+    app.selected = app
+        .runs
+        .iter()
+        .position(|r| r.scenario.mint.transfer_fee.is_some() && r.trace.is_some())
+        .unwrap();
+    let screen = token_screen(&mut app);
+    for expected in [
+        "configured (by the scenario):",
+        "no PROFILE-1 declaration recorded; no policy is assessed here",
+        "ELF sha256 ",
+        "build lock sha256: ",
+        "runtime: ",
+        "Confidential transfers   unsupported, not tested",
+    ] {
+        assert!(screen.contains(expected), "{expected}\n{screen}");
+    }
+    assert!(matrix_row(&screen, "TransferFeeConfig").contains("yes"));
+    assert!(matrix_row(&screen, "TransferFeeConfig").contains("vault withheld "));
+    assert!(matrix_row(&screen, "Pausable").contains("no"));
+    assert!(matrix_row(&screen, "PermanentDelegate").contains("not observable"));
+}
+
+#[test]
+fn a_generic_trace_shows_no_escrow_configuration() {
+    let mut app = generic_live_app();
+    let screen = token_screen(&mut app);
+    assert!(
+        screen.contains("a generic target is provisioned by its spec"),
+        "{screen}"
+    );
+    assert!(matrix_row(&screen, "TransferFeeConfig").contains("unavailable"));
+    assert!(matrix_row(&screen, "Pausable").contains("not derived from generic observations"));
+    for escrow in [
+        "mint decimals",
+        "escrow PDA",
+        "depositor balance",
+        "vault withheld",
+    ] {
+        assert!(!screen.contains(escrow), "{escrow}\n{screen}");
+    }
+    assert!(screen.contains("lamports 18446744073709551615"), "{screen}");
+}
+
+#[test]
+fn a_saved_campaign_without_provenance_says_the_identity_is_unknown() {
+    let mut app = saved_app("legacy.json");
+    let screen = token_screen(&mut app);
+    assert!(
+        screen.contains("runtime: unknown, no environment record"),
+        "{screen}"
+    );
+    assert!(
+        screen.contains("program ELF digests: unknown, no provenance"),
+        "{screen}"
+    );
+}
