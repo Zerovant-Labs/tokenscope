@@ -69,7 +69,7 @@ baseline and tune from what the monitor records.
 
 ## 3. O20: incident exercise
 
-**Current state.** The [plan](../operations/incident-exercise.md) has six injects and a recorded-outcome section
+**Current state.** The [plan](../operations/incident-exercise.md) has six injects and an executable facilitator (`scripts/incident-exercise.py`) that causes the faults for injects 1 to 5 and drafts the record; a scripted rehearsal on 2026-12-18 proved the mechanics and does not count and a recorded-outcome section
 that reads "None. Not held." [`scripts/check-exercise-record.py`](../../scripts/check-exercise-record.py) checks
 the outcome. No exercise has been held and no responder has taken part.
 
@@ -95,7 +95,13 @@ the outcome. No exercise has been held and no responder has taken part.
 
 D09 closes with O20. S17 and V23 also wait on O23 and Web's O19.
 
-## 4. Order I recommend
+## 4. O23 drafts
+
+Starting drafts for the reviewer (service terms, assessment agreement, privacy notice and processing terms, and a
+brief with the five questions) are prepared **outside every repository**, in a private folder next to the project,
+because the requirements say drafts stay private. They are unreviewed working drafts, not legal advice.
+
+## 5. Order I recommend
 
 1. Start the O23 review now, because it gates the most work and takes longest.
 2. Approve the O18 baseline and the O20 minimum, which cost one sitting each and need no outside party.

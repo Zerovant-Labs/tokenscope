@@ -1855,6 +1855,24 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   origin is not checked; no live RPC from Web. Master has not adopted this Web revision. Scan's Reviewer field is
   unchanged by this record. The Scan pin stays at `66b3105`, because #21 changes no code.
 
+## Lean private verification, incident exercise tooling and O23 drafts
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Lean private verification** (private repository PR 1, merged). Receipts are reused only for an identical build-input
+  digest within 7 days, and every build-input change runs in full; caches hold public material only; `fresh=true`
+  disables both. Trial on product `1ffbab5`: the cold full run took 20m39s (the earlier uncached run took 26m34s), and
+  an immediate second run took 24 s with its verify job skipped and a receipt naming the original run. Not measured: a
+  warm-cache run with a real change, so no routine five-minute target is claimed. Checks are not selected by file.
+  Documentation-only and ledger-only changes already needed no private verification, which the #113 gate showed. See
+  [distribution policy](distribution-policy.md#when-pins-move-past-the-snapshot).
+- **Incident exercise tooling.** `scripts/incident-exercise.py` causes the faults for injects 1 to 5 and drafts the record.
+  A scripted rehearsal on 2026-12-18 fired `provider-saturated`, `provider-unreachable` and `probe-itself-failing`. It also
+  found that the runbook gave `TOKENSCOPE_SERVE_EXECUTION=disabled`; the provider accepts `on` or `off`, and the runbook is
+  corrected. The exercise has not been held and no responder took part; O20 stays partial and D09 awaiting acceptance.
+- **O23.** Drafts for a qualified reviewer are prepared outside every repository. Nothing is reviewed or approved, and O23
+  stays open.
+
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.

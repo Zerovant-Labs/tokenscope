@@ -118,6 +118,17 @@ build the tree. It audits the lock, and `gate` fails until a maintainer records 
    run succeeded for that commit.
 3. Re-run `gate`.
 
+**Lean private verification.** The private **Verify** workflow first digests every build input of the commit
+(each tracked file except documentation, by path, mode and blob, plus the verifying workflow). A successful run
+within 7 days whose receipt has the identical digest and every required check is reused: a short job writes a new
+receipt that names the run it relies on, and nothing is rebuilt. Any change to source, `Cargo.lock`, a component
+pin, a script or a workflow gives a different digest and runs in full, so dependency updates, component adoption
+and security-relevant changes are always verified. `fresh=true` disables reuse and caches for a release
+candidate. Tool, crate and `target` caches hold public material only; component sources are never cached. The
+digest rules live in the private repository, not in the commit under test. Measured on 2026-12-17: an uncached
+full run took 26m34s before and 20m39s with the new workflow cold; a reuse run took 24 s. A run with a warm cache
+and a real change has not been measured, and no routine target under five minutes is claimed.
+
 No credential reaches public CI. `gate` accepts the status only from a named maintainer. A pull
 request that edits the workflows can change its own checks; review remains the control for that.
 
