@@ -80,9 +80,9 @@ exception for `5a3b421` only. [Record](release-approval-0.2.0.md#exception-indep
 | Required-property evidence | From the archived macOS binary: 14 scenarios, 120 positions, 60 held, 60 excluded with a reason, none missing or violated; `declared_scope` `satisfied` |
 | Regression cases | Two corpus cases, the SC02 scan case, the RG-1 tests and Scan's two tests passed |
 | Pins, lock and bundle digests | Match the manifest |
-| Dependency advisory disposition | Recorded below. **Exceptions are for development, not accepted for release** |
+| Dependency advisory disposition | Accepted by the approver for `0.2.0` only; exceptions expire 2027-03-15 |
 | Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) covers check outcomes, declarations and producer versions |
-| Open findings and residual risk | Listed below. **None accepted** |
+| Open findings and residual risk | Listed below; accepted by the approver for `0.2.0` |
 | Rollback | Described below |
 | Independent verification (R19, V11) | **Excepted** for this candidate only; not met |
 | Human approval | **Approved** by Ayush Verma, 2026-12-17; its condition B3 cleared the same day |
@@ -98,7 +98,8 @@ excepted. Approved; B3 is cleared. [Approval record](release-approval-0.2.0.md#a
 | `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Conditional development exception, expires 2027-03-15. No compatible fix. |
 | `bincode`, `derivative`, `libsecp256k1`, `paste` | Unmaintained, warnings only. No ignore. |
 
-Paths, applicability and mitigations are in the [register](dependency-review.md#unresolved-advisory-register).
+The approver [accepted these dispositions](release-approval-0.2.0.md#dependency-dispositions-for-this-release)
+for `0.2.0` only. Paths, applicability and mitigations are in the [register](dependency-review.md#unresolved-advisory-register).
 
 ### Residual risks
 
@@ -114,7 +115,7 @@ Paths, applicability and mitigations are in the [register](dependency-review.md#
 7. **Dependencies** above.
 8. **No independent review** of the component acceptances behind these pins.
 9. **Operations.** No memory ceiling or isolation for generic execution; the HTTP provider is not
-   accepted for production; private vulnerability reporting is disabled.
+   accepted for production.
 
 ### Rollback
 

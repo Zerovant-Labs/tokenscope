@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Embedded scanner page** (not in `v0.2.0`): `not-compared` checks are labelled, an earlier `ok`
+  is explained, a security and trust section is added, and import and heading accessibility are
+  improved. HTTP contract v1 is unchanged.
+
 ## [0.2.0] - 2026-12-17, early evaluation prerelease
 
 Published as [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0) on `5a3b421`: unsigned, not independently verified, limited property coverage.
@@ -18,9 +22,8 @@ campaigns unchanged; they describe the build that ran them.
 - Split Framework, Scan, and Web into independently built repositories. The
   product pins component revisions and verifies fixture and Web artifacts.
 
-No version has been released since 0.1.0. The
-[support and update policy](docs/component-updates.md#product-support-and-update-policy)
-applies from the next release.
+The [support and update policy](docs/component-updates.md#product-support-and-update-policy)
+applies from the first full release.
 
 ### Breaking and behavior changes
 

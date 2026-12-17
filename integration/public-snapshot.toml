@@ -1,0 +1,6 @@
+# The approved, published evaluation source that public verification builds from. It is a frozen
+# snapshot of one release, not the current tree. Change it only with an owner-approved publication.
+release = "v0.2.0"
+revision = "5a3b421a046dde861898eac5365467e1f5073d92"
+url = "https://github.com/Zerovant-Labs/tokenscope/releases/download/v0.2.0/tokenscope-evaluation-source-5a3b421a046dde861898eac5365467e1f5073d92.tar.gz"
+sha256 = "ae633691848206203be8d2268060c4fcec03c4cf522821eb88fbdf9b9935a7f7"

@@ -108,6 +108,7 @@ restores them.
 | [M04-7](#m04-7) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | unchanged, `258fa46` | `bbd298a` | unchanged, `0afe362c…9b35` | M04-6 pins above, Web `d406fa4` |
 | [M04-8](#m04-8) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | `e1f3606` | unchanged, `bbd298a` | `d9fb11eb…1b3b` | M04-7 pins above, Scan `258fa46`, lock `ea642a8c…c7fa` |
 | [M04-9](#m04-9) (TS-R2-7CB93BB6-P01) | `c263de2` | `67fa1ef` | unchanged, `bbd298a` | `7866949f…61eb` | M04-8 pins above |
+| [M04-10](#m04-10) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | unchanged, `67fa1ef` | `9f01a08` | unchanged, `7866949f…61eb` | M04-9 pins above, Web `bbd298a` |
 
 ### M04-2
 
@@ -497,3 +498,20 @@ separate record.
 
 **Rollback.** Revert this adoption with its approval. That restores Framework `50425c1`, Scan
 `e1f3606` and lock `d9fb11eb…1b3b`, and RG-1 evidence is incomplete again.
+
+### M04-10
+
+The Web bundle only, after the `v0.2.0` release. **`v0.2.0` still embeds `bbd298a`.**
+
+| Input | Value |
+| --- | --- |
+| Web | `9f01a08fb41b25b8c12d8fb7aef749731d2f2faa`, [PRs 22 and 23](https://github.com/Zerovant-Labs/tokenscope-web/pull/23), [CI](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/50042939419) and [cross-browser](https://github.com/Zerovant-Labs/tokenscope-web/actions/runs/50042939238) passed |
+| Embedded page | SHA-256 `277a51ae97ca626ff9c0c93c2f980134880c9bea9128ac5b427c3301f604a6fe`, 168,987 bytes |
+
+Rebuilt from the pinned source and matched before embedding. Framework, Scan, fixtures and
+`Cargo.lock` do not change. Checks affected by the bundle: the HTTP contract and server tests, and
+72 selected Web browser tests against the served page. WEB02 is accepted by the owner. The page's
+security and release text is static and must follow later policy changes.
+
+**Rollback.** Revert this adoption with its approval to restore Web `bbd298a`, bundle
+`4591a81c…524d`.

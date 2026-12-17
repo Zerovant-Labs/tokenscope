@@ -24,12 +24,12 @@ no technical details and ask for a private channel.
 
 Include the version (`tokenscope --version`), the command and a minimal input file.
 
-## Known, accepted dependency advisory
+## Dependency advisories
 
-The project audit policy records the exception for `RUSTSEC-2026-0387`
-(`crypto-bigint`). The dependency review records its rationale, the separate
-open Dalek finding, and the scope of each recorded audit.
-[Audit policy](.cargo/audit.toml) · [Dependency review](docs/dependency-review.md#dependency-audit)
+The shipped build has two unresolved advisories, `RUSTSEC-2026-0620` (`curve25519-dalek`) and
+`RUSTSEC-2026-0387` (`crypto-bigint`), and four unmaintained transitive crates. CI applies the two
+exceptions only under stated conditions and stops applying them on 2027-03-15. They were accepted
+for `0.2.0` only. [Dependency review](docs/dependency-review.md#unresolved-advisory-register)
 
 ## Handling findings from TokenScope itself
 
