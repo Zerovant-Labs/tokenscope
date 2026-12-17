@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 187 completed, 24 blocked by another task, 11 partial, 9 deferred research, 7 blocked by owner decision, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 awaiting acceptance, 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 188 completed, 23 blocked by another task, 10 partial, 9 deferred research, 7 blocked by owner decision, 3 excepted for 0.2.0, 3 blocked (reviewed), 2 awaiting acceptance, 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1712,8 +1712,9 @@ Planning revision TS-R2-7CB93BB6-P01.
   image. Current-tree container and export checks moved to the private rehearsal; current-tree CI
   still fetches components until C07. [Record](distribution-policy.md#public-verification-c04).
   Awaiting acceptance.
-- **C05** partial: private repository provisioned; the GitHub App needs the owner.
-- **C06** not run.
+- **C05** complete: private repository and least-privilege GitHub App provisioned and verified.
+- **C06** rehearsal passed at `fcbaa94`; [receipt](distribution-policy.md#rehearsal-receipt-c06-2026-12-17).
+  Awaiting acceptance.
 - No visibility change. `v0.2.0` assets unchanged.
 
 ## Post-release governance and M04-10
