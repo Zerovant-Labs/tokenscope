@@ -54,6 +54,11 @@ def checkout(name, record):
         path = Path(supplied) / name
         if (path / "REVISION").read_text().strip() != revision:
             raise ValueError(f"the supplied {name} source is not the pinned revision")
+        # Tests read samples from the staging path; builds use the copy outside the checkout.
+        staged = STAGING / name / revision
+        if not staged.exists():
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.symlink_to(path, target_is_directory=True)
         return path
     path = STAGING / name / revision
     if not path.exists():
