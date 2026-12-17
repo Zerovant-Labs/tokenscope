@@ -29,11 +29,16 @@ Policy (C08), for all four repositories:
 - A component is adopted only with its producer's exact receipt.
 
 **GitHub enforces part of this**, by rulesets on `main` in all four repositories (2026-12-17):
-pull request required, no force push or deletion, no bypass, zero approving reviews, and these
-checks: product `lint`, `test`, `audit`, the live demo and the invariant audit; Framework
-`framework` and `audit`; Scan and Web `verify`. `v*` tags cannot be moved or deleted. Only merge
-commits are allowed. Secret scanning with push protection and private vulnerability reporting are
-on. A required check that is skipped, for example by `[skip ci]`, blocks the merge.
+pull request required, no force push or deletion, no bypass, zero approving reviews, and one
+required check, `gate`. `v*` tags cannot be moved or deleted. Only merge commits are allowed. Secret
+scanning with push protection and private vulnerability reporting are on. Do not use `[skip ci]`: it
+leaves `gate` unreported and blocks the merge.
+
+`gate` passes only when every verification the change needs has succeeded
+([`scripts/ci-classify.py`](scripts/ci-classify.py)). A change to documentation alone skips builds,
+tests, audits and containers. Anything else, or anything the classifier cannot decide, runs
+everything. The classifier runs from the base branch. A merge whose tree the pull request already
+verified is not run again.
 
 Not enforced by any setting: who the single writer is, whether a producer receipt is complete, and
 review. Path-filtered checks are not required. Organization-wide rulesets and required reviewers or

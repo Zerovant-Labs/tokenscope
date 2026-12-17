@@ -1,31 +1,7 @@
 name: Post-migration closure
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/post-migration.yml'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'Cargo.*'
-      - 'rust-toolchain.toml'
-      - 'crates/**'
-      - 'integration/**'
-      - 'scripts/package-evaluation.py'
-      - 'scripts/check-container.py'
-      - 'scripts/test-evaluation.py'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/post-migration.yml'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'Cargo.*'
-      - 'rust-toolchain.toml'
-      - 'crates/**'
-      - 'integration/**'
-      - 'scripts/package-evaluation.py'
-      - 'scripts/check-container.py'
-      - 'scripts/test-evaluation.py'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

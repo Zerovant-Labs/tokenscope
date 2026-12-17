@@ -102,11 +102,24 @@ a container image with [`integration/snapshot.Dockerfile`](../integration/snapsh
 the compile step offline, and runs the container checks. It also checks, without fetching, that every
 current pin has an export approval.
 
-**What this does not cover.** It verifies the released snapshot, not the current tree. Building the
-current tree with the canonical Dockerfile, and assembling its export, moved to the private
-rehearsal. Lint, tests, the audit, the live demo and the invariant audit still fetch the component
-repositories: they verify the current tree and cannot use a snapshot. They must move to the private
-pipeline as part of C07.
+**Current-tree verification uses the same snapshot as its input.** Lint, tests, the live demo and the
+invariant audit take component sources and vendored dependencies from the frozen archive
+([`scripts/use-snapshot.py`](../scripts/use-snapshot.py)) and fetch no component repository. The
+demonstration programs still fetch their own registry dependencies. Rebuilding the Web bundle from
+source runs publicly only while the pinned Web revision is the snapshot's; otherwise it runs
+privately, and public CI checks the bundle's digest.
+
+**When pins move past the snapshot** (a new `Cargo.lock`, Framework or Scan pin), public CI cannot
+build the tree. It audits the lock, and `gate` fails until a maintainer records a
+`private-verification` status on the exact reviewed commit:
+
+1. Run the private repository's **Verify** workflow with that commit.
+2. Run its `scripts/handoff.sh <commit>` with your own GitHub login. It posts the status only if that
+   run succeeded for that commit.
+3. Re-run `gate`.
+
+No credential reaches public CI. `gate` accepts the status only from a named maintainer. A pull
+request that edits the workflows can change its own checks; review remains the control for that.
 
 ## Private integration (C05, C06)
 

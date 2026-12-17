@@ -48,6 +48,18 @@ def checkout(name, record):
     revision = record["rev"]
     if record["url"] != expected_url or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError(f"invalid {name} source pin")
+    supplied = os.environ.get("TOKENSCOPE_COMPONENT_DIR")
+    if supplied:
+        # Extracted from a digest-pinned snapshot by use-snapshot.py: no Git metadata.
+        path = Path(supplied) / name
+        if (path / "REVISION").read_text().strip() != revision:
+            raise ValueError(f"the supplied {name} source is not the pinned revision")
+        # Tests read samples from the staging path; builds use the copy outside the checkout.
+        staged = STAGING / name / revision
+        if not staged.exists():
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.symlink_to(path, target_is_directory=True)
+        return path
     path = STAGING / name / revision
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -120,10 +132,14 @@ def framework_source(manifest):
 
 
 def install_inputs(source):
-    files = git_read(
-        source, "ls-files", "--", "fixtures/corpus", "fixtures/scenarios", "examples/generic-sbf"
-    )
-    for relative in files.splitlines():
+    inputs = ("fixtures/corpus", "fixtures/scenarios", "examples/generic-sbf")
+    if (source / ".git").exists():
+        files = git_read(source, "ls-files", "--", *inputs).splitlines()
+    else:
+        files = sorted(
+            path.relative_to(source).as_posix()
+            for directory in inputs for path in (source / directory).rglob("*") if path.is_file())
+    for relative in files:
         data = (source / relative).read_bytes()
         destination = ROOT / relative
         if not destination.resolve().is_relative_to(ROOT):
@@ -148,6 +164,11 @@ def build_fixtures(source):
 
 
 def rebuild_web(manifest):
+    supplied = os.environ.get("TOKENSCOPE_COMPONENT_DIR")
+    if supplied and (Path(supplied) / "web" / "REVISION").read_text().strip() != manifest["web"]["rev"]:
+        # The vendored bundle's digest is still checked; rebuilding it is private verification.
+        print("::notice::Web source for this pin is not public here; rebuild runs privately")
+        return
     source = checkout("web", manifest["web"])
     run("node", "scripts/build.mjs", cwd=source)
     verify_digest(source / "dist" / "web.html", manifest["web"]["bundle_sha256"])

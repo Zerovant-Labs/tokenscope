@@ -1,6 +1,6 @@
 # Dependency, `unsafe` and resource-limit review
 
-The [product CI](../.github/workflows/ci.yml) audits the composed Cargo graph.
+The [product CI](../scripts/audit.py) audits the composed Cargo graph.
 [Framework CI](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/.github/workflows/ci.yml)
 audits its host graph and the four native fixture lockfiles. The original
 workspace measurements below remain evidence for the recorded revisions.
@@ -48,7 +48,7 @@ The hosted baseline failed on four host lockfile vulnerabilities, reported five
 warnings, and stopped at the host audit. The workflow also lists the escrow,
 hook, and forwarder locks. The local review additionally covers the detached
 fuzz, Anchor demo, and share-ledger locks.
-[Hosted baseline audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970/job/147605329641) · [CI configuration](../.github/workflows/ci.yml)
+[Hosted baseline audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/48102505970/job/147605329641) · [CI configuration](../scripts/audit.py)
 
 | Dependency | Lockfile ownership and disposition |
 |---|---|
@@ -88,7 +88,7 @@ override checks pass and the date is before the
 [expiry](#exceptions-scope-review-and-expiry). Every other host configuration runs the
 default audit. Plain `cargo audit` and separate fixture and detached audits retain the
 existing policy. Remove the exception once the pinned graph resolves a
-patched Dalek release. [Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153) · [Scoped workflow](../.github/workflows/ci.yml)
+patched Dalek release. [Agave audit rationale](https://github.com/anza-xyz/agave/pull/17153) · [Scoped workflow](../scripts/audit.py)
 
 **Conditional exception — `crypto-bigint` 0.5.5.** The host and fuzz locks reach it through
 `k256`, `solana-secp256k1-recover`, Agave syscalls and Mollusk. The exception covers timing
@@ -96,7 +96,7 @@ variability in secret-dependent arithmetic. TokenScope's host and bundled escrow
 fixtures do not perform secret-dependent secp256k1 operations. The pinned `k256` 0.13 line
 requires `crypto-bigint` 0.5. The fix begins at `0.7.6` and upstream recommends `>=0.7.9`
 because `0.7.6` through `0.7.8` were yanked. The host exception is now applied only by the
-[CI guard](../.github/workflows/ci.yml) on the reviewed graph;
+[CI guard](../scripts/audit.py) on the reviewed graph;
 [`.cargo/audit.toml`](../.cargo/audit.toml) ignores nothing, so a local `cargo audit` reports
 it. [RUSTSEC-2026-0387](https://rustsec.org/advisories/RUSTSEC-2026-0387.html)
 
