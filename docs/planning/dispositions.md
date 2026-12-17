@@ -1,6 +1,6 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `ef0f252`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `5ded726`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
@@ -8,9 +8,9 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- |
 | Completed | 191 |
 | Blocked by another task | 23 |
+| Partial | 9 |
 | Deferred research | 9 |
-| Partial | 7 |
-| Blocked by owner decision | 6 |
+| Blocked by owner decision | 4 |
 | Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 2 |
@@ -32,7 +32,7 @@ file holds its current disposition. Update both counts and rows together.
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
-| R15 | Partial | — | signing implemented; no signed release yet |
+| R15 | Partial | — | implemented portion accepted by the owner; needs an actual signed release |
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
@@ -80,10 +80,10 @@ file holds its current disposition. Update both counts and rows together.
 | TUI17 | Completed | — | — |
 | TUI18 | Completed | — | — |
 | O01 | Completed | — | — |
-| O02 | Blocked by owner decision | O23 | tokenscope:O23 |
+| O02 | Partial | O23 | prepared with synthetic records; acceptance subject to O23 |
 | O03 | Completed | — | accepted after correction |
 | O04 | Completed | — | accepted after correction |
-| O05 | Blocked by owner decision | O23 | tokenscope:O23 |
+| O05 | Partial | O23 | prepared with synthetic records; acceptance subject to O23 |
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
@@ -93,9 +93,9 @@ file holds its current disposition. Update both counts and rows together.
 | O14 | Completed | — | accepted by the owner |
 | O18 | Partial | — | readiness and metrics implemented; alerts and uptime monitoring not configured |
 | O20 | Partial | — | runbook and technical drill; no exercise with responders |
-| O21 | Partial | R15 | cadence approved, register aligned, expiry enforced; R15 signed release outstanding |
+| O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
-| O23 | Blocked by owner decision | — | — |
+| O23 | Blocked by owner decision | — | requirements ready for professional review; no review or approval |
 | O24 | Completed | — | — |
 | O25 | Blocked by another task | O02 | tokenscope:O02 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
