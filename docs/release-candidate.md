@@ -421,6 +421,26 @@ build. They do not vouch for it.
   archive and SBOM digests, and the build environment: platform, compiler,
   `cargo`, `cargo-build-sbf` and the CI run identifiers when run in CI.
 
+### Release signing (R15)
+
+For releases after `v0.2.0`, which stays unsigned and unchanged.
+
+```sh
+python3 scripts/sign-release.py sign <release directory> --key <maintainer key>
+python3 scripts/sign-release.py verify <release directory>
+```
+
+`sign` writes `release.sha256` over every file, including archives, SBOMs and provenance, and an SSH
+signature. `verify` accepts only a key listed in
+[`integration/release-signers`](../integration/release-signers) and refuses a changed, missing or
+extra file. It runs offline and writes to no public log. The signature is a maintainer's approval of
+those bytes, **not a builder attestation**. GitHub artifact attestation would give one, but writes to
+a permanent public log and needs the owner's authorization.
+
+Before the first signed release: add a maintainer public key to `release-signers` in a reviewed
+change, keep the private key off CI, sign, verify on a second machine and publish the two files with
+the assets. R15 stays open until that happens. The list is empty today, so verification refuses.
+
 ### What the files do not show
 
 - The SBOM comes from `Cargo.lock` and `cargo metadata`. It does not inspect the

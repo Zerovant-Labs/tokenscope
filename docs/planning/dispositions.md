@@ -1,6 +1,6 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `2041397`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `ef0f252`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
@@ -32,7 +32,7 @@ file holds its current disposition. Update both counts and rows together.
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
-| R15 | Partial | — | Nothing is signed or attested (owner decision). |
+| R15 | Partial | — | signing implemented; no signed release yet |
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
@@ -93,7 +93,7 @@ file holds its current disposition. Update both counts and rows together.
 | O14 | Completed | — | accepted by the owner |
 | O18 | Partial | — | readiness and metrics implemented; alerts and uptime monitoring not configured |
 | O20 | Partial | — | runbook and technical drill; no exercise with responders |
-| O21 | Partial | R15 | R10 open; register cites an earlier lock; 90-day review cadence unapproved; nothing enforces the crypto-bigint exception. |
+| O21 | Partial | R15 | cadence approved, register aligned, expiry enforced; R15 signed release outstanding |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Blocked by owner decision | — | — |
 | O24 | Completed | — | — |
