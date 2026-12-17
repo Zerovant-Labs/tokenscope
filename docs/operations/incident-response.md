@@ -28,7 +28,7 @@ out of public issues and commits.
 
 **Provider saturated or hung.** `/health` returns `503` when all eight workers are busy. A workload is
 stopped at its deadline (`TOKENSCOPE_SERVE_DEADLINE_SECS`, 120 s) or when its client disconnects, so
-wait one deadline. If it persists, check `/api/metrics`, block ingress and restart the process.
+wait one deadline. If it persists, run the [local alert evaluator](service-readiness.md#local-alert-evaluator), check `/api/metrics`, block ingress and restart the process.
 Counters reset on restart.
 
 **Access token suspected leaked.** Block ingress, set a new `TOKENSCOPE_SERVE_TOKEN`, restart,
@@ -68,5 +68,6 @@ the published snapshot.
 in about 5 s (8 deadline stops, 17 shed), a rotated token was accepted and the old one refused, and
 counters reset on restart.
 
-**No incident exercise with the responders has been held.** O20 stays open until the response owner
-walks through a scenario and records its redacted outcome here.
+**No incident exercise with the responders has been held.** A [plan and injects](incident-exercise.md)
+are prepared. O20 stays open until the response owner runs it and records a redacted outcome there.
+The plan does not claim, and the outcome must not imply, independent responder participation.

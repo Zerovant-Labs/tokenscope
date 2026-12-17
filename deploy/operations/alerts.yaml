@@ -1,15 +1,19 @@
 # Alert definitions for the TokenScope HTTP provider.
-# SPECIFICATION ONLY. No alert is configured and no notification channel exists.
-# Every threshold, duration and severity is an owner decision and is left null
-# because none has been measured or approved.
+# The production thresholds, durations and severities are owner decisions and are left null
+# because none has been measured or approved. No hosted alert is configured and no notification
+# channel exists. A LOCAL evaluator, scripts/monitor-service.py, implements the alerts marked
+# `local_check: true` with local defaults that are not owner-approved. It writes to stdout and an
+# optional local file only.
 # Runbook: docs/operations/service-readiness.md#incident-runbook
 version: 1
 planning_revision: TS-R2-7CB93BB6-P01
-status: specification-only
-configured: false
+status: local-evaluator-implemented
+configured: false          # hosted alerting
+local_evaluator: scripts/monitor-service.py
 
 alerts:
   - id: provider-unreachable
+    local_check: true
     signal: liveness probe gets a refused connection or a timeout
     source: external probe
     for: null
@@ -17,10 +21,20 @@ alerts:
     first_response: runbook, provider not responding
 
   - id: provider-saturated
+    local_check: true
     signal: liveness or router probe returns 503
     source: external probe
     note: the process is up; do not report it as down
     capacity_limit: 8 workers
+    for: null
+    severity: null
+    first_response: runbook, saturated
+
+  - id: readiness-failing
+    local_check: true
+    signal: GET /api/ready returns 503 on consecutive passes
+    source: protected readiness (needs TOKENSCOPE_SERVE_TOKEN)
+    note: reports which of capacity and worker failed; does not probe RPC
     for: null
     severity: null
     first_response: runbook, saturated
@@ -34,8 +48,9 @@ alerts:
     first_response: runbook, RPC failing
 
   - id: denials-rising
+    local_check: true
     signal: 401, 403 or 429 responses above a normal rate
-    source: reverse proxy access log
+    source: responses_by_status from /api/metrics (local check) or the reverse proxy access log
     breakdown: [401, 403 origin, 403 execution, 429]
     threshold: null
     for: null
@@ -50,6 +65,7 @@ alerts:
     note: block ingress first
 
   - id: provider-restarting
+    local_check: true            # inferred from uptime_seconds going backwards
     signal: container restarts above a normal rate
     source: platform
     threshold: null
@@ -80,12 +96,14 @@ alerts:
     note: relevant only where the execution route is served
 
   - id: page-digest-mismatch
+    local_check: true
     signal: SHA-256 of GET / differs from bundle_sha256 in the integration manifest
     source: external probe
     severity: null
     first_response: stop traffic, redeploy the pinned image
 
   - id: probe-itself-failing
+    local_check: true
     signal: the monitoring probes stop reporting
     source: monitoring system
     severity: null

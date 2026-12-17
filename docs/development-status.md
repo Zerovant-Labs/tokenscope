@@ -1657,7 +1657,7 @@ were reused: 42 local tests and
 
 SC02 corrected a path that recorded success with no accounting comparison, and is adopted in
 [M04-8](component-updates.md#m04-8). Scan confirmed SC03, SC04 and X28 evidence after it. Neither the
-review nor the correction had independent human review. S10 and S11 stay partial.
+review nor the correction had independent human review. S10 stays partial. S11 is corrected in [S11 and the operational readiness batch](#s11-web17-and-the-operational-readiness-batch).
 
 ### M04-8 receipt
 
@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 18 partial, 10 blocked by another task, 9 deferred research, 7 awaiting acceptance, 3 excepted for 0.2.0, 3 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 17 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 4 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1710,12 +1710,42 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
 - **O15, O16, O17**: the owner accepts the synthetic implementation scope at Web revision
   `983cec35df7c73695883bced61ff7309cc377320`. All documented production limitations remain, so the
   tasks stay partial.
-- **O19, W02, WEB16**: the owner accepts them for internal synthetic development **once Web
-  [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merges**. It is not merged yet (draft
-  head `572f747`). This is not operational or production acceptance.
+- **O19, W02, WEB16**: the owner accepted them for internal synthetic development on the
+  condition that Web [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merges. **That
+  condition is met:** #28 merged on 2026-12-17 as `b6bd233`, with the same head (`572f747`) the
+  owner reviewed. This is not operational or production acceptance. Master has not adopted this Web
+  revision; the pin stays at `9f01a08` until a later M04.
 - **WEB18, WEB19, WEB20**: synthetic-only implementation is now sequenced, in prerequisite order
   (WEB18 after WEB16; WEB19 after W02; WEB20 after O17, W02 and O18). O23 and every original
   production acceptance requirement stay. O18 remains partial.
+
+## S11, WEB17 and the operational readiness batch
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Web #28 and #29.** [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merged as
+  `b6bd233` and carries O19, W02 and WEB16. [#29](https://github.com/Zerovant-Labs/tokenscope-web/pull/29)
+  (head `7c36d2c`, draft, not merged) carries WEB18 to WEB20 and a synthetic local demo. Its 74 service
+  tests and 6 workspace browser tests were run by its implementer only. It notes that O08, O09 and O18 are
+  partial, so WEB19 and WEB20 inherit that. Master has adopted neither revision.
+- **Scan #20 (S11), merged as `66b3105`, not adopted.** It adds a local `Monitor`: subscriptions,
+  finalized-slot collection, persisted change history, stale-report detection and notification events,
+  with Monitor events version 1 beside unchanged SCAN-V1 reports. It has no scheduler, delivery channel,
+  hosted service or retest, live RPC collection has not been exercised, and its handoff reviewer is
+  pending. **Correction:** the earlier ledger line "no collector, delivery or persistence" is outdated. The
+  collector and persistence exist; delivery does not. S11 is awaiting acceptance, not partial. Master
+  adopts it in a later M04.
+- **WEB17 authorized**, synthetic only, on the existing Monitor events v1 contract and its approved sample
+  (`events.json`, SHA-256 `d4eb4ba9…d1b0`). No new contract, scheduler, delivery channel or automatic
+  retest. Web shows `unverifiable` as unknown. O23 stays open.
+- **Operational readiness batch (O18, O20, D09).** Existing measurements are reused, not repeated. New:
+  [`scripts/monitor-service.py`](../scripts/monitor-service.py), a local alert evaluator for seven alerts,
+  with a stub-provider test in CI and one hand run against the current debug build; an
+  [incident exercise plan](operations/incident-exercise.md); and updated runbooks. Thresholds are local
+  defaults, not approved. No hosted alerting, uptime target, notification channel or exercise exists.
+  **O18 and O20 stay partial; D09 stays awaiting acceptance.** The exercise has not been held and no
+  independent responder is claimed.
+- **Unchanged:** C07 stays deferred. O23 stays open.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 

@@ -4,9 +4,11 @@ Observability and readiness for master-16 / O18 under planning revision
 TS-R2-7CB93BB6-P01. It separates liveness from readiness, defines the local
 readiness checks an operator can run today, and specifies the protected
 readiness endpoint, metrics, alerts, uptime measurement and incident runbook a
-hosted deployment would need. **Only the local checks exist. The endpoint,
-metrics and alerts are specifications.** Nothing here provisions monitoring,
-enables hosted execution or claims production readiness.
+hosted deployment would need. The local checks, the protected readiness and
+metrics routes and a local alert evaluator exist (see the last section).
+Hosted alerting, thresholds and notification channels are specifications.
+Nothing here provisions monitoring, enables hosted execution or claims
+production readiness.
 
 Machine-readable forms: [`readiness.yaml`](../../deploy/operations/readiness.yaml)
 and [`alerts.yaml`](../../deploy/operations/alerts.yaml). They declare the
@@ -162,3 +164,31 @@ uptime, active workers, responses by status, shed requests, deadline stops and c
 memory only. Routes, versions, hosts, paths and secrets are not reported. Alerts are defined in
 [`alerts.yaml`](../../deploy/operations/alerts.yaml) and **none is configured**; no uptime monitor or
 notification channel exists. [Runbooks](incident-response.md)
+
+## Local alert evaluator
+
+`scripts/monitor-service.py` probes `/health`, `/api/ready`, `/api/metrics` and the embedded page, then
+prints each firing alert as a JSON line. `--alert-log` appends the same lines to a local file. It sends
+nothing off the host and needs the bearer token in an environment variable (never on the command line).
+
+```
+TOKENSCOPE_SERVE_TOKEN=... python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --once
+python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --interval 30 --alert-log alerts.jsonl
+```
+
+| Alert | Fires when |
+| --- | --- |
+| `provider-unreachable` | `/health` gets no answer for 3 passes (2 with `--once`) |
+| `provider-saturated` | `/health` is `503`, all workers are busy, or requests were shed or stopped at the deadline since the last pass |
+| `readiness-failing` | `/api/ready` is `503` for 3 passes; the detail names the failed checks |
+| `denials-rising` | 20 or more new `401`, `403` or `429` responses in one interval |
+| `provider-restarting` | `uptime_seconds` goes backwards. Counters reset, so that pass makes no rate comparison |
+| `page-digest-mismatch` | `GET /` differs from `bundle_sha256` in the integration manifest |
+| `probe-itself-failing` | the token is missing or wrong, or readiness is off. Silence is not read as health |
+
+The numbers are **local defaults, not owner-approved thresholds**; override them with `--set NAME=VALUE`.
+It cannot see CPU, memory, temporary space, container restarts or the proxy log, and the RPC probe (R5)
+stays a separate manual or external check. `scripts/test-monitor-service.py` covers each alert against a
+stub provider. A single run against the current debug build with and without the token behaved as above.
+No uptime has been measured, no schedule runs it, and nothing notifies a person. O18 stays partial for
+hosted use: a monitoring system, a channel, approved thresholds and an uptime target remain owner decisions.
