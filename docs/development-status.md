@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 16 blocked by another task, 14 partial, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 18 partial, 10 blocked by another task, 9 deferred research, 7 awaiting acceptance, 3 excepted for 0.2.0, 3 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1703,6 +1703,20 @@ exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md)
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
 
+## O15 to O17 acceptance, and WEB18 to WEB20
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed.
+
+- **O15, O16, O17**: the owner accepts the synthetic implementation scope at Web revision
+  `983cec35df7c73695883bced61ff7309cc377320`. All documented production limitations remain, so the
+  tasks stay partial.
+- **O19, W02, WEB16**: the owner accepts them for internal synthetic development **once Web
+  [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merges**. It is not merged yet (draft
+  head `572f747`). This is not operational or production acceptance.
+- **WEB18, WEB19, WEB20**: synthetic-only implementation is now sequenced, in prerequisite order
+  (WEB18 after WEB16; WEB19 after W02; WEB20 after O17, W02 and O18). O23 and every original
+  production acceptance requirement stay. O18 remains partial.
+
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.
@@ -1713,9 +1727,7 @@ Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.
   located**, so their content, revision and independence are not checked here. The committed evidence
   remains the `b5eeca5` set, which does not run unchanged against #27. O09 stays partial. This
   corrects an earlier entry that said no verification of #27 existed.
-- **O15 to O17**: the Web session relays the owner's words "Accept the current synthetic
-  implementation scope of O15-O17 while retaining documented production limitations." Dispositions
-  are unchanged until the owner confirms it to Master.
+- **O15 to O17**: acceptance of their synthetic scope is confirmed below.
 - The owner authorized internal, **synthetic-only** development of **O19, W02 and WEB16**, in
   dependency order (O19 after O16; W02 after O08, O09 and O15 to O17; WEB16 after W02). O23 and every
   production acceptance requirement stay. No customer activation, real customer data, hosted
