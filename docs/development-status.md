@@ -1803,6 +1803,38 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   release. S06 (Framework) and S10 (Scan) have no unmet prerequisite but belong to those repositories, so Master
   can only assign them. O23 remains open.
 
+## Q24 and V20 accuracy evidence, and S11 devnet evidence
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Q24 and V20 (Framework [#41](https://github.com/Zerovant-Labs/tokenscope-framework/pull/41), merge `d94fe37`).**
+  Measured locally on 2026-12-18 (macOS arm64, Rust 1.99.0, targeted tests only), as reported by the Framework
+  session. I did not re-run them. Divergence detector, 72 items: 17 true positives, 55 true negatives, no false
+  positive or negative (sensitivity 17/17, 95% Wilson 0.816 to 1.000; specificity 55/55, 0.935 to 1.000).
+  Invariant step verdicts, 13 invariants, 1,638 verdicts: 48 TP, 1,590 TN, 0 FP, 0 FN. Reported findings, 936
+  pairs: 43 TP, 893 TN, 0 FP, 0 FN. 52 synthetic cases (26 positive, 26 negative) gave no errors, and the report
+  matched on run outcome 72/72, findings 43/43, state deltas 43/43 and rejection counts 72/72. **Limitations.**
+  The labels are synthetic and one author wrote them from the specification the invariants implement, so this
+  is not independent adjudication. Real-engine sensitivity is unmeasured for ATOM, CONS, AUTH, SYMM, PAUSE,
+  FREEZE, CPI and HOOK, which have no violated steps and only synthetic cases. Items are not independent (36
+  scenarios by two escrows, 13 invariants per step), so the intervals are optimistic, and zero observed errors
+  is not a zero error rate. Only the two demo escrows and one host were measured. Generic targets, severity,
+  finding prose and the redacted report are not covered. **Linux is not verified:** the Framework guide says
+  hosted CI runs `finding_accuracy` on Linux x86-64, but the `framework` job was skipped on #41, so that is
+  configured coverage, not an observed run. Framework will correct the wording. Q24 and V20 stay accepted
+  within their earlier synthetic scope; the ledger notes now carry these limits.
+- **S11 (Scan [#21](https://github.com/Zerovant-Labs/tokenscope-scan/pull/21), merge `23049e3`, docs only on
+  base `66b3105`).** One read-only sample on public devnet on 2026-12-17: four finalized slots inside an
+  independent `getSlot` bracket, freshness stayed `current` with no events, an unreachable source produced one
+  `unverifiable` event with a null slot and freshness `unknown` with no endpoint text, freshness stayed
+  `unknown` after recovery until `accept_report`, and the state file round-tripped. This addresses the live
+  collection gap I found. **Not exercised:** a live change, a lagging node, rate limits, malformed responses, a
+  closed program and mainnet; change detection still rests on the five synthetic monitor tests. Web reviewed
+  the handoff against its WEB17 consumer and accepted with notes: its schema accepts only
+  `requires_human_approval`, and subscription ids such as `sub-1` are unique only within one state file, so
+  import one state file per engagement. Scan's record still shows the Reviewer as Pending. **S11 stays awaiting
+  acceptance**, now an owner decision. The Scan pin stays at `66b3105`, because #21 changes no code.
+
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.

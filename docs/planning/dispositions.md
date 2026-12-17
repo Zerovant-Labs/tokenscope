@@ -177,7 +177,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q21 | Completed | — | — |
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
-| Q24 | Completed | — | accepted; synthetic data, labels share an author with the code |
+| Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
 | Q25 | Deferred research | A07 | — |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
@@ -226,7 +226,7 @@ file holds its current disposition. Update both counts and rows together.
 | V13 | Completed | — | — |
 | V14 | Completed | — | — |
 | V15 | Completed | — | accepted by the owner |
-| V20 | Completed | — | accepted; synthetic data, labels share an author with the code |
+| V20 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
 | V22 | Completed | — | — |
 | D03 | Completed | — | — |
 | D05 | Completed | — | — |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Awaiting acceptance | — | reviewed against its criterion: subscription, program digest, authority and configuration events, stale reports and human-approved retests are present. Not accepted: live RPC collection has never been exercised, and the handoff reviewer is pending. Adopted in M04-11 |
+| S11 | Awaiting acceptance | — | live devnet read evidence merged in Scan #21 (`23049e3`, docs only); Web's consumer review accepted with notes, but the handoff Reviewer field still reads Pending. Awaiting owner acceptance; live change, lag, rate-limit, closed-program and mainnet cases not exercised |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
