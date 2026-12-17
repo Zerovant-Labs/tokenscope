@@ -212,7 +212,7 @@ component revision after the product's pin (Framework `23cb3df`, Scan `3a15ee1`)
 | Framework host lock | Framework | Through the product lock | [R10 and R13 reviews](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md). Plain audit reports Dalek and the same four warnings. |
 | Framework fixture locks: escrow, hook, forwarder, share-ledger | Framework | The escrow, hook and forwarder ELFs ship in the archive. Share-ledger does not. | Audited by Framework's on-chain step. Earlier local audits here exited 0 with no findings. |
 | Framework detached locks: fuzz, Anchor demo | Framework | No | [R12](https://github.com/Zerovant-Labs/tokenscope-framework/blob/d5047b8d/docs/dependency-review.md#r12--detached-dependency-scopes) reviews each lock digest. Anchor also reports `ecdsa` 0.17.0 (`RUSTSEC-2026-0675`). |
-| Scan standalone lock at the adopted `258fa46`, SHA-256 `f08731d36dfeb6d56784d07efdb5fcab602769ba9007b54c01883b2fbb45f302` | Scan | Through the product lock | [SC05 record](https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md#scan-dependency-advisory-review): exit 1, two vulnerability records, four unmaintained packages, no exceptions applied. |
+| Scan standalone lock at the adopted `67fa1ef`, SHA-256 `9f62e1f2b724948d862584517d152d8a38a92fc96b83c0b0995b83b1d5d8f71c` | Scan | Through the product lock | [SC05 record](https://github.com/Zerovant-Labs/tokenscope-scan/blob/67fa1ef823a8632b72737a6acc486c8cb65b13ed/docs/scanner.md#framework-revision-c263de2-alignment): exit 1, two vulnerability records, four unmaintained packages, no exceptions applied. |
 | Installers and tools: `cargo-build-sbf`, platform-tools, `cargo-audit` | The operator | No | Installer warnings stay with the tool version and the install event. |
 
 The product lock holds `ecdsa` 0.16.9, so the Anchor-only `RUSTSEC-2026-0675`
@@ -314,7 +314,9 @@ pending.
 
 ## Unresolved advisory register
 
-TS-R2-7CB93BB6-P01, product lock `0afe362c5b47699a5f4f947cf8341cae9b033997cfa0aa7457e8a3a13fa19b35`.
+TS-R2-7CB93BB6-P01, product lock `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb`, candidate
+`5a3b421`. The versions and paths are unchanged from the previous lock: only Framework and Scan
+source revisions moved. The candidate's hosted audit applied both conditional exceptions.
 No production dependency is upgraded only to silence a warning. **No residual risk is accepted
 here.** Acceptance for a release needs the final candidate and its complete review. Owner and
 dates follow the [exception policy](#exceptions-scope-review-and-expiry).
@@ -334,3 +336,7 @@ All six reach the shipped CLI through Mollusk 0.16.2.
 | --- | --- |
 | Responsible role | Product maintainer |
 | Review | By 2027-03-15, at every relevant lock or toolchain change, and before a release |
+
+For candidate `5a3b421`, the release dispositions are
+[proposed for acceptance](release-approval-0.2.0.md#dependency-dispositions-for-this-release) with its
+approval. They are not accepted until the approver records it.

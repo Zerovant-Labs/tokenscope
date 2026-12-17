@@ -5,10 +5,9 @@ Nothing is reported as verified without evidence recorded here.
 
 ## Current Level 1–2 status
 
-- **Current.** Candidate [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), version `0.2.0`, is nominated for qualification with Framework
-  `50425c1`, Scan `e1f3606` and Web `bbd298a`. Hosted CI, container, demo and audit workflows
-  passed. The release gate is not passed and no release is published. The private disclosure
-  channel remains unconfirmed. [Release handoff](release-candidate.md)
+- **Current.** Candidate [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), version `0.2.0`, with Framework `c263de2`, Scan `67fa1ef` and Web
+  `bbd298a`. Hosted checks and a macOS arm64 run passed. Not independently verified, approved,
+  signed or released. [Release handoff](release-candidate.md) · [Decisions](release-decisions.md)
 - **Level 1, historical.** Candidate `a6a52e0` passed local workspace, release,
   and macOS arm64 distribution checks before the migration. The hosted
   follow-up matched the Dalek failure and removed four host audit warnings
@@ -1685,8 +1684,8 @@ open.
 ### Progress
 
 [Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
-25 blocked by another task, 19 by an owner decision, 10 partial, 9 deferred,
-3 blocked after review and 1 recurring.
+24 blocked by another task, 18 by an owner decision, 10 partial, 9 deferred,
+3 blocked after review, 2 excepted for `0.2.0` and 1 recurring.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1705,6 +1704,26 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Self-verification and exception for 0.2.0
+
+The owner reports verifying candidate `5a3b421` personally and excepted independent verification
+(R19, V11) for that candidate only. This is self-verification; no platform details or receipts were
+given. R19 and V11 are not completed. No release approval or publication.
+[Approval package](release-approval-0.2.0.md)
+
+## Replacement candidate and M04-9 receipt
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **M04-9**, merged at `5a3b421a046dde861898eac5365467e1f5073d92`
+  ([#91](https://github.com/Zerovant-Labs/tokenscope/pull/91), approval
+  [#92](https://github.com/Zerovant-Labs/tokenscope/pull/92)). Framework #39 and Scan #18 are
+  accepted by the owner within their reviewed scope. [Adoption](component-updates.md#m04-9)
+- **Candidate** `5a3b421`. [Evidence and gate](release-candidate.md#qualification-candidate-020)
+- **Previous candidate** `b3df807` is historical; its accepted R04 receipt covers it alone.
+- **R07 and D02** stay accepted, with the handoff refreshed for this candidate. **R04** for this
+  candidate is accepted by the owner, for its recorded archive `d84a6c2c…0b54` only. **R19 and V11** are open.
 
 ## Backlog status
 

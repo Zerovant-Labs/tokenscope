@@ -2,7 +2,7 @@
 
 The [development ledger](development-status.md) records commands, results, and
 the baseline for each milestone. The Level 1 and Level 2 local evidence is
-historical and predates the component migration. The nominated `0.2.0` candidate is [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424). No
+historical and predates the component migration. The nominated `0.2.0` candidate is [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92). No
 release is published. The private disclosure route is still unconfirmed. The
 [release handoff](release-candidate.md) separates current, historical and planned evidence.
 
@@ -18,11 +18,9 @@ Release acceptance requires a successful hosted CI run on the candidate commit,
 a checksummed archive that passes `doctor` after extraction, and an active private
 disclosure channel with a named maintainer responsible for it. The source and
 archive installations passed locally at the historical candidate `a6a52e0`.
-At candidate `b3df807`, hosted CI passed, including the dependency audit under conditional
-exceptions, and its job verified a Linux x86-64 archive and ran `doctor` after extraction. It has
-not passed the release gate, and private vulnerability reporting remains disabled, so the
-disclosure condition is not met. See the [release handoff](release-candidate.md) for the evidence
-and pending gates.
+At candidate `5a3b421`, hosted CI passed, including the dependency audit under conditional
+exceptions, and its job verified a Linux x86-64 archive. Independent verification, approval and a
+disclosure channel are outstanding. See the [release handoff](release-candidate.md).
 
 ## Level 2 — Reusable framework
 
