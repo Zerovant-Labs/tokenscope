@@ -56,7 +56,7 @@
     
     <!-- Version Tag -->
     <rect x="375" y="72" width="70" height="26" rx="13" fill="#1e1035" stroke="#9945FF" stroke-width="1.2" />
-    <text x="410" y="89" font-family="monospace" font-size="13" font-weight="bold" fill="#14F195" text-anchor="middle">v0.1.0</text>
+    <text x="410" y="89" font-family="monospace" font-size="13" font-weight="bold" fill="#14F195" text-anchor="middle">v0.2.0</text>
 
     <!-- Subtitle -->
     <text x="2" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="1.5" fill="#94A3B8">ADVERSARIAL INVARIANT VERIFICATION &amp; FUZZING</text>

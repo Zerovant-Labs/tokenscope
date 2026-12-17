@@ -275,10 +275,22 @@ VIEW-1 version is independent of the artifact `schema_version`.
 Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
 RPC call or replay and writes no file.
 
-[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md)
-responses keep the SCAN-V1 contract. The Scan revision adds a library interface
-that checks saved evidence against a compatibility profile and writes no new
-product artifact.
+[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/e1f3606511857ab740e94c6892b50adba7cc9946/docs/scanner.md)
+responses keep the SCAN-V1 shape. Each AutoScan check has one `outcome`:
+
+| Outcome | Meaning | Counts toward a score |
+| --- | --- | --- |
+| `ok` | At least one amount was compared, with no new mismatch finding. It does not mean every amount was. | Yes |
+| `mismatch` | Accounting differed under the fee configuration. | Yes |
+| `reverted` | The fee replay failed. Read the associated finding when present. | Yes |
+| `rejected` | The program refused the fee mint. | No |
+| `prefix-reverted` | An earlier step failed, so this instruction's result is inconclusive. | No |
+| `not-compared` | The replay succeeded but no amount could be compared. | No |
+
+`score` is null unless at least one check counts. Consumers must treat an unknown outcome as not
+counted. A saved report keeps its original outcomes: an `ok` recorded before Scan `e1f3606` does
+not by itself show that an amount was compared. The library also checks saved evidence against a
+compatibility profile and writes no product artifact.
 
 ## Reading saved and local input
 
