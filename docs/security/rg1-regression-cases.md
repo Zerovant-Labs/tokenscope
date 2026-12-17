@@ -29,6 +29,26 @@ The replacement candidate has a new lock, so its declarations differ in
 above, including a changed fixture digest, scenario identity or definition version, stops the
 evaluation and returns to the owner.**
 
+## How the corrected control is judged
+
+Owner decision, TS-R2-7CB93BB6-P01. RG-1 judges the corrected control by its **declared scope**,
+which must be `satisfied`. Two core-suite scenarios are expected negative controls: the program
+must reject them.
+
+| Scenario | ID | Expected |
+| --- | --- | --- |
+| `failure-insufficient-funds` | `sc_e99524a2d85aa6bc` | `execution_failure` |
+| `frozen-source-deposit-rejected` | `sc_1666d09bddca0d0d` | `execution_failure` |
+
+Neither records an expected rejection, so the strict report gives `campaign_disposition`
+`not_accepted` and exits `1` for the corrected control as well. **The exit code alone does not
+separate a good build from a bad one.** Read `declared_scope`, and confirm that these two are the
+only runs that did not pass. Any other such run, or a different result for these, blocks.
+
+The owner accepts Framework
+[#39](https://github.com/Zerovant-Labs/tokenscope-framework/pull/39), the fail-closed follow-up to
+#38.
+
 ## Cases
 
 A case is **saved** only when its artifact exists and states an expected result.
