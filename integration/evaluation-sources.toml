@@ -1,7 +1,7 @@
 # Exact public source revisions approved for the evaluation export. The exporter
 # requires each to equal the integration manifest pin. There are no ranges or
 # wildcards. Updating a pin never approves a revision: see
-# docs/decisions/m04-9-evaluation-export-approval.md for the owner decision and
+# docs/decisions/m04-10-evaluation-export-approval.md for the owner decision and
 # the previously approved revisions to restore on revert.
 policy_version = 1
 
@@ -12,4 +12,4 @@ rev = "c263de2231d70c2d06ce0b5377e0b88d6203db20"
 rev = "67fa1ef823a8632b72737a6acc486c8cb65b13ed"
 
 [web]
-rev = "bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777"
+rev = "9f01a08fb41b25b8c12d8fb7aef749731d2f2faa"
