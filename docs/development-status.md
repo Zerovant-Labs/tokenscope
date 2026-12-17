@@ -1844,7 +1844,7 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   **The owner then accepted S11** within its implemented read-only monitoring scope, on the basis of Scan #20,
   the #21 devnet evidence and Web's review. The review is agent-based and **no independent human review is
   claimed.** Not accepted and kept separate: hosted monitoring, notification delivery, scheduling, automatic
-  retests and production readiness. **Web follow-up, merged.** Web
+  retests and production readiness. **Web follow-up, merged and accepted.** The owner accepted Web #31 for internal synthetic use and closed the sequence-handling follow-up. Web
   [#31](https://github.com/Zerovant-Labs/tokenscope-web/pull/31) (main `406d52e`, feature commit `449cc7e`)
   tracks sequences per engagement, shows the highest imported sequence and missing ranges, accepts out-of-order
   and partial imports, refuses a different event under an imported sequence (`409`), shows unverifiable events as

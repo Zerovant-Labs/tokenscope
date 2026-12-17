@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is merged in Web #31 (`406d52e`) |
+| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
@@ -268,7 +268,7 @@ file holds its current disposition. Update both counts and rows together.
 | WEB14 | Completed | — | — |
 | WEB15 | Completed | — | — |
 | WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
-| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); follow-up merged in Web #31 (406d52e): per-engagement sequence tracking with gaps shown, conflicts refused, "Not compared" wording, agent-verified only; local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
+| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); follow-up accepted for internal synthetic use at Web #31 (406d52e) and the sequence-handling follow-up is closed: per-engagement sequence tracking with gaps shown, conflicts refused, "Not compared" wording, agent-verified only; local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
 | WEB18 | Partial | WEB16 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB19 | Partial | A06, O08, O09, W02 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB20 | Partial | O17, W02, tokenscope:O18 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
