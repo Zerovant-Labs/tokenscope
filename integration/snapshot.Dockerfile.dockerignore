@@ -1,0 +1,2 @@
+# The extracted tree is the whole context, including .cargo and vendor.
+target/
