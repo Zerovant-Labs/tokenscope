@@ -43,6 +43,7 @@ class Limits:
     memory_bytes: int | None = None
     output_bytes: int | None = None
     open_files: int | None = None
+    address_space_cap: bool = True  # Linux only; off to exercise the supervisor alone
 
 
 @dataclass
@@ -82,7 +83,7 @@ def apply_rlimits(limits):
             resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_seconds, limits.cpu_seconds + 1))
         if limits.open_files is not None:
             resource.setrlimit(resource.RLIMIT_NOFILE, (limits.open_files, limits.open_files))
-        if limits.memory_bytes is not None and IS_LINUX:
+        if limits.memory_bytes is not None and limits.address_space_cap and IS_LINUX:
             resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes * 4, limits.memory_bytes * 4))
     return setup
 
@@ -302,7 +303,7 @@ def provider_under_load(binary):
         "The provider has no limits of its own. This measures what the supervisor sees."))
 
     port = free_port()
-    tiny = Limits(memory_bytes=1 * MIB, wall_seconds=10.0)
+    tiny = Limits(memory_bytes=1 * MIB, wall_seconds=10.0, address_space_cap=False)
     killed = run_limited([binary, "serve", "--bind", f"127.0.0.1:{port}"], tiny, env=env)
     results.append(check(
         "provider is stopped when it exceeds a memory limit", "1 MiB (below its idle size)",
@@ -322,16 +323,15 @@ def docker(*args, timeout=120):
     return subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout)
 
 
-def contained(image, code, timeout=60):
+def contained(image, code, timeout=60, flags=CONTAINER_FLAGS):
     """Run one benign fixture under every container limit and report how it ended."""
     name = f"tokenscope-limit-{os.getpid()}"
     try:
-        done = docker("run", "--name", name, *CONTAINER_FLAGS, image, "python3", "-c", code, timeout=timeout)
-        state = docker("inspect", "-f", "{{.State.OOMKilled}}", name).stdout.strip()
-        return done.returncode, done.stdout.strip(), state == "true"
+        done = docker("run", "--name", name, *flags, image, "python3", "-c", code, timeout=timeout)
+        return done.returncode, done.stdout.strip()
     except subprocess.TimeoutExpired:
         docker("kill", name)
-        return None, "killed by the supervisor", False
+        return None, "killed by the supervisor"
     finally:
         docker("rm", "-f", name)
 
@@ -343,11 +343,15 @@ def verify_container(image, binary=None):
                 "measured": measured, "caveat": ""}
 
     results = []
-    code, out, _ = contained(image, "print('ok')")
+    code, out = contained(image, "print('ok')")
     results.append(row("container: workload within limits", "all", code == 0 and out == "ok", f"exit {code}"))
-    code, _, oom = contained(image, "x = bytearray(256 * 1024 * 1024); print(len(x))")
-    results.append(row("container: memory", "64 MiB", oom and code == 137, f"exit {code}, OOMKilled={oom}"))
-    code, out, _ = contained(image, """
+    allocate = "x = bytearray(256 * 1024 * 1024); print(len(x))"
+    code, _ = contained(image, allocate)
+    roomy = tuple(f.replace("=64m", "=512m") for f in CONTAINER_FLAGS)
+    control, _ = contained(image, allocate, flags=roomy)
+    results.append(row("container: memory", "64 MiB", code == 137 and control == 0,
+                       f"exit {code}; the same allocation under 512 MiB exits {control}"))
+    code, out = contained(image, """
 import subprocess
 started = []
 try:
@@ -360,7 +364,7 @@ for child in started:
     child.kill()
 """)
     results.append(row("container: process count", "16", code == 0 and 0 < int(out or 0) < 16, f"{out} children started"))
-    code, out, _ = contained(image, """
+    code, out = contained(image, """
 import errno
 try:
     with open('/tmp/fill', 'wb') as f:
@@ -371,7 +375,7 @@ except OSError as error:
     print(errno.errorcode[error.errno])
 """)
     results.append(row("container: temporary space", "8 MiB", out == "ENOSPC", out))
-    code, out, _ = contained(image, """
+    code, out = contained(image, """
 import time
 start, cpu = time.monotonic(), time.process_time()
 while time.monotonic() - start < 4:
@@ -379,7 +383,7 @@ while time.monotonic() - start < 4:
 print(round(time.process_time() - cpu, 2))
 """)
     results.append(row("container: CPU quota", "0.5 CPU for 4 s", code == 0 and 0 < float(out or 9) <= 2.4, f"{out} CPU seconds"))
-    code, out, _ = contained(image, """
+    code, out = contained(image, """
 import errno, os, socket
 def attempt(action):
     try:
@@ -398,7 +402,7 @@ print(attempt(lambda: open('/etc/probe', 'w')),
     results.append(row("container: no network", "none", len(fields) > 1 and fields[1] != "allowed", fields[1] if len(fields) > 1 else "none"))
     results.append(row("container: privileges", "uid 65532, no capabilities, no new privileges, no runtime socket",
                        fields[2:] == ["65532", "0", "1", "False"], " ".join(fields[2:])))
-    code, _, _ = contained(image, "import time; time.sleep(60)", timeout=5)
+    code, _ = contained(image, "import time; time.sleep(60)", timeout=5)
     left = docker("ps", "-aq", "--filter", "name=tokenscope-limit-").stdout.strip()
     results.append(row("container: wall time and teardown", "5 s", code is None and not left, "killed and removed"))
     if binary:
