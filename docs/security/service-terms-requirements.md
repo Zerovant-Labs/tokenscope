@@ -1,19 +1,56 @@
-# Service terms: requirements for professional review
+# Service terms, privacy and assessment agreement: requirements for professional review
 
-Planning revision TS-R2-7CB93BB6-P01, preparation for O23. **This is not legal text, is not
-accepted and authorizes no engagement or customer agreement.** It lists what a qualified reviewer
-has to turn into terms. It builds on the [assessment methodology](assessment-methodology.md).
+Planning revision TS-R2-7CB93BB6-P01, O23. **This is not legal text. No professional has reviewed
+it, the owner has not approved terms, and it authorizes no engagement, customer agreement or data
+collection.** It builds on the [assessment methodology](assessment-methodology.md). Drafts under
+negotiation and signed agreements stay private, never in any repository.
 
-| Subject | The terms must settle | Product fact to respect |
+## Documents the reviewer is asked to produce
+
+| Document | Purpose |
+| --- | --- |
+| Service terms | Standing conditions for any assessment |
+| Assessment agreement | Per engagement; incorporates the approved scope record |
+| Privacy notice and data processing terms | What personal and customer data is handled, on what basis |
+
+## Terms requirements
+
+| Ref | Subject | The terms must settle | Product fact to respect |
+| --- | --- | --- | --- |
+| T1 | Authority and scope | Who may authorize; exact target revision and digests; permitted and prohibited activity; stop conditions; time window; change control | Work outside the written [scope record](assessment-methodology.md#scope-record-template) is out of scope |
+| T2 | No live exploitation | No transaction is sent to a live cluster; read-only RPC only where listed | The product executes in a local SVM |
+| T3 | Confidentiality | What is confidential, who may see it, duration, legal exceptions | Customer material never enters public repositories or CI |
+| T4 | Ownership and publication | Ownership of reports and evidence; customer consent for any publication or reference | Nothing is published without written consent |
+| T5 | What a result means | Warranties disclaimed; no certification; limits of liability | A held check is not a safety claim; a finding is not proof of exploitability; excluded positions were not evaluated |
+| T6 | Disclosure | Duty and order of notification; third-party program owners; embargo | [Security policy](../../SECURITY.md) |
+| T7 | Incidents | Contacts, channel, what triggers notification of the customer | No response time or service level is offered |
+| T8 | Delivery, correction, withdrawal | Approval, recipient, integrity check, superseding and withdrawing a report | [Report approval and delivery](report-approval.md) |
+| T9 | Remediation and retest | What needs a new authorization; comparable evidence; closure | [Remediation and retest](remediation-retest.md) |
+| T10 | Fees and termination | Price basis, cancellation, what is delivered on early termination | No price or rate is set |
+
+## Privacy requirements
+
+| Ref | Data | Requirement |
 | --- | --- | --- |
-| Authorized scope | Who may authorize, exact target revision and digests, permitted and prohibited activity, stop conditions, time window | Work outside the written scope record is out of scope. |
-| Confidentiality | What is confidential, who may see it, duration, exceptions required by law | Customer material never enters the public repositories or CI. |
-| Evidence access and retention | Where evidence lives, who can access it, retention period, deletion and return, redaction | The product stores no evidence service and promises no retention period. |
-| Customer consent | Consent for each engagement, for third-party components, and for any publication | Nothing is published without it. |
-| Liability limitations | Limits, warranties disclaimed, what an assessment does not establish | A held check is not a safety claim; a finding is not proof of exploitability. |
-| Incident communication | Contacts, channel, timing, duty to report exposure of customer evidence | No response time or service level is offered. |
-| Report delivery | Approval, format, secure delivery, corrections and withdrawal | Delivery procedure (O05) does not exist yet. |
-| Retest | What needs separate authorization, comparable-evidence conditions, closure | [Remediation and retest](remediation-retest.md). |
+| P1 | Contact data of authorizing party and recipients | State purpose, basis and retention; collect names and work contacts only |
+| P2 | Customer source, programs and evidence | Classified confidential; stored where the engagement record says; access limited to named assessor and reviewer |
+| P3 | Personal data inside evidence | Not requested. Public on-chain addresses may appear; the terms must say how they are treated |
+| P4 | Secrets | Customers must not send private keys, seed phrases or credentials; receipt of one stops work and is reported |
+| P5 | Retention and deletion | A period per engagement, deletion or return at its end, and a record that it happened |
+| P6 | Sub-processors and transfer | Any hosting or tool that receives customer data is named. **None exists today**: the work is local |
+| P7 | Data subject and customer requests | Who answers, and within what legally required time |
+| P8 | Breach | Notification duty and contents |
 
-Open inputs before review: jurisdiction, contracting entity, data protection role, insurance and
-pricing. None is chosen here.
+## Questions the reviewer must answer
+
+1. Governing law, jurisdiction and contracting entity.
+2. Whether the provider acts as controller or processor for each data class.
+3. Required insurance, and whether liability caps are enforceable as proposed.
+4. Authority evidence sufficient for a program the customer did not deploy.
+5. Export or sanctions screening, if applicable.
+
+## Acceptance
+
+O23 is met only when a qualified reviewer's advice is obtained and the owner records approval of the
+resulting terms and privacy notice. Record the reviewer's role, the date and the version; keep the
+advice and signed documents private.

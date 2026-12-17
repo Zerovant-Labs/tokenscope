@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 23 blocked by another task, 9 deferred research, 7 partial, 6 blocked by owner decision, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 23 blocked by another task, 9 partial, 9 deferred research, 4 blocked by owner decision, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,19 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Assessment service preparation: O23, O02, O05
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **R15, O21**: the owner accepted the implemented portions; both stay partial until the next actual
+  signed release. No release is to be created for them.
+- **O23** [requirements](security/service-terms-requirements.md) finalized for professional review.
+  Not reviewed, not approved.
+- **O02** [intake](security/engagement-intake.md) and **O05**
+  [report approval and delivery](security/report-approval.md) prepared with synthetic records.
+  Acceptance is subject to O23.
+- O25, S09, S16 and Web A06, O08, O09 are not started: they wait for O23.
 
 ## Supply chain: R15 and O21
 
