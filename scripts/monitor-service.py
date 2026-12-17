@@ -88,12 +88,29 @@ class Monitor:
         self.base, self.token, self.digest, self.limits = base.rstrip("/"), token, digest, limits
         self.streaks = {}
         self.last = None  # previous metrics, for deltas
+        self.passes = self.answered = self.alerting = 0  # observed availability, this run only
 
     def streak(self, key, failing):
         self.streaks[key] = self.streaks.get(key, 0) + 1 if failing else 0
         return self.streaks[key]
 
     def pass_once(self):
+        """Probe once, count it toward the run's availability, and return the firing alerts."""
+        fire = self.probe()
+        self.passes += 1
+        self.alerting += bool(fire)
+        return fire
+
+    def summary(self):
+        """What this run observed. It is not an uptime measurement of the service over time."""
+        return {
+            "passes": self.passes,
+            "passes_with_health_answer": self.answered,
+            "passes_with_alert": self.alerting,
+            "observed_answer_ratio": round(self.answered / self.passes, 4) if self.passes else None,
+        }
+
+    def probe(self):
         """Probe once and return the list of firing alerts."""
         t = self.limits["timeout_seconds"]
         fire = []
@@ -103,6 +120,7 @@ class Monitor:
 
         status, body = get(self.base, "/health", None, t)
         unreachable = status is None
+        self.answered += not unreachable
         if self.streak("unreachable", unreachable) >= self.limits["fail_passes"]:
             alert("provider-unreachable", f"no answer from /health ({body}) for {self.streaks['unreachable']} passes")
         if unreachable:
@@ -210,8 +228,11 @@ def main(argv=None):
             time.sleep(0.2 if a.once else a.interval)
     except KeyboardInterrupt:
         pass
-    if not firing_last:
-        print(json.dumps({"status": "no alert firing", "passes": n}), flush=True)
+    summary = {"status": "alert firing" if firing_last else "no alert firing", **mon.summary()}
+    print(json.dumps(summary), flush=True)
+    if a.alert_log:
+        with open(a.alert_log, "a") as log:
+            log.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **summary}) + "\n")
     return 1 if firing_last else 0
 
 

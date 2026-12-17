@@ -106,6 +106,12 @@ dead.server_close()
 reset(); out, _ = run(1, base_url=dead_url); check("one refused pass waits", out, [])
 reset(); out, _ = run(2, base_url=dead_url); check("refused connection fires", out, ["provider-unreachable"])
 
+reset(); _, m = run(3)
+assert m.summary() == {"passes": 3, "passes_with_health_answer": 3, "passes_with_alert": 0, "observed_answer_ratio": 1.0}, m.summary()
+reset(); _, m = run(2, base_url=dead_url)
+assert m.summary()["observed_answer_ratio"] == 0.0 and m.summary()["passes_with_alert"] >= 1, m.summary()
+print("ok   run summary")
+
 # The token must never reach output or the alert log.
 reset()
 _, m = run(2, token="wrong")

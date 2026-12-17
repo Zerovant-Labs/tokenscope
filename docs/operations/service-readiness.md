@@ -190,5 +190,6 @@ The numbers are **local defaults, not owner-approved thresholds**; override them
 It cannot see CPU, memory, temporary space, container restarts or the proxy log, and the RPC probe (R5)
 stays a separate manual or external check. `scripts/test-monitor-service.py` covers each alert against a
 stub provider. A single run against the current debug build with and without the token behaved as above.
-No uptime has been measured, no schedule runs it, and nothing notifies a person. O18 stays partial for
+Each run ends with a summary of passes, passes where `/health` answered and passes with an alert. That describes
+the run only and is not an uptime measurement over time. No uptime target exists, no schedule runs it, and nothing notifies a person. O18 stays partial for
 hosted use: a monitoring system, a channel, approved thresholds and an uptime target remain owner decisions.

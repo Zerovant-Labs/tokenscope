@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 17 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 4 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 20 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 1 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1746,6 +1746,28 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   **O18 and O20 stay partial; D09 stays awaiting acceptance.** The exercise has not been held and no
   independent responder is claimed.
 - **Unchanged:** C07 stays deferred. O23 stays open.
+
+### WEB18 to WEB20 acceptance, WEB17 pending, and the second readiness step
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **WEB18, WEB19, WEB20**: the owner explicitly accepts them for internal synthetic use at merged Web
+  [#29](https://github.com/Zerovant-Labs/tokenscope-web/pull/29) (merge `4ec619a`, head `7c36d2c` as
+  reviewed). The tasks stay partial: WEB19 and WEB20 inherit partial O08, O09 and O18, and O23 and every
+  production requirement remain. Master has not adopted this Web revision.
+- **WEB17**: not recorded as accepted. Web [#30](https://github.com/Zerovant-Labs/tokenscope-web/pull/30)
+  is open. The owner's acceptance is to be recorded after it merges with the notification-preference
+  export correction and supplies its handoff.
+- **S11 and WEB17**: Scan's implementation (#20, `66b3105`) is complete for its local scope and is the
+  producer for WEB17. The limits carry over unchanged: no hosted monitoring, no notification delivery, no
+  scheduler and no automatic retest; WEB17 shows `unverifiable` as unknown and offers a retest only for a
+  person to approve. Live RPC collection is unexercised and the handoff reviewer is pending.
+- **O18, O20, D09 (second step)**: the monitor now ends each run with an availability summary of that run,
+  not an uptime measurement. `scripts/check-exercise-record.py` (with a test) validates the O20 outcome
+  record, rejecting gaps, secret-looking values and an independence claim without a named independent
+  observer. [`docs/operations/README.md`](operations/README.md) indexes the runbooks. The exercise is still
+  not held, so O20 stays partial and D09 awaiting acceptance. No other task was eligible without O23, an
+  owner setting or a responder.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 

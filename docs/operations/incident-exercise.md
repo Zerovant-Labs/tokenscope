@@ -50,7 +50,8 @@ participant identities before anything is committed.
 ## Completion
 
 The exercise counts toward O20 only when the section below holds a dated outcome, the participants by
-role, the injects run, the corrections made to the runbooks and what was not exercised. A plan, a
+role, the injects run, the corrections made to the runbooks and what was not exercised. `python3 scripts/check-exercise-record.py` must accept the record: it rejects missing fields, secret-looking
+values and an independence claim with no independent observer named by role. A plan, a
 rehearsal by the same agent that wrote it, or the 2026-12-17 technical drill does not count.
 
 ## Recorded outcome
