@@ -74,6 +74,7 @@ code and header.
 | `GET /health` | Liveness only. |
 | `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
 | `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
+| `GET /api/ready`, `GET /api/metrics` | Readiness and counters. Only when an access token is set. |
 | `OPTIONS` | `204` for any path. |
 
 The browser consumer's reference is the Web component's
@@ -107,7 +108,7 @@ These do not exist at this revision. Do not build on them.
 
 | Interface | State |
 | --- | --- |
-| A readiness endpoint, metrics or an uptime signal | Not implemented. `/health` is liveness only. |
+| Configured alerts or an uptime monitor | Not set up. `/health` is liveness only. |
 | Versioned HTTP routes | Not implemented. The routes carry no version prefix. |
 | A new read-only route for saved evidence or profiles | None exists. Any addition needs master acceptance and a versioned fixture first. |
 | Running a generic spec in the terminal UI | Disabled. `tui --spec` only previews. |

@@ -1,5 +1,6 @@
 //! Built-in HTTP API and web dashboard server (`tokenscope serve`).
 
+use std::borrow::Cow;
 use std::{
     collections::HashMap,
     fmt,
@@ -24,6 +25,8 @@ use tokenscope_scan::{
 };
 
 use crate::commands::CliError;
+
+use crate::{isolate::Isolation, ops::Stats};
 
 const INDEX_HTML: &str = include_str!("../../../integration/web/web.html");
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
@@ -73,9 +76,9 @@ pub(crate) enum AllowOrigin {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct HttpResponse {
     pub(crate) status: u16,
-    pub(crate) reason: &'static str,
-    pub(crate) content_type: &'static str,
-    pub(crate) cache_control: &'static str,
+    pub(crate) reason: Cow<'static, str>,
+    pub(crate) content_type: Cow<'static, str>,
+    pub(crate) cache_control: Cow<'static, str>,
     pub(crate) body: Vec<u8>,
     pub(crate) allow_origin: AllowOrigin,
     pub(crate) extra_headers: Vec<(&'static str, String)>,
@@ -91,9 +94,9 @@ impl HttpResponse {
     ) -> Self {
         Self {
             status,
-            reason,
-            content_type,
-            cache_control,
+            reason: reason.into(),
+            content_type: content_type.into(),
+            cache_control: cache_control.into(),
             body: body.into(),
             allow_origin: AllowOrigin::Wildcard,
             extra_headers: Vec::new(),
@@ -115,7 +118,22 @@ impl HttpResponse {
         )
     }
 
-    fn error_json(status: u16, reason: &'static str, message: &str) -> Self {
+    /// A response a worker process produced.
+    pub(crate) fn from_worker(
+        status: u16,
+        reason: String,
+        content_type: String,
+        cache_control: String,
+        body: Vec<u8>,
+    ) -> Self {
+        let mut response = Self::new(status, "", "", "", body);
+        response.reason = reason.into();
+        response.content_type = content_type.into();
+        response.cache_control = cache_control.into();
+        response
+    }
+
+    pub(crate) fn error_json(status: u16, reason: &'static str, message: &str) -> Self {
         let body = serde_json::json!({ "error": message }).to_string();
         Self::json(status, reason, body)
     }
@@ -520,6 +538,9 @@ impl RateLimiter {
 struct Shared {
     policy: AccessPolicy,
     limiter: RateLimiter,
+    /// Set by `serve`; unit tests route in process against synthetic sources.
+    isolation: Option<Isolation>,
+    stats: Stats,
 }
 
 /// One parsed HTTP request: the fields routing and access control need.
@@ -670,6 +691,8 @@ pub(crate) fn run(addr: &str, out: &mut dyn Write) -> Result<i32, CliError> {
     let shared = Arc::new(Shared {
         policy,
         limiter: RateLimiter::default(),
+        isolation: Some(Isolation::from_env().map_err(CliError::Setup)?),
+        stats: Stats::default(),
     });
     serve_loop_with(listener, shared, || Arc::new(HttpRpc::from_env()));
     Ok(crate::EXIT_OK)
@@ -686,6 +709,7 @@ where
             continue;
         };
         let Some(permit) = WorkerPermit::try_acquire(&gate) else {
+            shared.stats.shed.fetch_add(1, Ordering::SeqCst);
             shedder.offer(stream);
             continue;
         };
@@ -693,7 +717,9 @@ where
         let shared = Arc::clone(&shared);
         std::thread::spawn(move || {
             let _permit = permit;
+            shared.stats.active.fetch_add(1, Ordering::SeqCst);
             handle_connection_with(&mut stream, source.as_ref(), &shared);
+            shared.stats.active.fetch_sub(1, Ordering::SeqCst);
         });
     }
 }
@@ -708,7 +734,15 @@ fn handle_connection_with(stream: &mut TcpStream, source: &dyn AccountSource, sh
     let _ = stream.set_write_timeout(Some(IO_WRITE_TIMEOUT));
     let peer = stream.peer_addr().ok().map(|a| a.ip());
     let resp = match read_request(stream) {
-        Ok(Some(req)) => route_with_policy(shared, peer, &req, source, Instant::now()),
+        Ok(Some(req)) => route_with(shared, peer, &req, Instant::now(), || {
+            let path = req.target.split('?').next().unwrap_or(&req.target);
+            match &shared.isolation {
+                Some(isolation) if is_workload(&req.method, path) => {
+                    isolation.run(&req.method, &req.target, &req.body, stream, &shared.stats)
+                }
+                _ => route_request(&req.method, &req.target, &req.body, source),
+            }
+        }),
         Ok(None) => return,
         Err(ReadErr::TooLarge) => {
             HttpResponse::error_json(413, "Payload Too Large", "request exceeds 1 MiB limit")
@@ -717,6 +751,7 @@ fn handle_connection_with(stream: &mut TcpStream, source: &dyn AccountSource, sh
             HttpResponse::error_json(400, "Bad Request", "malformed HTTP request")
         }
     };
+    shared.stats.answered(resp.status);
     let _ = resp.write_to(stream);
 }
 
@@ -823,12 +858,53 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 /// Apply the access policy, then route. Order: rate limit, origin, token. Every `/api/*`
 /// request is checked, including unknown paths, so a caller learns nothing about routes
 /// without passing. `/`, `/index.html`, `/health` and `OPTIONS` need no token.
+/// Requests that fetch or execute something, and so run in a worker.
+fn is_workload(method: &str, path: &str) -> bool {
+    matches!(
+        (method, path),
+        ("GET", "/api/scan" | "/api/scan.txt") | ("POST", "/api/scan" | "/api/sbf-run")
+    )
+}
+
+#[cfg(test)]
 fn route_with_policy(
     shared: &Shared,
     peer: Option<IpAddr>,
     req: &Request,
     source: &dyn AccountSource,
     now: Instant,
+) -> HttpResponse {
+    route_with(shared, peer, req, now, || {
+        route_request(&req.method, &req.target, &req.body, source)
+    })
+}
+
+/// Readiness and metrics exist only when a token protects them; the caller has already passed it.
+fn operations(shared: &Shared, method: &str, path: &str) -> HttpResponse {
+    if shared.policy.token.is_none() {
+        return HttpResponse::error_json(404, "Not Found", "unknown endpoint");
+    }
+    if method != "GET" {
+        return HttpResponse::error_json(405, "Method Not Allowed", "unsupported HTTP method");
+    }
+    let limit = MAX_ACTIVE_WORKERS as u64;
+    if path == "/api/metrics" {
+        return HttpResponse::json(200, "OK", shared.stats.metrics(limit));
+    }
+    let worker = shared.isolation.as_ref().is_some_and(Isolation::available);
+    match shared.stats.readiness(limit, worker) {
+        (true, body) => HttpResponse::json(200, "OK", body),
+        (false, body) => HttpResponse::json(503, "Service Unavailable", body),
+    }
+}
+
+/// Apply the access policy, then answer with `dispatch`.
+fn route_with(
+    shared: &Shared,
+    peer: Option<IpAddr>,
+    req: &Request,
+    now: Instant,
+    dispatch: impl FnOnce() -> HttpResponse,
 ) -> HttpResponse {
     let policy = &shared.policy;
     let path = req.target.split('?').next().unwrap_or(&req.target);
@@ -869,7 +945,10 @@ fn route_with_policy(
                 }
             }
         }
-        route_request(&req.method, &req.target, &req.body, source)
+        if !preflight && matches!(path, "/api/ready" | "/api/metrics") {
+            break 'routed operations(shared, &req.method, path);
+        }
+        dispatch()
     };
     resp.allow_origin = policy.cors_for(req);
     resp
@@ -1403,6 +1482,8 @@ mod tests {
         Shared {
             policy: AccessPolicy::from_values(origins, token, rate).unwrap(),
             limiter: RateLimiter::default(),
+            isolation: None,
+            stats: Stats::default(),
         }
     }
 
@@ -1806,6 +1887,8 @@ mod tests {
         Shared {
             policy,
             limiter: RateLimiter::default(),
+            isolation: None,
+            stats: Stats::default(),
         }
     }
 

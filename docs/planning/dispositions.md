@@ -1,19 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `b605e72`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `2041397`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 190 |
+| Completed | 191 |
 | Blocked by another task | 23 |
 | Deferred research | 9 |
-| Blocked by owner decision | 7 |
-| Partial | 6 |
+| Partial | 7 |
+| Blocked by owner decision | 6 |
 | Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
-| Blocked (reviewed) | 3 |
+| Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -90,11 +90,11 @@ file holds its current disposition. Update both counts and rows together.
 | O11 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
 | O12 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
 | O13 | Completed | — | — |
-| O14 | Awaiting acceptance | — | access review done; default permission reduced |
-| O18 | Partial | — | Protected readiness, metrics and alerts are specified, not implemented. |
-| O20 | Blocked by owner decision | O14 | tokenscope:O07 |
+| O14 | Completed | — | accepted by the owner |
+| O18 | Partial | — | readiness and metrics implemented; alerts and uptime monitoring not configured |
+| O20 | Partial | — | runbook and technical drill; no exercise with responders |
 | O21 | Partial | R15 | R10 open; register cites an earlier lock; 90-day review cadence unapproved; nothing enforces the crypto-bigint exception. |
-| O22 | Blocked by another task | O11, O12, O14, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
+| O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Blocked by owner decision | — | — |
 | O24 | Completed | — | — |
 | O25 | Blocked by another task | O02 | tokenscope:O02 (ultimately owner: tokenscope:O07, tokenscope:O23) |
@@ -108,7 +108,7 @@ file holds its current disposition. Update both counts and rows together.
 | V09 | Completed | — | — |
 | V11 | Excepted for 0.2.0 | R19 | not met; owner exception for candidate 5a3b421 only |
 | V17 | Completed | — | — |
-| V18 | Awaiting acceptance | O11, O12 | measured; two product gaps recorded |
+| V18 | Awaiting acceptance | O11, O12 | measured; both product gaps since fixed |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
@@ -118,7 +118,7 @@ file holds its current disposition. Update both counts and rows together.
 | D04 | Completed | — | accepted after correction |
 | D06 | Completed | — | accepted after correction |
 | D08 | Completed | — | — |
-| D09 | Blocked (reviewed) | O14, O20 | Needs O20, which needs the O07 disclosure policy. |
+| D09 | Awaiting acceptance | O20 | runbooks written; O20 exercise outstanding |
 | D12 | Completed | — | accepted by the owner |
 | D13 | Completed | — | — |
 | D14 | Completed | — | — |

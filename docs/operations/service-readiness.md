@@ -152,3 +152,13 @@ private system. Name the owner who accepted any change to a threshold or policy.
 
 Producer `tokenscope:O18` supplies this specification to `tokenscope-web:WEB17`
 and `tokenscope-web:WEB20`. Owner acceptance is pending.
+
+## Readiness and metrics, implemented after `v0.2.0`
+
+`GET /api/ready` and `GET /api/metrics` exist only when `TOKENSCOPE_SERVE_TOKEN` is set (`404`
+otherwise, `401` without the token). Readiness answers `200` or `503` from free capacity and the
+ability to start a worker; it does not probe RPC, so keep the external RPC probe. Metrics report
+uptime, active workers, responses by status, shed requests, deadline stops and cancellations, in
+memory only. Routes, versions, hosts, paths and secrets are not reported. Alerts are defined in
+[`alerts.yaml`](../../deploy/operations/alerts.yaml) and **none is configured**; no uptime monitor or
+notification channel exists. [Runbooks](incident-response.md)
