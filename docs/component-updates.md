@@ -540,9 +540,9 @@ embedded page and the export approval stay at `9f01a08`. A later change to `web.
 manifest metadata check pass. The product tests that need the Framework samples were not run locally
 because the samples are not bootstrapped; the hosted job runs them. **Not re-verified:** Scan's own tests.
 
-**Export boundary unchanged.** [`evaluation-sources.toml`](../integration/evaluation-sources.toml) still names
-Scan `67fa1ef`, and updating a pin never approves a revision. The exporter will refuse the new Scan pin until
-the owner approves `66b3105` for evaluation export, so the hosted `public-evaluation` check is expected to fail.
-This adoption changes no export approval, policy or visibility, and builds no release. `v0.2.0` is unaffected.
+**Export boundary.** Updating a pin never approves a revision. The owner then approved exactly Scan `66b3105`
+for evaluation export ([M04-11 receipt](decisions/m04-11-evaluation-export-approval.md)), and
+[`evaluation-sources.toml`](../integration/evaluation-sources.toml) now names it. Framework and Web are
+unchanged. No release is built, no visibility changes and `v0.2.0` is unaffected.
 
 **Rollback.** Revert the adoption to restore Scan `67fa1ef` and the earlier lock digest `7866949f…61eb`.

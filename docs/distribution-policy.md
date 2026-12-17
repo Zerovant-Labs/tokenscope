@@ -140,7 +140,7 @@ Private run `50049675431`, passed. Redacted: no token, key, log or private path 
 | Item | Result |
 | --- | --- |
 | Product revision | `fcbaa94e5c8e15c63cf6160d4a6e68a7af88872f` |
-| Framework, Scan, Web pins | `c263de2231d70c2d06ce0b5377e0b88d6203db20`, `67fa1ef823a8632b72737a6acc486c8cb65b13ed`, `9f01a08fb41b25b8c12d8fb7aef749731d2f2faa`, each fetched with the App identity |
+| Framework, Scan, Web pins | `c263de2231d70c2d06ce0b5377e0b88d6203db20`, `66b3105b3627e7ffdfc9a2a6ccdabc592d3d2a82`, `9f01a08fb41b25b8c12d8fb7aef749731d2f2faa`, each fetched with the App identity |
 | Installation | Exactly three repositories, no write permission |
 | Out-of-scope private read | Denied |
 | Write with the job token | Refused, `403` |
