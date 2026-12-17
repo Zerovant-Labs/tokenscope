@@ -95,3 +95,39 @@ jobs:
           path: ${{ runner.temp }}/evaluation-archive/
           if-no-files-found: error
           retention-days: 30
+
+  # C04: the published source alone, with no Git fetch of any component and no credentials.
+  public-snapshot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the approved snapshot anonymously and verify it
+        run: |
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import hashlib, pathlib, sys, tarfile, tomllib, urllib.request
+
+          temp = pathlib.Path(sys.argv[1])
+          snapshot = tomllib.loads(pathlib.Path("integration/public-snapshot.toml").read_text())
+          data = urllib.request.urlopen(snapshot["url"], timeout=300).read()
+          digest = hashlib.sha256(data).hexdigest()
+          if digest != snapshot["sha256"]:
+              sys.exit(f"snapshot digest mismatch: {digest}")
+          (temp / "snapshot.tar.gz").write_bytes(data)
+          with tarfile.open(temp / "snapshot.tar.gz") as archive:
+              archive.extractall(temp / "snapshot", filter="data")
+          PY
+          cd "$RUNNER_TEMP/snapshot/tokenscope-evaluation"
+          sha256sum -c SHA256SUMS > "$RUNNER_TEMP/snapshot-checksums.log"
+      - name: Build the snapshot with no network or credentials
+        run: |
+          docker build --tag tokenscope-snapshot-builder - <<'DOCKERFILE'
+          FROM rust:1.99-slim-bookworm
+          RUN rustup toolchain install 1.99.0 --profile minimal
+          DOCKERFILE
+          docker run --rm --network=none --read-only --tmpfs /tmp:exec \
+            --mount "type=bind,source=$RUNNER_TEMP/snapshot/tokenscope-evaluation,target=/src" \
+            --workdir /src --entrypoint sh tokenscope-snapshot-builder -ec \
+            'export HOME=/tmp/home CARGO_HOME=/tmp/cargo CARGO_TARGET_DIR=/tmp/target RUSTUP_TOOLCHAIN=1.99.0; cargo build --frozen -p tokenscope-cli; /tmp/target/debug/tokenscope --version'

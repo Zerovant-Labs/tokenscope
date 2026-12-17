@@ -1,18 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `5a3b421`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `0bbca47`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 182 |
+| Completed | 186 |
 | Blocked by another task | 23 |
-| Blocked by owner decision | 15 |
 | Partial | 10 |
+| Blocked by owner decision | 9 |
 | Deferred research | 9 |
 | Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 3 |
+| Awaiting acceptance | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -38,14 +39,14 @@ file holds its current disposition. Update both counts and rows together.
 | R19 | Excepted for 0.2.0 | — | not met; owner exception for candidate 5a3b421 only |
 | R20 | Excepted for 0.2.0 | C04, C06 | waived for candidate 5a3b421; C04 and C06 stay open |
 | C01 | Completed | — | — |
-| C02 | Blocked by owner decision | — | — |
-| C03 | Blocked by owner decision | C02 | — |
-| C04 | Blocked by owner decision | C02 | tokenscope:C02 |
-| C05 | Blocked by owner decision | — | — |
+| C02 | Completed | — | owner decided scope, license and retention |
+| C03 | Completed | — | published on v0.2.0; anonymous retrieval verified; hosted offline build reused |
+| C04 | Awaiting acceptance | — | public snapshot job added; export job still fetches public Git until C07 |
+| C05 | Blocked by owner decision | — | deferred until C03 and C04 are complete |
 | C06 | Blocked by owner decision | C05 | tokenscope:C05 |
-| C07 | Blocked by owner decision | C03, C04, C06 | — |
-| C08 | Blocked by owner decision | — | — |
-| C09 | Blocked by owner decision | C02 | tokenscope:C02 |
+| C07 | Blocked by owner decision | C04, C06 | — |
+| C08 | Completed | — | rulesets and settings applied on all four repositories |
+| C09 | Awaiting acceptance | — | demonstration run from the anonymously downloaded macOS archive |
 | C10 | Completed | — | — |
 | A01 | Completed | — | — |
 | A05 | Completed | — | — |
@@ -251,7 +252,7 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- | --- | --- |
 | A06 | Blocked by owner decision | tokenscope:O23 | tokenscope:O23 |
 | WEB01 | Completed | — | — |
-| WEB02 | Blocked by owner decision | — | tokenscope:O07 |
+| WEB02 | Completed | — | accepted by the owner; adopted in M04-10 |
 | WEB03 | Completed | — | — |
 | WEB04 | Completed | — | — |
 | WEB05 | Completed | — | — |

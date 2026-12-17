@@ -28,9 +28,17 @@ Policy (C08), for all four repositories:
 - One authorized writer per repository at a time.
 - A component is adopted only with its producer's exact receipt.
 
-**These are procedural rules today.** No repository has a branch rule or ruleset, so GitHub does
-not enforce any of them. Settings that could enforce the first three have not been applied. Who
-the single writer is, and whether a receipt is complete, no setting can check.
+**GitHub enforces part of this**, by rulesets on `main` in all four repositories (2026-12-17):
+pull request required, no force push or deletion, no bypass, zero approving reviews, and these
+checks: product `lint`, `test`, `audit`, the live demo and the invariant audit; Framework
+`framework` and `audit`; Scan and Web `verify`. `v*` tags cannot be moved or deleted. Only merge
+commits are allowed. Secret scanning with push protection and private vulnerability reporting are
+on. A required check that is skipped, for example by `[skip ci]`, blocks the merge.
+
+Not enforced by any setting: who the single writer is, whether a producer receipt is complete, and
+review. Path-filtered checks are not required. Organization-wide rulesets and required reviewers or
+environment secrets for private repositories are not available or not used on the Free plan;
+two-factor authentication is not required by the organization.
 
 ## Setup
 

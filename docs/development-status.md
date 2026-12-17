@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 182 completed, 23 blocked by another task, 15 blocked by owner decision, 10 partial, 9 deferred research, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 186 completed, 23 blocked by another task, 10 partial, 9 blocked by owner decision, 9 deferred research, 3 excepted for 0.2.0, 3 blocked (reviewed), 2 awaiting acceptance, 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,22 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Post-release governance and M04-10
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **Release notices.** `THIRD-PARTY-NOTICES.txt` and its checksum added to `v0.2.0`. The twelve
+  original assets and the tag are unchanged. Seven MIT crates publish no license file; the notices
+  take the holder from package metadata.
+- **C02** decided and **C03** published and verified. [Record](distribution-policy.md#published-evaluation-source)
+- **C04** implemented: a job builds the frozen published source. Awaiting acceptance.
+- **C08** applied on all four repositories. [Enforcement and limits](../CONTRIBUTING.md#repository-governance)
+- **WEB02** accepted by the owner; Web `9f01a08` adopted. [M04-10](component-updates.md#m04-10)
+- **C05** deferred until C03 and C04 are complete.
+- **C09** performed on the `v0.2.0` demonstration programs: the macOS archive downloaded without
+  credentials, checksums matched, `doctor` passed, vulnerable control exit `1` with 8 violations,
+  corrected control exit `0`. Linux was not run. Awaiting acceptance.
 
 ## 0.2.0 publication
 

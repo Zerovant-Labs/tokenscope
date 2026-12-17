@@ -82,6 +82,24 @@ and explicit denial for an out-of-scope repository using the real App before
 claiming this arrangement is verified. A design or a public anonymous fetch
 does not prove private authorization works.
 
+## Published evaluation source
+
+Decided by the owner on 2026-12-17 (C02): the exact reviewed `5a3b421` evaluation source may be
+redistributed with its existing licenses and third-party notices, and is kept while the matching
+binaries are offered. Published (C03) on the [`v0.2.0` prerelease](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0), SHA-256
+`ae633691848206203be8d2268060c4fcec03c4cf522821eb88fbdf9b9935a7f7`, with
+`THIRD-PARTY-NOTICES.txt` (`ab01389860667f39409f5d33a93df0589b0c845a2410f270877c7cfd2ef42791`).
+Both were downloaded without credentials and matched. The credential-free, no-network build of this
+exact archive is [hosted run 50036049661](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049661).
+The retrieval was made by the maintainer's tooling, not an independent person.
+
+Public verification (C04) also builds that frozen archive by its pinned digest
+([`integration/public-snapshot.toml`](../integration/public-snapshot.toml)). The export-approval job
+still assembles from the public component repositories; it must move to the private pipeline before
+they become private (C07).
+
+C05 provisioning is deferred until C03 and C04 are complete. No visibility change is authorized.
+
 ## Visibility gate and remaining owner decisions
 
 Keep all four repositories at their current visibility until **both** the
@@ -90,7 +108,7 @@ integration gates pass. This closure does not authorize a visibility change.
 
 | Owner decision | Required next evidence |
 | --- | --- |
-| Accept the full current public source snapshot as the evaluation scope, or specify a narrower future boundary | Reviewed redistribution allowlist; complete source/license notices preserved. The candidate uses only the exact revisions in the [M04-9 approval record](decisions/m04-9-evaluation-export-approval.md). |
+| Accept the full current public source snapshot as the evaluation scope, or specify a narrower future boundary | Reviewed redistribution allowlist; complete source/license notices preserved. The candidate uses only the exact revisions in the [M04-10 approval record](decisions/m04-10-evaluation-export-approval.md). |
 | Choose the anonymous distribution location and retention policy | Authorized publication, stable URL, independent anonymous download, checksum verification and empty-cache build. No public release is published by this closure. |
 | Choose the private integration repository/environment and maintainers | Owner-approved location/access, protected environment and reviewed workflow; no new repository is created by this closure. |
 | Provision the least-privilege GitHub App and approve action SHAs | Successful exact-pin private fetch, out-of-scope denial, token cleanup, isolated build and private artifact-access verification. No secrets are provisioned here. |

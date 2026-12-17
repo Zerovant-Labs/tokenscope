@@ -300,8 +300,8 @@ unchanged lock, so an advisory published later is not seen until the next run.
 - Accept or reject the residual risk for a release (R05).
 - Decide whether to sign and attest builds, and where to publish the proof.
 - Schedule a periodic audit. Neither this change nor the CI workflow does.
-- GitHub reports Dependabot security updates and secret scanning as `disabled`
-  for this repository as of 2026-12-15. Enabling them is an owner setting.
+- Secret scanning and push protection were enabled on all four repositories on 2026-12-17.
+  Dependabot security updates are not enabled.
 - Track the upstream fixes: Dalek 5.1.0 and the Solana manifests that pin 4.1,
   `crypto-bigint` 0.7.x and `k256`, and the Agave and Arkworks migrations behind
   the four warnings.
@@ -317,8 +317,7 @@ pending.
 TS-R2-7CB93BB6-P01, product lock `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb`, candidate
 `5a3b421`. The versions and paths are unchanged from the previous lock: only Framework and Scan
 source revisions moved. The candidate's hosted audit applied both conditional exceptions.
-No production dependency is upgraded only to silence a warning. **No residual risk is accepted
-here.** Acceptance for a release needs the final candidate and its complete review. Owner and
+No production dependency is upgraded only to silence a warning. **Acceptance is per release**, recorded at the end of this document. Acceptance for a release needs the final candidate and its complete review. Owner and
 dates follow the [exception policy](#exceptions-scope-review-and-expiry).
 
 All six reach the shipped CLI through Mollusk 0.16.2.
@@ -337,6 +336,6 @@ All six reach the shipped CLI through Mollusk 0.16.2.
 | Responsible role | Product maintainer |
 | Review | By 2027-03-15, at every relevant lock or toolchain change, and before a release |
 
-For candidate `5a3b421`, the release dispositions are
-[proposed for acceptance](release-approval-0.2.0.md#dependency-dispositions-for-this-release) with its
-approval. They are not accepted until the approver records it.
+For release `0.2.0` (`5a3b421`), the owner
+[accepted the dispositions](release-approval-0.2.0.md#dependency-dispositions-for-this-release) on
+2026-12-17, with both exceptions expiring 2027-03-15. That acceptance covers no other release.
