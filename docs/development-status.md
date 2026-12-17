@@ -1683,9 +1683,9 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 178 completed,
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
 25 blocked by another task, 19 by an owner decision, 10 partial, 9 deferred,
-3 blocked after review, 1 awaiting acceptance and 1 recurring.
+3 blocked after review and 1 recurring.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1716,7 +1716,7 @@ Planning revision TS-R2-7CB93BB6-P01.
 - **Candidate** `5a3b421`. [Evidence and gate](release-candidate.md#qualification-candidate-020)
 - **Previous candidate** `b3df807` is historical; its accepted R04 receipt covers it alone.
 - **R07 and D02** stay accepted, with the handoff refreshed for this candidate. **R04** for this
-  candidate awaits acceptance. **R19 and V11** are open.
+  candidate is accepted by the owner, for its recorded archive `d84a6c2c…0b54` only. **R19 and V11** are open.
 
 ## Backlog status
 

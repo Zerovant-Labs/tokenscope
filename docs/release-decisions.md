@@ -5,7 +5,7 @@ Planning revision TS-R2-7CB93BB6-P01. Candidate `5a3b421a046dde861898eac5365467e
 
 | # | Decision | Options | Recommendation | Blocks release |
 | --- | --- | --- | --- | --- |
-| 1 | Accept the R04 receipt for `5a3b421` | Accept; return | Accept | Yes |
+| 1 | Accept the R04 receipt for `5a3b421` | **Decided: accepted** | — | Done |
 | 2 | Name the independent verifier for R19 and V11, and their public key or GitHub account | A person other than the builder | Choose one with access to both platforms | Yes |
 | 3 | Dependency exceptions for this release | Accept both with an expiry; wait for upstream | Accept until 2027-03-15, recorded as residual risk | Yes |
 | 4 | Residual risks, including 1 held position for `INV-AUTH-001` | Accept; require more scenarios in a new scope record | Accept for this scope and say so in the notes | Yes |

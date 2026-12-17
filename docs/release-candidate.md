@@ -5,7 +5,7 @@ Status as of 2026-12-17, after nomination of candidate `5a3b421`. Read each clai
 | Label | What it covers | State |
 | --- | --- | --- |
 | [Qualification candidate](#qualification-candidate-020) | The nominated revision `5a3b421`, its evidence and what blocks it | Hosted checks and R04 run passed. Not approved. |
-| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 recorded. R19 and V11 not done. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 accepted. R19 and V11 not done. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
@@ -50,7 +50,7 @@ built them.
 
 ### R04: macOS arm64
 
-**Recorded, awaiting acceptance.** The owner's earlier R04 acceptance covers `b3df807` only. Built
+**Accepted by the owner** for this candidate and its archive `d84a6c2c…0b54` only. Built
 natively on an Apple M2, macOS 27.3, from a fresh checkout with a new target directory and newly
 built fixtures; toolchains and download cache were the development machine's. 65 of 65 release
 checks passed. From an empty directory and environment:
@@ -67,7 +67,7 @@ checks passed. From an empty directory and environment:
 
 No independent verifier or clean environment has been used. The
 [checklist](security/independent-verification.md) is filled in for this candidate, and the files are
-in the owner's local evidence folder `release-0.2.0-5a3b421`, `SHA256SUMS` `c3546fa46a167e354339bda912532f75297419e682b026ef31300130b66d3c95`.
+in the owner's local evidence folder `release-0.2.0-5a3b421`, `SHA256SUMS` `d9893dcf9696df033b95a0bc4384ea431e4428d90f44de6aa7856e6fc945d907`.
 
 ## Release acceptance gate (RG-1)
 
@@ -143,7 +143,6 @@ These hold for any `0.2.0` candidate on these pins.
 ### Open before release
 
 - Independent [R19 and V11](security/independent-verification.md).
-- R04 acceptance for this candidate.
 - The approver's decision on dependencies, residual risks and RG-1.
 - The [owner decision sheet](release-decisions.md).
 

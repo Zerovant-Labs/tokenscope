@@ -6,13 +6,12 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 178 |
+| Completed | 179 |
 | Blocked by another task | 25 |
 | Blocked by owner decision | 19 |
 | Partial | 10 |
 | Deferred research | 9 |
 | Blocked (reviewed) | 3 |
-| Awaiting acceptance | 1 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -25,8 +24,8 @@ file holds its current disposition. Update both counts and rows together.
 | R01 | Completed | — | — |
 | R02 | Completed | — | — |
 | R03 | Completed | — | — |
-| R04 | Awaiting acceptance | — | receipt recorded for 5a3b421; earlier acceptance covers b3df807 only |
-| R05 | Blocked by owner decision | R04, R06, R20, V11, C02, C03 | — |
+| R04 | Completed | — | accepted for candidate 5a3b421; the b3df807 receipt stays historical |
+| R05 | Blocked by owner decision | R06, R20, V11, C02, C03 | — |
 | R06 | Blocked by owner decision | — | — |
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
@@ -35,7 +34,7 @@ file holds its current disposition. Update both counts and rows together.
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
-| R19 | Blocked by owner decision | R04 | tokenscope:R04 |
+| R19 | Blocked by owner decision | — | tokenscope:R04 |
 | R20 | Blocked by another task | C04, C06 | tokenscope:C04, tokenscope:C06 (ultimately owner: tokenscope:C02, tokenscope:C05) |
 | C01 | Completed | — | — |
 | C02 | Blocked by owner decision | — | — |
@@ -105,7 +104,7 @@ file holds its current disposition. Update both counts and rows together.
 | V05 | Completed | — | — |
 | V08 | Completed | — | — |
 | V09 | Completed | — | — |
-| V11 | Blocked by another task | R04, R19 | tokenscope:R19 (ultimately owner: tokenscope:R04) |
+| V11 | Blocked by another task | R19 | tokenscope:R19 (ultimately owner: tokenscope:R04) |
 | V17 | Completed | — | — |
 | V18 | Partial | O11, O12 | Linux and container enforcement unverified; tenants sharing an output directory silently replace each other's campaign. |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
