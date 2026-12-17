@@ -6,13 +6,13 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 191 |
-| Partial | 18 |
-| Blocked by another task | 10 |
+| Completed | 194 |
+| Partial | 21 |
+| Blocked by another task | 9 |
 | Deferred research | 9 |
-| Awaiting acceptance | 7 |
+| Awaiting acceptance | 5 |
 | Excepted for 0.2.0 | 3 |
-| Ready for implementation | 3 |
+| Ready for implementation | 0 |
 | Blocked by owner decision | 2 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
@@ -88,12 +88,12 @@ file holds its current disposition. Update both counts and rows together.
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
-| O11 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
-| O12 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
+| O11 | Completed | — | accepted by the owner within the documented Linux and container test scope; deployment values, hostile workloads, program execution through the provider, other hosts and per-tenant quotas not verified |
+| O12 | Completed | — | accepted by the owner within the documented Linux and container test scope; the worker's network and filesystem are not isolated and hosted execution stays disabled |
 | O13 | Completed | — | — |
 | O14 | Completed | — | accepted by the owner |
-| O18 | Partial | — | readiness and metrics implemented; alerts and uptime monitoring not configured |
-| O20 | Partial | — | runbook and technical drill; no exercise with responders |
+| O18 | Partial | — | readiness, metrics, a local alert evaluator and a per-run availability summary; no hosted alerting, approved thresholds, uptime target or channel |
+| O20 | Partial | — | runbook, technical drill, exercise plan and a record checker; no exercise with responders |
 | O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Blocked by owner decision | — | reopened by the owner; no professional review or terms text |
@@ -109,7 +109,7 @@ file holds its current disposition. Update both counts and rows together.
 | V09 | Completed | — | — |
 | V11 | Excepted for 0.2.0 | R19 | not met; owner exception for candidate 5a3b421 only |
 | V17 | Completed | — | — |
-| V18 | Awaiting acceptance | O11, O12 | measured; both product gaps since fixed |
+| V18 | Completed | O11, O12 | accepted by the owner within the documented Linux and container test scope; not a deployment or hostile-workload result |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
@@ -119,7 +119,7 @@ file holds its current disposition. Update both counts and rows together.
 | D04 | Completed | — | accepted after correction |
 | D06 | Completed | — | accepted after correction |
 | D08 | Completed | — | — |
-| D09 | Awaiting acceptance | O20 | runbooks written; O20 exercise outstanding |
+| D09 | Awaiting acceptance | O20 | runbook index, runbooks and local alerting written; O20 exercise outstanding |
 | D12 | Completed | — | accepted by the owner |
 | D13 | Completed | — | — |
 | D14 | Completed | — | — |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Partial | — | no collector, delivery or persistence |
+| S11 | Awaiting acceptance | — | reviewed against its criterion: subscription, program digest, authority and configuration events, stale reports and human-approved retests are present. Not accepted: live RPC collection has never been exercised, and the handoff reviewer is pending. Adopted in M04-11 |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
@@ -267,21 +267,21 @@ file holds its current disposition. Update both counts and rows together.
 | WEB13 | Completed | — | — |
 | WEB14 | Completed | — | — |
 | WEB15 | Completed | — | — |
-| WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development once Web #28 merges |
-| WEB17 | Blocked by another task | WEB16, tokenscope-scan:S11, tokenscope:O18 | tokenscope-web:WEB16 (ultimately owner: tokenscope:O23) |
-| WEB18 | Ready for implementation | WEB16 | synthetic only; sequencing authorized |
-| WEB19 | Ready for implementation | A06, O08, O09, W02 | synthetic only; sequencing authorized |
-| WEB20 | Ready for implementation | O17, W02, tokenscope:O18 | synthetic only; sequencing authorized |
+| WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
+| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
+| WEB18 | Partial | WEB16 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
+| WEB19 | Partial | A06, O08, O09, W02 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
+| WEB20 | Partial | O17, W02, tokenscope:O18 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB21 | Completed | — | — |
 | WEB22 | Completed | — | — |
 | WEB23 | Completed | — | — |
 | W01 | Completed | — | — |
-| W02 | Partial | O08, O09, O15, O16, O17 | accepted for internal synthetic development once Web #28 merges |
+| W02 | Partial | O08, O09, O15, O16, O17 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
 | O08 | Partial | A06 | merged (#25); no reviewed identity provider |
 | O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
 | O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
 | O16 | Partial | O15, tokenscope:O23 | synthetic scope accepted at 983cec3; production limitations remain |
 | O17 | Partial | O09, O16 | synthetic scope accepted at 983cec3; production limitations remain |
-| O19 | Partial | O16 | accepted for internal synthetic development once Web #28 merges |
+| O19 | Partial | O16 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
 | V16 | Completed | — | — |
 | D07 | Completed | — | — |

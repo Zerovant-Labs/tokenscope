@@ -1657,7 +1657,7 @@ were reused: 42 local tests and
 
 SC02 corrected a path that recorded success with no accounting comparison, and is adopted in
 [M04-8](component-updates.md#m04-8). Scan confirmed SC03, SC04 and X28 evidence after it. Neither the
-review nor the correction had independent human review. S10 and S11 stay partial.
+review nor the correction had independent human review. S10 stays partial. S11 is corrected in [S11 and the operational readiness batch](#s11-web17-and-the-operational-readiness-batch).
 
 ### M04-8 receipt
 
@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 18 partial, 10 blocked by another task, 9 deferred research, 7 awaiting acceptance, 3 excepted for 0.2.0, 3 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 21 partial, 9 blocked by another task, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1710,12 +1710,98 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
 - **O15, O16, O17**: the owner accepts the synthetic implementation scope at Web revision
   `983cec35df7c73695883bced61ff7309cc377320`. All documented production limitations remain, so the
   tasks stay partial.
-- **O19, W02, WEB16**: the owner accepts them for internal synthetic development **once Web
-  [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merges**. It is not merged yet (draft
-  head `572f747`). This is not operational or production acceptance.
+- **O19, W02, WEB16**: the owner accepted them for internal synthetic development on the
+  condition that Web [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merges. **That
+  condition is met:** #28 merged on 2026-12-17 as `b6bd233`, with the same head (`572f747`) the
+  owner reviewed. This is not operational or production acceptance. Master has not adopted this Web
+  revision; the pin stays at `9f01a08` until a later M04.
 - **WEB18, WEB19, WEB20**: synthetic-only implementation is now sequenced, in prerequisite order
   (WEB18 after WEB16; WEB19 after W02; WEB20 after O17, W02 and O18). O23 and every original
   production acceptance requirement stay. O18 remains partial.
+
+## S11, WEB17 and the operational readiness batch
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Web #28 and #29.** [#28](https://github.com/Zerovant-Labs/tokenscope-web/pull/28) merged as
+  `b6bd233` and carries O19, W02 and WEB16. [#29](https://github.com/Zerovant-Labs/tokenscope-web/pull/29)
+  (head `7c36d2c`, draft, not merged) carries WEB18 to WEB20 and a synthetic local demo. Its 74 service
+  tests and 6 workspace browser tests were run by its implementer only. It notes that O08, O09 and O18 are
+  partial, so WEB19 and WEB20 inherit that. Master has adopted neither revision.
+- **Scan #20 (S11), merged as `66b3105`, not adopted.** It adds a local `Monitor`: subscriptions,
+  finalized-slot collection, persisted change history, stale-report detection and notification events,
+  with Monitor events version 1 beside unchanged SCAN-V1 reports. It has no scheduler, delivery channel,
+  hosted service or retest, live RPC collection has not been exercised, and its handoff reviewer is
+  pending. **Correction:** the earlier ledger line "no collector, delivery or persistence" is outdated. The
+  collector and persistence exist; delivery does not. S11 is awaiting acceptance, not partial. Master
+  adopts it in a later M04.
+- **WEB17 authorized**, synthetic only, on the existing Monitor events v1 contract and its approved sample
+  (`events.json`, SHA-256 `d4eb4ba9…d1b0`). No new contract, scheduler, delivery channel or automatic
+  retest. Web shows `unverifiable` as unknown. O23 stays open.
+- **Operational readiness batch (O18, O20, D09).** Existing measurements are reused, not repeated. New:
+  [`scripts/monitor-service.py`](../scripts/monitor-service.py), a local alert evaluator for seven alerts,
+  with a stub-provider test in CI and one hand run against the current debug build; an
+  [incident exercise plan](operations/incident-exercise.md); and updated runbooks. Thresholds are local
+  defaults, not approved. No hosted alerting, uptime target, notification channel or exercise exists.
+  **O18 and O20 stay partial; D09 stays awaiting acceptance.** The exercise has not been held and no
+  independent responder is claimed.
+- **Unchanged:** C07 stays deferred. O23 stays open.
+
+### WEB18 to WEB20 acceptance, WEB17 pending, and the second readiness step
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **WEB18, WEB19, WEB20**: the owner explicitly accepts them for internal synthetic use at merged Web
+  [#29](https://github.com/Zerovant-Labs/tokenscope-web/pull/29) (merge `4ec619a`, head `7c36d2c` as
+  reviewed). The tasks stay partial: WEB19 and WEB20 inherit partial O08, O09 and O18, and O23 and every
+  production requirement remain. Master has not adopted this Web revision.
+- **WEB17**: accepted for internal synthetic use at merged Web
+  [#30](https://github.com/Zerovant-Labs/tokenscope-web/pull/30) (merge `d58ed88`, head `220a09c`; hosted CI
+  run 50135195747 passed). The correction limiting the organization export to the requesting account's own
+  notice settings is in the merged revision with a regression test, which I confirmed in the test source.
+  Web's handoff reports 81 service tests, a 320px Chromium test and a demo test, and that it consumes the
+  approved Monitor events v1 sample (`d4eb4ba9…`). The task stays partial: the service checks event shape
+  only and cannot confirm that a real monitor produced an event; there is no polling, hosted monitoring,
+  delivery channel or automatic retest (events keep `requires_human_approval`); browser coverage is Chromium
+  only with no screen-reader pass; O08, O09, O15 and O16 stay partial; O23 remains. Master has not adopted
+  this Web revision, and I did not re-run Web's tests.
+- **S11 and WEB17**: Scan's implementation (#20, `66b3105`) is complete for its local scope and is the
+  producer for WEB17. Its limits carry over unchanged. Live RPC collection is unexercised and the handoff
+  reviewer is pending.
+- **O18, O20, D09 (second step)**: the monitor now ends each run with an availability summary of that run,
+  not an uptime measurement. `scripts/check-exercise-record.py` (with a test) validates the O20 outcome
+  record, rejecting gaps, secret-looking values and an independence claim without a named independent
+  observer. [`docs/operations/README.md`](operations/README.md) indexes the runbooks. The exercise is still
+  not held, so O20 stays partial and D09 awaiting acceptance. No other task was eligible without O23, an
+  owner setting or a responder.
+
+## O11, O12, V18 acceptance, S11 review and M04-11
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **O11, O12, V18**: the owner accepts them within their documented Linux and container test scope (hosted
+  `ubuntu-24.04` x86-64 run `50101927628`, the published `v0.2.0` binary, benign fixtures, no deployment). The
+  limits stand: hostile workloads, a program executed through the provider, per-tenant quotas, other hosts and
+  deployment values are not verified; the worker's network and filesystem are not isolated; and hosted
+  execution stays disabled. The tasks are complete within that scope. [Limits](operations/workload-limits.md) ·
+  [Isolation](operations/workload-isolation.md).
+- **S11 reviewed, not accepted.** Against "subscribed public metadata, program digest and authority or
+  configuration change notifications; mark prior reports stale, human-approved retests only": subscriptions with up
+  to 32 configuration accounts, the `elf_sha256`, `upgrade_authority` and `configuration_sha256` fields (and
+  loader and deploy slot) as change events with a sequence cursor, `stale` freshness restored only by
+  `accept_report`, and a single `requires_human_approval` retest policy are present in Scan's source and tested
+  with a mocked source. The one gap is that **live RPC collection has never been exercised**, so the criterion's
+  reading of public chain metadata is not demonstrated end to end. The handoff reviewer is also pending. S11 stays
+  awaiting acceptance. A bounded read of a public program through the finalized read would close the gap, and it
+  needs a decision because it calls an external RPC endpoint.
+- **M04-11** adopts Scan `66b3105` because its library enters the product build. Web `d58ed88` is **not**
+  adopted: `web.html` is byte-identical to the pinned bundle and the customer workspace is outside the
+  distributed product. The export approval is unchanged, so the exporter refuses the new Scan pin until the
+  owner approves it. [Receipt](component-updates.md#m04-11).
+- **Next unblocked.** After recalculation no master task is both unblocked and implementable without an owner
+  decision, a signed release or responders. O18 and O20 wait for hosted settings and an exercise; R15 needs a signed
+  release. S06 (Framework) and S10 (Scan) have no unmet prerequisite but belong to those repositories, so Master
+  can only assign them. O23 remains open.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
