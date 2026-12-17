@@ -24,8 +24,10 @@ def main():
     mode = classify["outputs"].get("mode")
     results = {name: job["result"] for name, job in needs.items()}
     print(f"mode={mode} results={results}")
-    if classify["result"] != "success" or mode not in ("docs", "full", "private", "verified", "audit"):
+    if classify["result"] != "success" or mode not in ("docs", "full", "private", "verified", "audit", "draft"):
         sys.exit("classification did not succeed")
+    if mode == "draft":
+        sys.exit("draft pull request: full verification runs when it is marked ready for review")
     required = set()
     if mode == "full":
         required = set(results)

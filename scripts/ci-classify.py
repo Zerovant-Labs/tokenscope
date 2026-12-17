@@ -9,6 +9,7 @@ change cannot reclassify itself.
   private   the tree needs component source that is not public: audit here, verify privately
   verified  a push to main whose tree the pull request already verified
   audit     the weekly dependency audit
+  draft     a draft pull request with code changes: nothing heavy runs and the gate stays closed
 """
 
 import hashlib
@@ -96,6 +97,8 @@ def classify(event):
         return "full", True
     if all(is_documentation(path, modes) for path, modes in changed):
         return "docs", False
+    if event == "pull_request" and os.environ.get("PR_DRAFT") == "true":
+        return "draft", False
     if event == "push" and verified_by_pull_request():
         return "verified", False
     snapshot = any(path.startswith(SNAPSHOT_INPUTS) for path, _ in changed)
