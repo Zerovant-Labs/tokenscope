@@ -1703,6 +1703,20 @@ exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md)
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
 
+## O09 evidence for PR #27, and O19, W02, WEB16
+
+Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.
+
+- **The accepted O09 evidence does not cover Web [#27](https://github.com/Zerovant-Labs/tokenscope-web/pull/27)**
+  (draft head `32ec15e`, not merged). No independent verification of it has been found. Web reports
+  that in a scratch copy 8 of the evidence's 9 tests stop in setup at `409 no content stored`,
+  because a download grant now needs stored content. Its upload, download and delete routes have
+  implementer tests only. Covering it needs the verifier to add the upload step and run again.
+- The owner authorized internal, **synthetic-only** development of **O19, W02 and WEB16**, in
+  dependency order (O19 after O16; W02 after O08, O09 and O15 to O17; WEB16 after W02). O23 and every
+  production acceptance requirement stay. No customer activation, real customer data, hosted
+  execution or external deployment.
+
 ## Web customer control plane: merges, O09 verification and O23
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed.
@@ -1712,8 +1726,9 @@ Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   O17). The scanner page is unchanged.
 - **O09 isolation evidence accepted by the owner** as independent, AI-generated evidence within the
   synthetic implementation scope: 426 assertions across 220 HTTP requests against `b5eeca5`. It is
-  not a human security review. The implementer saw one result and read the test. Files are preserved
-  in the owner's evidence folder and are not committed: `o09-verification.md`
+  not a human security review. The implementer saw one result and read the test. Committed unchanged in Web at
+  `acf581ed0e99f0c686dffa62df653262813ae699`, branch `evidence/o09-b5eeca5`, not merged; a copy is
+  in the owner's evidence folder: `o09-verification.md`
   `025028448ba28476e3bd07722f6f7b6575a4bf8c4bbc6be3bcff095659ff9d81`, `o09-isolation.test.mjs`
   `418e5ac3521adf5eaeb7c0fead441c24de1d88643d65bf35912f33a0e8e68ef2`. It does not cover routes added
   after `b5eeca5`. O09 stays partial; identity-provider, operational and production requirements
