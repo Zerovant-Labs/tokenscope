@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 21 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 21 partial, 9 blocked by another task, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1774,6 +1774,34 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   observer. [`docs/operations/README.md`](operations/README.md) indexes the runbooks. The exercise is still
   not held, so O20 stays partial and D09 awaiting acceptance. No other task was eligible without O23, an
   owner setting or a responder.
+
+## O11, O12, V18 acceptance, S11 review and M04-11
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **O11, O12, V18**: the owner accepts them within their documented Linux and container test scope (hosted
+  `ubuntu-24.04` x86-64 run `50101927628`, the published `v0.2.0` binary, benign fixtures, no deployment). The
+  limits stand: hostile workloads, a program executed through the provider, per-tenant quotas, other hosts and
+  deployment values are not verified; the worker's network and filesystem are not isolated; and hosted
+  execution stays disabled. The tasks are complete within that scope. [Limits](operations/workload-limits.md) ·
+  [Isolation](operations/workload-isolation.md).
+- **S11 reviewed, not accepted.** Against "subscribed public metadata, program digest and authority or
+  configuration change notifications; mark prior reports stale, human-approved retests only": subscriptions with up
+  to 32 configuration accounts, the `elf_sha256`, `upgrade_authority` and `configuration_sha256` fields (and
+  loader and deploy slot) as change events with a sequence cursor, `stale` freshness restored only by
+  `accept_report`, and a single `requires_human_approval` retest policy are present in Scan's source and tested
+  with a mocked source. The one gap is that **live RPC collection has never been exercised**, so the criterion's
+  reading of public chain metadata is not demonstrated end to end. The handoff reviewer is also pending. S11 stays
+  awaiting acceptance. A bounded read of a public program through the finalized read would close the gap, and it
+  needs a decision because it calls an external RPC endpoint.
+- **M04-11** adopts Scan `66b3105` because its library enters the product build. Web `d58ed88` is **not**
+  adopted: `web.html` is byte-identical to the pinned bundle and the customer workspace is outside the
+  distributed product. The export approval is unchanged, so the exporter refuses the new Scan pin until the
+  owner approves it. [Receipt](component-updates.md#m04-11).
+- **Next unblocked.** After recalculation no master task is both unblocked and implementable without an owner
+  decision, a signed release or responders. O18 and O20 wait for hosted settings and an exercise; R15 needs a signed
+  release. S06 (Framework) and S10 (Scan) have no unmet prerequisite but belong to those repositories, so Master
+  can only assign them. O23 remains open.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 

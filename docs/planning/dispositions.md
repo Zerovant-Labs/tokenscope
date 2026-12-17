@@ -6,11 +6,11 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 191 |
+| Completed | 194 |
 | Partial | 21 |
 | Blocked by another task | 9 |
 | Deferred research | 9 |
-| Awaiting acceptance | 8 |
+| Awaiting acceptance | 5 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
 | Blocked by owner decision | 2 |
@@ -88,8 +88,8 @@ file holds its current disposition. Update both counts and rows together.
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
-| O11 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
-| O12 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
+| O11 | Completed | — | accepted by the owner within the documented Linux and container test scope; deployment values, hostile workloads, program execution through the provider, other hosts and per-tenant quotas not verified |
+| O12 | Completed | — | accepted by the owner within the documented Linux and container test scope; the worker's network and filesystem are not isolated and hosted execution stays disabled |
 | O13 | Completed | — | — |
 | O14 | Completed | — | accepted by the owner |
 | O18 | Partial | — | readiness, metrics, a local alert evaluator and a per-run availability summary; no hosted alerting, approved thresholds, uptime target or channel |
@@ -109,7 +109,7 @@ file holds its current disposition. Update both counts and rows together.
 | V09 | Completed | — | — |
 | V11 | Excepted for 0.2.0 | R19 | not met; owner exception for candidate 5a3b421 only |
 | V17 | Completed | — | — |
-| V18 | Awaiting acceptance | O11, O12 | measured; both product gaps since fixed |
+| V18 | Completed | O11, O12 | accepted by the owner within the documented Linux and container test scope; not a deployment or hostile-workload result |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Awaiting acceptance | — | implementation complete in Scan #20 (`66b3105`, not adopted). Local library only: no scheduler, delivery, hosted monitoring or automatic retest; live RPC not exercised; handoff reviewer pending |
+| S11 | Awaiting acceptance | — | reviewed against its criterion: subscription, program digest, authority and configuration events, stale reports and human-approved retests are present. Not accepted: live RPC collection has never been exercised, and the handoff reviewer is pending. Adopted in M04-11 |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |

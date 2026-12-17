@@ -109,6 +109,7 @@ restores them.
 | [M04-8](#m04-8) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | `e1f3606` | unchanged, `bbd298a` | `d9fb11eb…1b3b` | M04-7 pins above, Scan `258fa46`, lock `ea642a8c…c7fa` |
 | [M04-9](#m04-9) (TS-R2-7CB93BB6-P01) | `c263de2` | `67fa1ef` | unchanged, `bbd298a` | `7866949f…61eb` | M04-8 pins above |
 | [M04-10](#m04-10) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | unchanged, `67fa1ef` | `9f01a08` | unchanged, `7866949f…61eb` | M04-9 pins above, Web `bbd298a` |
+| [M04-11](#m04-11) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | `66b3105` | unchanged, `9f01a08` | `65ee3c85…b8ea` | M04-10 pins above, Scan `67fa1ef` |
 
 ### M04-2
 
@@ -515,3 +516,33 @@ security and release text is static and must follow later policy changes.
 
 **Rollback.** Revert this adoption with its approval to restore Web `bbd298a`, bundle
 `4591a81c…524d`.
+
+### M04-11
+
+Scan only. Web is **not** re-pinned.
+
+| Input | Value |
+| --- | --- |
+| Scan | `66b3105b3627e7ffdfc9a2a6ccdabc592d3d2a82`, [PR 20](https://github.com/Zerovant-Labs/tokenscope-scan/pull/20) (S11). The previous pin is `67fa1ef`. |
+| Cargo.lock | SHA-256 `65ee3c8577ee0ac56f93e74c7f555448c8efe678783f6837fc03237fcc51b8ea`. One line changed: the Scan source. No package was added or removed. |
+
+**Why Scan changes.** The pull request adds about 460 lines to the Scan library and 57 to its RPC module, so
+they enter the product build. It adds `Monitor` types beside unchanged SCAN-V1 reports, and
+`AccountSource::get_finalized_accounts` with a failing default, so the product's existing sources keep
+compiling. The product does not call the Monitor. Nothing in the CLI, TUI or HTTP routes changes.
+
+**Why Web does not change.** Web `d58ed88` (PRs 28 to 30: the customer workspace, WEB17 to WEB20) leaves
+`web.html` byte for byte equal to the pinned `9f01a08` bundle, SHA-256 `277a51ae…a6fe`. The customer
+workspace and service are outside the distributed product, so there is no input to adopt. The pin, the
+embedded page and the export approval stay at `9f01a08`. A later change to `web.html` needs its own M04.
+
+**Evidence.** Scan's hosted CI for the merge is the producer evidence. Here, the locked build and the
+manifest metadata check pass. The product tests that need the Framework samples were not run locally
+because the samples are not bootstrapped; the hosted job runs them. **Not re-verified:** Scan's own tests.
+
+**Export boundary unchanged.** [`evaluation-sources.toml`](../integration/evaluation-sources.toml) still names
+Scan `67fa1ef`, and updating a pin never approves a revision. The exporter will refuse the new Scan pin until
+the owner approves `66b3105` for evaluation export, so the hosted `public-evaluation` check is expected to fail.
+This adoption changes no export approval, policy or visibility, and builds no release. `v0.2.0` is unaffected.
+
+**Rollback.** Revert the adoption to restore Scan `67fa1ef` and the earlier lock digest `7866949f…61eb`.
