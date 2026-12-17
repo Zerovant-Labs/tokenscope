@@ -1,17 +1,16 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `b3df807`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `bea78ca`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 171 |
+| Completed | 179 |
 | Blocked by another task | 25 |
 | Blocked by owner decision | 19 |
 | Partial | 10 |
 | Deferred research | 9 |
-| Awaiting acceptance | 8 |
 | Blocked (reviewed) | 3 |
 | Recurring maintenance | 1 |
 
@@ -25,8 +24,8 @@ file holds its current disposition. Update both counts and rows together.
 | R01 | Completed | — | — |
 | R02 | Completed | — | — |
 | R03 | Completed | — | — |
-| R04 | Awaiting acceptance | — | receipt recorded for candidate b3df807 |
-| R05 | Blocked by owner decision | R04, R06, R20, V11, C02, C03 | — |
+| R04 | Completed | — | candidate b3df807 and its recorded archive only |
+| R05 | Blocked by owner decision | R06, R20, V11, C02, C03 | — |
 | R06 | Blocked by owner decision | — | — |
 | R07 | Completed | — | accepted against candidate b3df807; criteria met |
 | R09 | Completed | — | — |
@@ -35,7 +34,7 @@ file holds its current disposition. Update both counts and rows together.
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
-| R19 | Blocked by owner decision | R04 | tokenscope:R04 |
+| R19 | Blocked by owner decision | — | tokenscope:R04 |
 | R20 | Blocked by another task | C04, C06 | tokenscope:C04, tokenscope:C06 (ultimately owner: tokenscope:C02, tokenscope:C05) |
 | C01 | Completed | — | — |
 | C02 | Blocked by owner decision | — | — |
@@ -105,7 +104,7 @@ file holds its current disposition. Update both counts and rows together.
 | V05 | Completed | — | — |
 | V08 | Completed | — | — |
 | V09 | Completed | — | — |
-| V11 | Blocked by another task | R04, R19 | tokenscope:R19 (ultimately owner: tokenscope:R04) |
+| V11 | Blocked by another task | R19 | tokenscope:R19 (ultimately owner: tokenscope:R04) |
 | V17 | Completed | — | — |
 | V18 | Partial | O11, O12 | Linux and container enforcement unverified; tenants sharing an output directory silently replace each other's campaign. |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
@@ -118,7 +117,7 @@ file holds its current disposition. Update both counts and rows together.
 | D06 | Completed | — | accepted after correction |
 | D08 | Completed | — | — |
 | D09 | Blocked (reviewed) | O14, O20 | Needs O20, which needs the O07 disclosure policy. |
-| D12 | Awaiting acceptance | — | delivered in #72; no acceptance statement recorded |
+| D12 | Completed | — | accepted by the owner |
 | D13 | Completed | — | — |
 | D14 | Completed | — | — |
 
@@ -145,12 +144,12 @@ file holds its current disposition. Update both counts and rows together.
 | E08 | Completed | — | — |
 | E09 | Completed | — | — |
 | E11 | Completed | — | — |
-| E12 | Awaiting acceptance | — | corrected in Framework #36 |
+| E12 | Completed | — | accepted by the owner |
 | E13 | Completed | — | — |
 | E14 | Completed | — | — |
 | E15 | Completed | — | — |
 | E17 | Completed | — | — |
-| E18 | Deferred research | E12 | — |
+| E18 | Deferred research | — | — |
 | E20 | Completed | — | — |
 | Q01 | Completed | — | — |
 | Q02 | Completed | — | — |
@@ -165,8 +164,8 @@ file holds its current disposition. Update both counts and rows together.
 | Q11 | Completed | — | — |
 | Q12 | Completed | — | — |
 | Q13 | Completed | — | — |
-| Q14 | Awaiting acceptance | — | re-export deviation approved; acceptance not stated |
-| Q15 | Deferred research | Q14 | — |
+| Q14 | Completed | — | accepted by the owner |
+| Q15 | Deferred research | — | — |
 | Q16 | Deferred research | A07, Q15 | — |
 | Q17 | Completed | — | — |
 | Q18 | Completed | — | — |
@@ -175,14 +174,14 @@ file holds its current disposition. Update both counts and rows together.
 | Q21 | Completed | — | — |
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
-| Q24 | Awaiting acceptance | — | Framework reports criteria met; conditional acceptance relayed, not confirmed to Master |
+| Q24 | Completed | — | accepted; synthetic data, labels share an author with the code |
 | Q25 | Deferred research | A07 | — |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
 | X03 | Completed | — | — |
 | X04 | Completed | — | — |
 | X05 | Completed | — | — |
-| X06 | Awaiting acceptance | — | re-export deviation approved; acceptance not stated |
+| X06 | Completed | — | accepted by the owner |
 | X07 | Completed | — | — |
 | X08 | Completed | — | — |
 | X09 | Completed | — | — |
@@ -212,7 +211,7 @@ file holds its current disposition. Update both counts and rows together.
 | S06 | Partial | — | approvals above 1 unsupported |
 | S08 | Completed | — | — |
 | S12 | Deferred research | A07, X23 | — |
-| S13 | Blocked by another task | A07, E12 | tokenscope-framework:A07 |
+| S13 | Blocked by another task | A07 | tokenscope-framework:A07 |
 | S14 | Completed | — | — |
 | F01 | Completed | — | — |
 | F02 | Completed | — | — |
@@ -223,8 +222,8 @@ file holds its current disposition. Update both counts and rows together.
 | V12 | Completed | — | — |
 | V13 | Completed | — | — |
 | V14 | Completed | — | — |
-| V15 | Awaiting acceptance | E12 | corrected in Framework #36 |
-| V20 | Awaiting acceptance | Q24 | Framework reports criteria met; conditional acceptance relayed, not confirmed to Master |
+| V15 | Completed | — | accepted by the owner |
+| V20 | Completed | — | accepted; synthetic data, labels share an author with the code |
 | V22 | Completed | — | — |
 | D03 | Completed | — | — |
 | D05 | Completed | — | — |

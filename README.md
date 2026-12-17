@@ -95,7 +95,7 @@ using declared prefixes or scenario dimensions.
 **Current.** Version `0.2.0` is in qualification and not released. The nominated candidate is
 [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), which composes Framework `50425c1`, Scan `e1f3606` and Web `bbd298a`. Its hosted CI (183
 tests and 65 release checks), container, demo and audit workflows passed. It has not passed the
-release gate. The [release handoff](docs/release-candidate.md) separates local, hosted and
+release gate and will be replaced after a Framework correction. The [release handoff](docs/release-candidate.md) separates local, hosted and
 published evidence. It does not describe the deployment behind the hosted scanner link above,
 which this repository does not record.
 

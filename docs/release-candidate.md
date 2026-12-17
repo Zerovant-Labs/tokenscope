@@ -9,8 +9,10 @@ Status as of 2026-12-17, after nomination of the `0.2.0` candidate. Read each cl
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
-**The candidate is not approved for release**, and it cannot be while the
-[open items](#open-before-release) remain.
+**The candidate is not approved for release.** The owner chose to correct the Framework defect
+behind its [incomplete gate](#release-acceptance-gate-rg-1) and nominate a replacement. When that
+correction is adopted, `b3df807` is superseded for release; its evidence stays as historical
+qualification evidence.
 
 ## Qualification candidate 0.2.0
 
@@ -93,19 +95,19 @@ outcomes were known before record 1.
 
 **Why record 3 is incomplete.** Of 120 required positions, 60 held, none was violated or missing,
 and 60 were inapplicable **with no recorded reason**. The pinned Framework counts an inapplicable
-position only when a reason is recorded, and RG-1 asks for an evidenced reason. Ways forward, each
-needing an owner decision: record reasons in Framework, adopt it and nominate a new candidate; or
-declare a narrower scope in a new record; or grant a written RG-1 exception.
+position only when a reason is recorded, and RG-1 asks for an evidenced reason. **Decided:** record the reasons in
+Framework and adopt it, without narrowing the scope or granting an exception. The
+[frozen scope and regression cases](security/rg1-regression-cases.md) are recorded for the replacement.
 
 | RG-1 criterion | State |
 | --- | --- |
-| Declared revision, properties, cases, approver | Revision nominated. Properties proposed. No saved regression case exists in the product repository. **No approver.** |
+| Declared revision, properties, cases, approver | Revision nominated. Properties frozen for the replacement. [Cases registered](security/rg1-regression-cases.md). **No approver.** |
 | Hosted workflows on the exact revision | Passed |
 | Required-property evidence | **Incomplete. Blocks.** |
-| Regression cases | None saved. The approver decides whether that is acceptable. |
+| Regression cases | Two Framework corpus cases replayed and passed, two Scan tests passed hosted; two cases are not saved yet |
 | Pins, lock and bundle digests | Match the manifest |
 | Dependency advisory disposition | Conditional development exceptions, expiry 2027-03-15. **Not accepted for release.** |
-| Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) still links the earlier Scan revision; `ok` now requires a compared amount |
+| Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) describes the check outcomes; confirm for the replacement |
 | Residual risk and exceptions | **None accepted** |
 | Rollback | No earlier release exists. Withdraw the candidate and stay on source builds. |
 | Human approval | **Not given** |
@@ -130,14 +132,11 @@ the owner's authorization, and should be limited to the release candidate's buil
 
 ### Open before release
 
-- Complete required-property evidence, or decide the alternative above.
-- Independent R19 and V11.
+- The Framework correction, Scan alignment, M04-9, a replacement candidate and its qualification.
+- Independent [R19 and V11](security/independent-verification.md).
+- Reports name the tool version `0.1.0`, taken from the Framework crate, while the product is
+  `0.2.0`. Decide before release whether that is acceptable.
 - Approver and dependency disposition.
-- Some documents outside this handoff still link earlier component revisions, among them
-  [`FORMAT.md`](../FORMAT.md) (Scan) and the [interface reference](reference/interfaces.md) (Web).
-- README banner images still show `v0.1.0`.
-- The `0.2.0` changelog and the draft release notes do not yet describe the Scan change: the
-  `not-compared` outcome and the missing score when nothing was compared ([M04-8](component-updates.md#m04-8)).
 
 ### Steps, in order
 
@@ -390,16 +389,22 @@ The maintainer selects the public release version and tag.
 
 ## Draft release notes
 
-- Campaign reports distinguish held checks, violations, no applicable checks, and missing applicability evidence. Expected rejections are reported separately. Existing schema v1 files, outcomes, and CLI exit codes remain supported.
-- The scan UI and CLI explain unscored comparisons and show informational notes. Generic batch output distinguishes configured checks from observed findings.
-- Updated `serde_json` to `1.0.157` in the host workspace, fuzz harness, and Anchor demo locks. The pinned runtime's remaining audit findings are recorded in the [dependency review](dependency-review.md).
-- The synthetic share-ledger fixture pair verifies the registered SBF campaign lifecycle locally, including reports, replay, minimization, corpus reuse, and serial and parallel agreement. The fixture sources and acceptance tests are for development. [Level 2 acceptance evidence](development-status.md#checkpoint-31--l2-a-shared-lifecycle)
-- The product is built from pinned Framework, Scan and Web revisions and a
-  digest-verified Web bundle. Commands, schema versions and exit codes are
-  unchanged. [Migration ledger](migration-status.md)
+For `0.2.0`. **Draft: nothing is released, and the replacement candidate is not yet built.** The
+full list is in the [changelog](../CHANGELOG.md).
 
-> These notes were drafted at `a6a52e0`. They were not re-reviewed against
-> `8d5dbb2`, and no release has been published.
+- **Scanner results changed.** `ok` now means at least one amount was compared. Replays with
+  nothing to compare are `not-compared` and do not count, so a scan can have no score where an
+  earlier build showed 100. An earlier `ok` or 100 does not show that anything was compared.
+- **Escrow scan exit codes.** A program's own refusal is no longer a violation; a failed `init`
+  now warns.
+- **Required-property declarations** can be validated, recorded during `run` and reported
+  separately from campaign disposition. A declaration must name the running build's lock.
+- **Saved evidence** can be read and compared without running anything.
+- **Distribution.** Archives carry checksums, an SBOM and unsigned provenance.
+- **Limits.** No release has passed qualification. Generic execution has no memory ceiling or
+  isolation. The HTTP provider is not accepted for production. Nothing here is a certification.
+
+Notes drafted at `a6a52e0` for `0.1.0` are superseded and remain in git history.
 
 ## Local macOS arm64 distribution
 
