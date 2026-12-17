@@ -60,3 +60,5 @@ result semantics, use the [format reference](../FORMAT.md) and [supported scope]
 
 - [Terminal dashboard](../assets/screenshot-1-tui.png) · [CLI results](../assets/screenshot-2-cli-run.png) · [SARIF report](../assets/screenshot-3-sarif-report.png)
 - [Scanner landing](../assets/screenshot-web-hero.png) · [Program profile](../assets/screenshot-web-scanner.png) · [Fee comparison result](../assets/screenshot-web-clean-100.png) · [Batch observations](../assets/screenshot-web-batch.png)
+
+- [Incident response and operational runbooks](operations/incident-response.md)

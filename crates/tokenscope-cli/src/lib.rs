@@ -8,6 +8,8 @@
 
 mod commands;
 mod evidence_view;
+mod isolate;
+mod ops;
 mod serve;
 
 use std::{ffi::OsString, io::Write, path::PathBuf};
@@ -324,6 +326,9 @@ pub enum Command {
         #[arg(long)]
         idl: Option<PathBuf>,
     },
+    /// Internal: run one provider workload read from standard input.
+    #[command(hide = true, name = "serve-worker")]
+    ServeWorker,
     /// Run the HTTP API and live web scanner UI for Program ID checks.
     Serve {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).

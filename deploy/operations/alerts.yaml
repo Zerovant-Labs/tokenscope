@@ -90,3 +90,10 @@ alerts:
     source: monitoring system
     severity: null
     note: silence must not read as health
+
+implemented_signals:            # from GET /api/metrics; no alert is configured
+  - deadline_stops_total
+  - shed_total
+  - cancellations_total
+  - responses_by_status
+  - active_workers

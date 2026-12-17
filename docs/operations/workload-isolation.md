@@ -219,3 +219,19 @@ isolation check gave 26 passes, no failures and two gaps in the product as built
 
 Access denial, public mode, recovery after a kill and writes staying inside each run's own output
 directory passed. No deployment exists, and these gaps block accepting one.
+
+## Worker isolation, cancellation and artifacts
+
+Implemented after `v0.2.0`, which has none of it:
+
+- `serve` runs each scan and batch in a separate copy of the program with only the RPC endpoints and
+  program directory in its environment (no access token), a private temporary directory, a CPU limit
+  equal to the deadline and 256 open files. `TOKENSCOPE_SERVE_WORKER_MEMORY_MIB` adds a virtual memory
+  limit on Linux and fails closed where it cannot be set.
+- A worker is killed when its client disconnects or at `TOKENSCOPE_SERVE_DEADLINE_SECS` (default 120,
+  answered `504`).
+- A campaign directory holding a different result is left unchanged and the command exits `3`.
+
+Both earlier gaps now pass (28 checks, no gap, on macOS arm64). **Not isolated:** the worker's network
+access and filesystem. This is not a sandbox for hostile multi-tenant use, and hosted execution stays
+disabled.

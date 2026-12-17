@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 190 completed, 23 blocked by another task, 9 deferred research, 7 blocked by owner decision, 6 partial, 4 awaiting acceptance, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 23 blocked by another task, 9 deferred research, 7 partial, 6 blocked by owner decision, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,20 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Workload isolation, cancellation and operations
+
+Planning revision TS-R2-7CB93BB6-P01. After `v0.2.0`; its assets are unchanged.
+
+- **O14** accepted by the owner and complete.
+- Provider scans and batches run in bounded workers with cancellation and deadlines, and a different
+  campaign is never overwritten. 117 CLI tests passed; the isolation check gave 28 passes and no gap.
+  [Record](operations/workload-isolation.md#worker-isolation-cancellation-and-artifacts)
+- **O11, O12, V18** keep their recorded measurements and await acceptance.
+- **O18** partial: readiness and metrics implemented; no alert or uptime monitor configured.
+- **O20** partial: [runbook and technical drill](operations/incident-response.md); no exercise with
+  responders.
+- **D09** runbooks written, awaiting acceptance.
 
 ## Lean CI, private verification and service limits
 

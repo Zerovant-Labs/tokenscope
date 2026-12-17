@@ -160,3 +160,14 @@ Comparing the pack needs the Scan pin to move, which only M04 does.
 **Not covered.** TLS, a proxy in front, several instances, load, a real RPC
 endpoint, a real program execution through HTTP, and the Web consumer. No new
 read-only contract exists to test.
+
+## Operations routes (provider only, after `v0.2.0`)
+
+Present only with `TOKENSCOPE_SERVE_TOKEN` set and not part of the consumer contract v1.
+
+| Route | Response |
+| --- | --- |
+| `GET /api/ready` | `200` or `503`, `{"ready": bool, "checks": {"capacity": bool, "worker": bool}}` |
+| `GET /api/metrics` | `200`, counters as JSON |
+
+A scan or batch that exceeds the deadline is answered `504`.

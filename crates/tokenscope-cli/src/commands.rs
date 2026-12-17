@@ -400,6 +400,10 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             out,
         ),
         Command::Serve { bind } => crate::serve::run(&bind, out),
+        Command::ServeWorker => {
+            crate::isolate::serve_worker(out).map_err(|e| CliError::Setup(e.to_string()))?;
+            Ok(EXIT_OK)
+        }
         Command::Completion { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut crate::Cli::command(), "tokenscope", out);
@@ -748,6 +752,31 @@ fn generic_guided_scenarios(
     scenarios
 }
 
+/// Reserve the campaign's directory. Campaign IDs derive from the inputs, not the build or the
+/// caller, so two different results can name the same directory: the earlier one is kept.
+fn claim_campaign_directory(out_path: &Path, campaign: &Campaign) -> Result<()> {
+    let directory = out_path.join(&campaign.id);
+    let setup = |e: std::io::Error| CliError::Setup(format!("{}: {e}", directory.display()));
+    fs::create_dir_all(out_path).map_err(setup)?;
+    match fs::create_dir(&directory) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let parse = |text: &str| serde_json::from_str::<serde_json::Value>(text).ok();
+            let saved = fs::read_to_string(directory.join("campaign.json")).ok();
+            if saved.as_deref().and_then(parse) == parse(&campaign.to_json()) {
+                Ok(())
+            } else {
+                Err(CliError::Setup(format!(
+                    "{} already holds a different or unreadable campaign; it was not changed. \
+                     Use another --out directory, or remove it first",
+                    directory.display()
+                )))
+            }
+        }
+        Err(error) => Err(setup(error)),
+    }
+}
+
 fn run_campaigns(
     spec: &RunSpec,
     out_path: PathBuf,
@@ -867,6 +896,7 @@ fn run_campaigns(
         let Some(campaign) = campaign else {
             return Err(cancelled_run(&targets, index, &completed));
         };
+        claim_campaign_directory(&out_path, &campaign)?;
         let artifacts =
             write_artifacts(&campaign, &out_path).map_err(|e| CliError::Setup(e.to_string()))?;
         completed.push(artifacts.dir.clone());

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Provider workers.** Scans and batches run in bounded worker processes and stop when the client
+  disconnects or at a deadline (`504`). Token-protected `/api/ready` and `/api/metrics`.
+- **Campaign artifacts.** A run no longer overwrites a different campaign with the same ID; it exits
+  `3`.
 - **Embedded scanner page** (not in `v0.2.0`): `not-compared` checks are labelled, an earlier `ok`
   is explained, a security and trust section is added, and import and heading accessibility are
   improved. HTTP contract v1 is unchanged.
