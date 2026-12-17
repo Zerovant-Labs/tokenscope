@@ -93,12 +93,33 @@ Both were downloaded without credentials and matched. The credential-free, no-ne
 exact archive is [hosted run 50036049661](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049661).
 The retrieval was made by the maintainer's tooling, not an independent person.
 
-Public verification (C04) also builds that frozen archive by its pinned digest
-([`integration/public-snapshot.toml`](../integration/public-snapshot.toml)). The export-approval job
-still assembles from the public component repositories; it must move to the private pipeline before
-they become private (C07).
+## Public verification (C04)
 
-C05 provisioning is deferred until C03 and C04 are complete. No visibility change is authorized.
+The public `public-snapshot` job uses only that frozen archive, by the digest in
+[`integration/public-snapshot.toml`](../integration/public-snapshot.toml). With no component Git
+fetch and no credentials it downloads and checks the archive, builds the CLI with no network, builds
+a container image with [`integration/snapshot.Dockerfile`](../integration/snapshot.Dockerfile) with
+the compile step offline, and runs the container checks. It also checks, without fetching, that every
+current pin has an export approval.
+
+**What this does not cover.** It verifies the released snapshot, not the current tree. Building the
+current tree with the canonical Dockerfile, and assembling its export, moved to the private
+rehearsal. Lint, tests, the audit, the live demo and the invariant audit still fetch the component
+repositories: they verify the current tree and cannot use a snapshot. They must move to the private
+pipeline as part of C07.
+
+## Private integration (C05, C06)
+
+`Zerovant-Labs/tokenscope-integration` was created private on 2026-12-17, accessible to the two
+organization owners, with forking off and a read-only workflow token. Its manual **Rehearsal**
+workflow implements the stages above. **The GitHub App is not yet created**, so nothing has been
+rehearsed. On the Free plan the key can only be a repository secret, with no environment gate,
+reviewer or branch rule. The organization's default repository permission is `admin`: any member
+added later would get full access.
+
+While the components are public, a rehearsal can prove the App's scope, its refused write and
+out-of-scope read, exact-pin retrieval, cleanup and the isolated build, but not that retrieval
+*requires* the App.
 
 ## Visibility gate and remaining owner decisions
 

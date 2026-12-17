@@ -1,19 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `0bbca47`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `b9faf78`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 186 |
-| Blocked by another task | 23 |
-| Partial | 10 |
-| Blocked by owner decision | 9 |
+| Completed | 187 |
+| Blocked by another task | 24 |
+| Partial | 11 |
 | Deferred research | 9 |
+| Blocked by owner decision | 7 |
 | Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 3 |
-| Awaiting acceptance | 2 |
+| Awaiting acceptance | 1 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -41,12 +41,12 @@ file holds its current disposition. Update both counts and rows together.
 | C01 | Completed | — | — |
 | C02 | Completed | — | owner decided scope, license and retention |
 | C03 | Completed | — | published on v0.2.0; anonymous retrieval verified; hosted offline build reused |
-| C04 | Awaiting acceptance | — | public snapshot job added; export job still fetches public Git until C07 |
-| C05 | Blocked by owner decision | — | deferred until C03 and C04 are complete |
-| C06 | Blocked by owner decision | C05 | tokenscope:C05 |
+| C04 | Awaiting acceptance | — | public verification builds only the frozen snapshot; current-tree checks move at C07 |
+| C05 | Partial | — | private repository provisioned; GitHub App to be created by the owner |
+| C06 | Blocked by another task | C05 | rehearsal workflow ready; needs the GitHub App |
 | C07 | Blocked by owner decision | C04, C06 | — |
 | C08 | Completed | — | rulesets and settings applied on all four repositories |
-| C09 | Awaiting acceptance | — | demonstration run from the anonymously downloaded macOS archive |
+| C09 | Completed | — | accepted for the macOS-only demonstration |
 | C10 | Completed | — | — |
 | A01 | Completed | — | — |
 | A05 | Completed | — | — |

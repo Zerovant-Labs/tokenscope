@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 186 completed, 23 blocked by another task, 10 partial, 9 blocked by owner decision, 9 deferred research, 3 excepted for 0.2.0, 3 blocked (reviewed), 2 awaiting acceptance, 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 187 completed, 24 blocked by another task, 11 partial, 9 deferred research, 7 blocked by owner decision, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 awaiting acceptance, 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,19 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Public separation and private integration
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **C09** accepted by the owner, for the macOS-only demonstration.
+- **C04** public verification now builds only the frozen published snapshot, including a container
+  image. Current-tree container and export checks moved to the private rehearsal; current-tree CI
+  still fetches components until C07. [Record](distribution-policy.md#public-verification-c04).
+  Awaiting acceptance.
+- **C05** partial: private repository provisioned; the GitHub App needs the owner.
+- **C06** not run.
+- No visibility change. `v0.2.0` assets unchanged.
 
 ## Post-release governance and M04-10
 
