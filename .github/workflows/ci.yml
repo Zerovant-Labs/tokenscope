@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
     - cron: '30 6 * * 1'
@@ -34,6 +35,7 @@ jobs:
       - id: classify
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           # The base branch's classifier decides, so a change cannot reclassify itself.
           if git show HEAD^1:scripts/ci-classify.py > "$RUNNER_TEMP/classify.py" 2>/dev/null; then

@@ -62,3 +62,11 @@ verification:
     - execution of a program through the provider
     - per-tenant quotas
     - other operating systems
+
+linux_container_verification:
+  date: "2026-12-17"
+  host: {system: Linux, machine: x86_64, runner: ubuntu-24.04}
+  product_revision: "5ba91f95fa75cd3472cdcac2b3cec238818d69f0"
+  binary: v0.2.0 linux-x86_64
+  passed: [memory, processes, temporary_space, cpu_quota, read_only_root, no_network, privileges, wall_time]
+  not_verified: [hostile workloads, program execution through the provider, per-tenant quotas, any deployment]

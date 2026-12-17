@@ -171,3 +171,47 @@ integration gates pass. This closure does not authorize a visibility change.
 
 Stop at these decisions. Preserve the migration evidence and pins; there is
 no new extraction, history rewrite, compatibility expansion or feature work.
+
+## C07 readiness (not authorized)
+
+Making `tokenscope-framework`, `tokenscope-scan` and `tokenscope-web` private is **not authorized**.
+
+### What changes on the Free plan
+
+[Plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans) ·
+[Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) ·
+[Visibility](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)
+
+| Area | Effect |
+| --- | --- |
+| Branch and tag rules | **Lost** on private repositories. GitHub answers `403 Upgrade to GitHub Pro` for rulesets on the private integration repository. |
+| Secret scanning, push protection, private vulnerability reporting | Lost or unavailable for the private components |
+| Actions | Private runs draw on about 2,000 Linux minutes a month and 500 MB of artifact storage, shared by the organization. A product **Verify** run takes about 30 minutes. |
+| Existing public copies | Remain public: history already cloned, the published source snapshot and any public fork. Stars and watchers are erased. |
+| Public builds of `main` | Building from Git, the canonical Dockerfile and the README's source instructions stop working for the public once pins move. Only the published snapshot builds. |
+| Links | Public pages and documents that link component repositories return 404 to the public |
+| Scan CI | Checks out Framework with the default token and would fail. It needs the App identity or a move into the integration repository first. |
+
+### Readiness
+
+| Check | State |
+| --- | --- |
+| Maintainer access | Both owners hold admin on all repositories |
+| Public CI without component repositories | Done for the product |
+| Private verification | **Verify** workflow with an exact-commit handoff: `scripts/handoff.sh` requires a successful run and receipt for that SHA before posting `private-verification`, and `gate` accepts it only from a maintainer. A push whose tree differs from the verified head needs its own status. |
+| Scan CI credential | **Open** |
+| Loss of branch rules, scanning and reporting | **Owner decision** |
+
+### Cutover, when authorized
+
+1. Freeze merges. Record each repository's `main` SHA, visibility and rulesets.
+2. Give Scan CI its Framework credential and pass it once.
+3. Change one repository at a time: Web, then Scan, then Framework
+   (`gh repo edit Zerovant-Labs/<repo> --visibility private --accept-visibility-change-consequences`).
+4. After each: run that repository's CI, then **Verify** on the product `main`, and confirm the public
+   product CI still passes.
+5. Confirm anonymous access returns 404 and the published snapshot still builds.
+
+**Rollback.** Set visibility back to `public`, confirm the rulesets apply again, re-enable secret
+scanning, push protection and vulnerability reporting, and re-run CI. Public forks detached by the
+change are not reattached, and erased stars and watchers do not return.

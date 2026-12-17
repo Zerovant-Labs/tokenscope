@@ -155,3 +155,29 @@ The harness measures from outside, which is the boundary the policy requires.
 Producer `tokenscope:O11` supplies this policy to `tokenscope:E19`,
 `tokenscope:O22` and `tokenscope:V18`. Producer `tokenscope:V18` supplies HANDOFF-1
 to `tokenscope:O22`. Owner acceptance is pending.
+
+## Linux and container measurements, 2026-12-17
+
+Planning revision TS-R2-7CB93BB6-P01. Private run `50101927628` on a hosted `ubuntu-24.04` x86-64
+runner, product revision `5ba91f9`, the published `v0.2.0` Linux binary (SHA-256
+`6a69d7bd…e03e` archive), container image `python@sha256:5b5fe805…5016`. Benign fixtures only.
+
+| Limit or boundary | Container flag | Measured |
+| --- | --- | --- |
+| Memory | `--memory=64m --memory-swap=64m` | Killed, exit `137`; the same allocation succeeds under 512 MiB |
+| Process count | `--pids-limit=16` | 15 children started, then refused |
+| Temporary space | `--tmpfs=/tmp:size=8m` | `ENOSPC` |
+| CPU | `--cpus=0.5` for 4 s | About 2.0 CPU seconds |
+| Root filesystem | `--read-only` | Write refused, `EROFS` |
+| Network | `--network=none` | `ENETUNREACH` |
+| Privileges | `--user=65532`, `--cap-drop=ALL`, `no-new-privileges` | No capabilities, no new privileges, no runtime socket |
+| Wall time and teardown | Supervisor kill | Killed and removed |
+| Provider inside all of the above | | 50 of 50 requests served |
+
+On the Linux host itself the supervisor and kernel limits held for wall time, CPU time, memory,
+output volume, open files and child processes. Output volume is enforced by the supervisor in every
+case, not by the container runtime.
+
+The earlier "not verified" items for Linux, container limits, process count and temporary space are
+now measured on this one runner. Still not verified: hostile workloads, a program executed through
+the provider, per-tenant quotas, other hosts and any deployment. Deployment values stay unset.

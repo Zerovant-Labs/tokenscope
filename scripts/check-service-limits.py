@@ -43,6 +43,7 @@ class Limits:
     memory_bytes: int | None = None
     output_bytes: int | None = None
     open_files: int | None = None
+    address_space_cap: bool = True  # Linux only; off to exercise the supervisor alone
 
 
 @dataclass
@@ -82,7 +83,7 @@ def apply_rlimits(limits):
             resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_seconds, limits.cpu_seconds + 1))
         if limits.open_files is not None:
             resource.setrlimit(resource.RLIMIT_NOFILE, (limits.open_files, limits.open_files))
-        if limits.memory_bytes is not None and IS_LINUX:
+        if limits.memory_bytes is not None and limits.address_space_cap and IS_LINUX:
             resource.setrlimit(resource.RLIMIT_AS, (limits.memory_bytes * 4, limits.memory_bytes * 4))
     return setup
 
@@ -302,7 +303,7 @@ def provider_under_load(binary):
         "The provider has no limits of its own. This measures what the supervisor sees."))
 
     port = free_port()
-    tiny = Limits(memory_bytes=1 * MIB, wall_seconds=10.0)
+    tiny = Limits(memory_bytes=1 * MIB, wall_seconds=10.0, address_space_cap=False)
     killed = run_limited([binary, "serve", "--bind", f"127.0.0.1:{port}"], tiny, env=env)
     results.append(check(
         "provider is stopped when it exceeds a memory limit", "1 MiB (below its idle size)",
@@ -311,15 +312,125 @@ def provider_under_load(binary):
     return results
 
 
+CONTAINER_FLAGS = (
+    "--network=none", "--read-only", "--user=65532:65532", "--cap-drop=ALL",
+    "--security-opt=no-new-privileges", "--memory=64m", "--memory-swap=64m", "--pids-limit=16",
+    "--cpus=0.5", "--tmpfs=/tmp:size=8m",
+)
+
+
+def docker(*args, timeout=120):
+    return subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout)
+
+
+def contained(image, code, timeout=60, flags=CONTAINER_FLAGS):
+    """Run one benign fixture under every container limit and report how it ended."""
+    name = f"tokenscope-limit-{os.getpid()}"
+    try:
+        done = docker("run", "--name", name, *flags, image, "python3", "-c", code, timeout=timeout)
+        return done.returncode, done.stdout.strip()
+    except subprocess.TimeoutExpired:
+        docker("kill", name)
+        return None, "killed by the supervisor"
+    finally:
+        docker("rm", "-f", name)
+
+
+def verify_container(image, binary=None):
+    """The same allowances enforced by the container runtime, outside the workload."""
+    def row(name, limit, ok, measured):
+        return {"check": name, "limit": limit, "mechanism": "container runtime", "result": "PASS" if ok else "FAIL",
+                "measured": measured, "caveat": ""}
+
+    results = []
+    code, out = contained(image, "print('ok')")
+    results.append(row("container: workload within limits", "all", code == 0 and out == "ok", f"exit {code}"))
+    allocate = "x = bytearray(256 * 1024 * 1024); print(len(x))"
+    code, _ = contained(image, allocate)
+    roomy = tuple(f.replace("=64m", "=512m") for f in CONTAINER_FLAGS)
+    control, _ = contained(image, allocate, flags=roomy)
+    results.append(row("container: memory", "64 MiB", code == 137 and control == 0,
+                       f"exit {code}; the same allocation under 512 MiB exits {control}"))
+    code, out = contained(image, """
+import subprocess
+started = []
+try:
+    for _ in range(64):
+        started.append(subprocess.Popen(['sleep', '5']))
+except OSError:
+    pass
+print(len(started))
+for child in started:
+    child.kill()
+""")
+    results.append(row("container: process count", "16", code == 0 and 0 < int(out or 0) < 16, f"{out} children started"))
+    code, out = contained(image, """
+import errno
+try:
+    with open('/tmp/fill', 'wb') as f:
+        for _ in range(32):
+            f.write(bytes(1024 * 1024))
+    print('unbounded')
+except OSError as error:
+    print(errno.errorcode[error.errno])
+""")
+    results.append(row("container: temporary space", "8 MiB", out == "ENOSPC", out))
+    code, out = contained(image, """
+import time
+start, cpu = time.monotonic(), time.process_time()
+while time.monotonic() - start < 4:
+    pass
+print(round(time.process_time() - cpu, 2))
+""")
+    results.append(row("container: CPU quota", "0.5 CPU for 4 s", code == 0 and 0 < float(out or 9) <= 2.4, f"{out} CPU seconds"))
+    code, out = contained(image, """
+import errno, os, socket
+def attempt(action):
+    try:
+        action()
+        return 'allowed'
+    except OSError as error:
+        return errno.errorcode.get(error.errno, 'denied')
+status = open('/proc/self/status').read().split()
+print(attempt(lambda: open('/etc/probe', 'w')),
+      attempt(lambda: socket.create_connection(('1.1.1.1', 53), timeout=2)),
+      os.getuid(), int(status[status.index('CapEff:') + 1], 16), status[status.index('NoNewPrivs:') + 1],
+      os.path.exists('/var/run/docker.sock'))
+""")
+    fields = out.split()
+    results.append(row("container: read-only root", "no writes", fields[:1] == ["EROFS"], out.split(" ")[0] if out else "none"))
+    results.append(row("container: no network", "none", len(fields) > 1 and fields[1] != "allowed", fields[1] if len(fields) > 1 else "none"))
+    results.append(row("container: privileges", "uid 65532, no capabilities, no new privileges, no runtime socket",
+                       fields[2:] == ["65532", "0", "1", "False"], " ".join(fields[2:])))
+    code, _ = contained(image, "import time; time.sleep(60)", timeout=5)
+    left = docker("ps", "-aq", "--filter", "name=tokenscope-limit-").stdout.strip()
+    results.append(row("container: wall time and teardown", "5 s", code is None and not left, "killed and removed"))
+    if binary:
+        name = f"tokenscope-provider-{os.getpid()}"
+        docker("run", "-d", "--name", name, *CONTAINER_FLAGS, "-v", f"{Path(binary).resolve()}:/usr/local/bin/tokenscope:ro",
+               "--entrypoint", "/usr/local/bin/tokenscope", image, "serve", "--bind", "127.0.0.1:8080")
+        time.sleep(2)
+        probe = ("import urllib.request as u; print(sum(u.urlopen('http://127.0.0.1:8080/health', timeout=5).status == 200 "
+                 "for _ in range(50)))")
+        served = docker("exec", name, "python3", "-c", probe).stdout.strip()
+        running = docker("inspect", "-f", "{{.State.Running}}", name).stdout.strip()
+        docker("rm", "-f", name)
+        results.append(row("container: provider within limits", "all", served == "50" and running == "true", f"{served} of 50 requests served"))
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--binary", type=Path, help="also measure the real provider under benign load")
     parser.add_argument("--json", type=Path, help="write the measurements to this file")
+    parser.add_argument("--container", metavar="IMAGE", help="measure container-enforced limits with this Python image")
     args = parser.parse_args()
 
     results = verify_enforcement()
     if args.binary:
         results += provider_under_load(str(args.binary))
+    if args.container:
+        results += verify_container(args.container, args.binary)
     host = {
         "system": platform.system(), "machine": platform.machine(), "release": platform.release(),
         "python": platform.python_version(), "cpus": os.cpu_count(), "linux_rlimit_as_enforced": IS_LINUX,
@@ -331,7 +442,7 @@ def main():
             print(f"      note: {r['caveat']}")
     failed = [r["check"] for r in results if r["result"] != "PASS"]
     print(f"\nhost: {host['system']} {host['machine']}, Python {host['python']}, {host['cpus']} CPUs")
-    print("not verified here: cgroup or container limits, any other operating system, hostile workloads")
+    print(f"not verified here: {'' if args.container else 'cgroup or container limits, '}any other host, hostile workloads")
     if args.json:
         args.json.write_text(json.dumps({"host": host, "results": results}, indent=2) + "\n")
     if failed:

@@ -38,7 +38,8 @@ leaves `gate` unreported and blocks the merge.
 ([`scripts/ci-classify.py`](scripts/ci-classify.py)). A change to documentation alone skips builds,
 tests, audits and containers. Anything else, or anything the classifier cannot decide, runs
 everything. The classifier runs from the base branch. A merge whose tree the pull request already
-verified is not run again.
+verified is not run again. A draft pull request with code changes runs only the classifier and
+keeps `gate` closed until it is marked ready for review.
 
 Not enforced by any setting: who the single writer is, whether a producer receipt is complete, and
 review. Path-filtered checks are not required. Organization-wide rulesets and required reviewers or

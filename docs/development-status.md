@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 188 completed, 23 blocked by another task, 10 partial, 9 deferred research, 7 blocked by owner decision, 3 excepted for 0.2.0, 3 blocked (reviewed), 2 awaiting acceptance, 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 190 completed, 23 blocked by another task, 9 deferred research, 7 blocked by owner decision, 6 partial, 4 awaiting acceptance, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,21 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Lean CI, private verification and service limits
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **C04** accepted by the owner. **Lean CI** approved and merged in all four repositories; `gate` is
+  the only required check.
+- **C06** complete. Private Verify run `50095701280` passed for `daf9640`: lint, fixtures, Web
+  rebuild, tests, release and package checks, terminal, audit, demo and invariant audit, after the
+  token was revoked. The handoff recorded `private-verification` on that commit.
+- **C07** deferred; [readiness and rollback](distribution-policy.md#c07-readiness-not-authorized).
+- **O14** [access review](operations/secret-management.md#access-review-2026-12-17); default
+  repository permission reduced to `none`. Awaiting acceptance.
+- **O11, O12, V18** [measured](operations/workload-limits.md#linux-and-container-measurements-2026-12-17)
+  on Linux and in a container. Two isolation gaps remain. Awaiting acceptance.
 
 ## Public separation and private integration
 

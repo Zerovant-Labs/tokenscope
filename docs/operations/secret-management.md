@@ -109,3 +109,27 @@ owner can decide.
 
 Producer `tokenscope:O14` supplies this policy to `tokenscope:O20`,
 `tokenscope:O22` and `tokenscope:D09`. Owner acceptance is pending.
+
+## Access review, 2026-12-17
+
+Planning revision TS-R2-7CB93BB6-P01, O14. Read from GitHub settings; no secret value was read.
+
+| Item | Finding |
+| --- | --- |
+| Organization members | Two, both owners. No outside collaborator, team or pending invitation. |
+| Default repository permission | Was `admin`; set to `none`. Both members are owners, who keep admin on every repository, so no current access changed on any of the organization's repositories. |
+| Direct collaborators | The two owners only |
+| Deploy keys and webhooks | None on any repository |
+| Secrets and variables | `tokenscope-integration`: `APP_PRIVATE_KEY`, `APP_CLIENT_ID`. TokenScope's public repositories: none. Another organization project holds its own deployment secrets, outside this review. |
+| GitHub Apps | One, `tokenscope-integration`, selected repositories, contents and metadata read |
+| Workflow token default | Read on every repository |
+| Secret scanning alerts | None open on the public TokenScope repositories. Scanning is not available to private repositories on this plan. |
+| Two-factor requirement | Not enforced by the organization. Neither owner is listed with it disabled. |
+
+**Rotation.** Replace the App private key when a maintainer changes, when exposure is suspected, and
+at least yearly (first due 2027-12-17): generate a new key, replace the secret, delete the old key.
+Delete downloaded key files after the secret is set. **Review cadence:** every 90 days and at any
+membership change; next by 2027-03-17.
+
+Not covered: the owners' account security, personal access tokens, and the organization-level
+secrets listing, which the reviewing login cannot read.
