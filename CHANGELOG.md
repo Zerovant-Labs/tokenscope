@@ -35,6 +35,9 @@ applies from the next release.
   score. A report with no eligible check has no score, where it could show 100 before. In the
   built-in escrow layout a program's own refusal (custom code 6000 or higher) is no longer a
   violation, and a failed `init` now adds a warning finding. [Scanner outcomes](https://github.com/Zerovant-Labs/tokenscope-scan/blob/e1f3606511857ab740e94c6892b50adba7cc9946/docs/scanner.md#interpreting-autoscan-results)
+- **Applicability reasons.** A newly recorded required-property ledger says why each inapplicable
+  position does not apply, so it can count as a justified exclusion. An excluded position was not
+  evaluated. Earlier campaigns keep no reason and stay incomplete.
 - **Earlier `ok` results.** Saved reports are not rewritten. An `ok` from an earlier build does not
   by itself show that an amount was compared, and a 100 score from one may rest on no comparison.
   Scan again to find out. The web page shows `not-compared` as an unrecognized, uncounted outcome.

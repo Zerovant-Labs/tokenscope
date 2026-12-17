@@ -57,7 +57,9 @@ fn replacement(steps: usize) -> Value {
 }
 
 fn only_dir(path: &Path) -> std::path::PathBuf {
-    let mut entries = fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path());
+    let mut entries = fs::read_dir(path)
+        .unwrap()
+        .map(|entry| entry.unwrap().path());
     let first = entries.next().expect("one directory");
     assert!(entries.next().is_none());
     first
@@ -163,7 +165,10 @@ fn replacement_scope_accounts_for_every_position_with_a_reason() {
         let declared = runs_in(&campaign, &declaration);
         assert_eq!(
             declared.len(),
-            declaration["scope"]["scenario_ids"].as_array().unwrap().len()
+            declaration["scope"]["scenario_ids"]
+                .as_array()
+                .unwrap()
+                .len()
         );
         let old_declared = runs_in(&old, &declaration);
         assert_eq!(
@@ -190,7 +195,10 @@ fn replacement_scope_accounts_for_every_position_with_a_reason() {
             }
         }
         let (code, xml) = strict(&out, &path);
-        assert!(xml.contains(&property("declared_scope", "satisfied")), "{xml}");
+        assert!(
+            xml.contains(&property("declared_scope", "satisfied")),
+            "{xml}"
+        );
         // The scope is satisfied, but the campaign is not accepted, only because of `REJECTING`.
         let not_passed: Vec<&str> = campaign["runs"]
             .as_array()
@@ -204,7 +212,10 @@ fn replacement_scope_accounts_for_every_position_with_a_reason() {
             .collect();
         assert_eq!(not_passed, REJECTING);
         assert_eq!(code, 1, "{xml}");
-        assert!(xml.contains(&property("campaign_disposition", "not_accepted")), "{xml}");
+        assert!(
+            xml.contains(&property("campaign_disposition", "not_accepted")),
+            "{xml}"
+        );
     }
     assert_eq!((scenarios.len(), held, excluded), (14, 60, 60));
 }
@@ -215,13 +226,19 @@ fn strict_junit_rejects_the_vulnerable_control() {
     // The same scope retargeted at the vulnerable build of the same escrow.
     let plain = dir.path().join("plain");
     tokenscope(&[
-        "run", "--target", VULNERABLE, "--suite", "core", "--count", "0", "--out",
+        "run",
+        "--target",
+        VULNERABLE,
+        "--suite",
+        "core",
+        "--count",
+        "0",
+        "--out",
         plain.to_str().unwrap(),
     ]);
-    let campaign: Value = serde_json::from_str(
-        &fs::read_to_string(only_dir(&plain).join("campaign.json")).unwrap(),
-    )
-    .unwrap();
+    let campaign: Value =
+        serde_json::from_str(&fs::read_to_string(only_dir(&plain).join("campaign.json")).unwrap())
+            .unwrap();
     let fixtures = fs::read_to_string(root("integration/fixtures/SHA256SUMS")).unwrap();
     let elf = fixtures
         .lines()
@@ -241,7 +258,9 @@ fn strict_junit_rejects_the_vulnerable_control() {
         .iter()
         .filter(|run| {
             run["outcome"] == "invariant_violation"
-                && run["scenario"]["actions"].as_array().is_some_and(|a| a.len() == 1)
+                && run["scenario"]["actions"]
+                    .as_array()
+                    .is_some_and(|a| a.len() == 1)
         })
         .map(|run| &run["scenario_id"])
         .collect();
@@ -256,8 +275,14 @@ fn strict_junit_rejects_the_vulnerable_control() {
     run(VULNERABLE, &path, &out);
     let (code, xml) = strict(&out, &path);
     assert_eq!(code, 1, "{xml}");
-    assert!(xml.contains(&property("declared_scope", "violated")), "{xml}");
-    assert!(xml.contains(&property("campaign_disposition", "not_accepted")), "{xml}");
+    assert!(
+        xml.contains(&property("declared_scope", "violated")),
+        "{xml}"
+    );
+    assert!(
+        xml.contains(&property("campaign_disposition", "not_accepted")),
+        "{xml}"
+    );
 }
 
 #[test]
@@ -271,11 +296,21 @@ fn historical_evidence_stays_incomplete_and_readable() {
         fs::create_dir_all(&id).unwrap();
         fs::write(id.join("campaign.json"), &saved).unwrap();
         let path = dir.path().join(format!("declaration-{steps}.json"));
-        fs::write(&path, historical(&format!("declaration-3-{steps}step.json"))).unwrap();
+        fs::write(
+            &path,
+            historical(&format!("declaration-3-{steps}step.json")),
+        )
+        .unwrap();
         let (code, xml) = strict(&out, &path);
         assert_eq!(code, 1, "{xml}");
-        assert!(xml.contains(&property("declared_scope", "incomplete")), "{xml}");
-        assert!(xml.contains(&property("campaign_disposition", "not_accepted")), "{xml}");
+        assert!(
+            xml.contains(&property("declared_scope", "incomplete")),
+            "{xml}"
+        );
+        assert!(
+            xml.contains(&property("campaign_disposition", "not_accepted")),
+            "{xml}"
+        );
         // Reading it changes nothing and invents no reason.
         let file = id.join("campaign.json");
         let (code, view, stderr) =

@@ -59,11 +59,23 @@ A case is **saved** only when its artifact exists and states an expected result.
 | `rc_887f80cfe420065b`, same scenario, corrected escrow | Negative control | `pass`, no violation | Same directory, SHA-256 `c09e8d127b9dc6cfad66224b9d4d351a8f1fd98d7dd9dae97fe3601d2b7f1366` | **Saved.** Passed on candidate `b3df807`. |
 | SC02: replay with no recorded amount | Defect regression | Not a scored comparison | Scan `e1f3606`, `crates/tokenscope-scan/tests/contract.rs`, `replay_without_a_recorded_amount_is_not_a_scored_comparison` | **Saved** test. Passed in Scan's hosted CI. |
 | SC02: built-in layout | Defect regression | Only the compared instruction is scored | Same file, `builtin_layout_scores_only_the_instruction_it_compares` | **Saved** test. Passed in Scan's hosted CI. |
-| SC02 through the product: only `make_offer`, IDL without accounts | Defect regression | Two `not-compared` checks, null score, exit `0` | Inputs: owner's evidence folder `regression-rg1`, IDL SHA-256 `e2a425f1a47b216f3bc91fc015e6416a41f8f06257dca1bf3348f18c35617e98`; Framework `escrow.so` `21cf0a26…1b8c` (macOS arm64) | **Not saved.** Observed once during [M04-8](../component-updates.md#m04-8); no replayable case. |
-| Missing applicability reason | Defect regression | Every inapplicable position has a reason; declared scope `satisfied` | Failing evidence from `b3df807`, evidence folder `release-0.2.0-b3df807/rg1/` (below) | **Not saved** as a case. The expected result is not yet demonstrated. |
+| SC02 through the product: only `make_offer`, IDL without accounts | Defect regression | Two `not-compared` checks, null score, exit `0`; the full IDL still reports the fee mismatch | [`scripts/rg1-scan-case.py`](../../scripts/rg1-scan-case.py), run by the live demo workflow | **Saved.** Passes now; fails on the scanner before SC02, which scored 100. |
+| Missing applicability reason | Defect regression | Every inapplicable position has a reason; declared scope `satisfied` | [`crates/tokenscope-cli/tests/rg1.rs`](../../crates/tokenscope-cli/tests/rg1.rs) with `fixtures/rg1-b3df807/` | **Saved.** Passes on Framework `c263de2`; failed on `50425c1`. |
+| Vulnerable control under the same scope | Positive control | Declared scope `violated`, not accepted | Same test file | **Saved.** |
+| Historical `b3df807` campaigns | Negative control | Stay `incomplete`, readable and unchanged | Same test file | **Saved.** |
 
 Replay the first two with `tokenscope corpus replay --all --corpus <framework>/fixtures/corpus`
 against the candidate's own fixtures. The product repository holds no corpus of its own.
+
+### Re-issued declarations
+
+The historical declarations with only the lock digest changed, in [`rg1/`](rg1/).
+
+| File | SHA-256 |
+| --- | --- |
+| `declaration-1step.json` | `694f6eca4240ef651ea3a526a86c16bbfbe98cc872e5615c65b5eb77deb5c4b4` |
+| `declaration-2step.json` | `0736b01777f047d734f61f051810d71c97d9d2467751c6f9568056ae9599b3cf` |
+| `declaration-3step.json` | `f0a2c9cc02f5c2cbbba79af7eda348291ef70663af099a2d326a3dc9f80d2f5d` |
 
 ### Missing-reason evidence
 
