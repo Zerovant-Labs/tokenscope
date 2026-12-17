@@ -6,11 +6,11 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 194 |
+| Completed | 195 |
 | Partial | 21 |
 | Blocked by another task | 9 |
 | Deferred research | 9 |
-| Awaiting acceptance | 5 |
+| Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
 | Blocked by owner decision | 2 |
@@ -177,7 +177,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q21 | Completed | — | — |
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
-| Q24 | Completed | — | accepted; synthetic data, labels share an author with the code |
+| Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
 | Q25 | Deferred research | A07 | — |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
@@ -226,7 +226,7 @@ file holds its current disposition. Update both counts and rows together.
 | V13 | Completed | — | — |
 | V14 | Completed | — | — |
 | V15 | Completed | — | accepted by the owner |
-| V20 | Completed | — | accepted; synthetic data, labels share an author with the code |
+| V20 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
 | V22 | Completed | — | — |
 | D03 | Completed | — | — |
 | D05 | Completed | — | — |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Awaiting acceptance | — | reviewed against its criterion: subscription, program digest, authority and configuration events, stale reports and human-approved retests are present. Not accepted: live RPC collection has never been exercised, and the handoff reviewer is pending. Adopted in M04-11 |
+| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
@@ -268,7 +268,7 @@ file holds its current disposition. Update both counts and rows together.
 | WEB14 | Completed | — | — |
 | WEB15 | Completed | — | — |
 | WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
-| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
+| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); follow-up accepted for internal synthetic use at Web #31 (406d52e) and the sequence-handling follow-up is closed: per-engagement sequence tracking with gaps shown, conflicts refused, "Not compared" wording, agent-verified only; local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
 | WEB18 | Partial | WEB16 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB19 | Partial | A06, O08, O09, W02 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB20 | Partial | O17, W02, tokenscope:O18 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |

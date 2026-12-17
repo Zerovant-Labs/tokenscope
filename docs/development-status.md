@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 21 partial, 9 blocked by another task, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 21 partial, 9 blocked by another task, 9 deferred research, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1731,7 +1731,8 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
 - **Scan #20 (S11), merged as `66b3105`, not adopted.** It adds a local `Monitor`: subscriptions,
   finalized-slot collection, persisted change history, stale-report detection and notification events,
   with Monitor events version 1 beside unchanged SCAN-V1 reports. It has no scheduler, delivery channel,
-  hosted service or retest, live RPC collection has not been exercised, and its handoff reviewer is
+  hosted service or retest, live RPC collection had not been exercised at merge (one devnet sample is
+  recorded below), and its handoff reviewer is
   pending. **Correction:** the earlier ledger line "no collector, delivery or persistence" is outdated. The
   collector and persistence exist; delivery does not. S11 is awaiting acceptance, not partial. Master
   adopts it in a later M04.
@@ -1766,7 +1767,8 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   only with no screen-reader pass; O08, O09, O15 and O16 stay partial; O23 remains. Master has not adopted
   this Web revision, and I did not re-run Web's tests.
 - **S11 and WEB17**: Scan's implementation (#20, `66b3105`) is complete for its local scope and is the
-  producer for WEB17. Its limits carry over unchanged. Live RPC collection is unexercised and the handoff
+  producer for WEB17. Its limits carry over unchanged. Live RPC collection was unexercised at that time (see the devnet
+  evidence below) and the handoff
   reviewer is pending.
 - **O18, O20, D09 (second step)**: the monitor now ends each run with an availability summary of that run,
   not an uptime measurement. `scripts/check-exercise-record.py` (with a test) validates the O20 outcome
@@ -1790,7 +1792,7 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   to 32 configuration accounts, the `elf_sha256`, `upgrade_authority` and `configuration_sha256` fields (and
   loader and deploy slot) as change events with a sequence cursor, `stale` freshness restored only by
   `accept_report`, and a single `requires_human_approval` retest policy are present in Scan's source and tested
-  with a mocked source. The one gap is that **live RPC collection has never been exercised**, so the criterion's
+  with a mocked source. The one gap then was that **live RPC collection had never been exercised**, so the criterion's
   reading of public chain metadata is not demonstrated end to end. The handoff reviewer is also pending. S11 stays
   awaiting acceptance. A bounded read of a public program through the finalized read would close the gap, and it
   needs a decision because it calls an external RPC endpoint.
@@ -1802,6 +1804,56 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   decision, a signed release or responders. O18 and O20 wait for hosted settings and an exercise; R15 needs a signed
   release. S06 (Framework) and S10 (Scan) have no unmet prerequisite but belong to those repositories, so Master
   can only assign them. O23 remains open.
+
+## Q24 and V20 accuracy evidence, and S11 devnet evidence
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Q24 and V20 (Framework [#41](https://github.com/Zerovant-Labs/tokenscope-framework/pull/41), merge `d94fe37`).**
+  Measured locally on 2026-12-18 (macOS arm64, Rust 1.99.0, targeted tests only), as reported by the Framework
+  session. I did not re-run them. Divergence detector, 72 items: 17 true positives, 55 true negatives, no false
+  positive or negative (sensitivity 17/17, 95% Wilson 0.816 to 1.000; specificity 55/55, 0.935 to 1.000).
+  Invariant step verdicts, 13 invariants, 1,638 verdicts: 48 TP, 1,590 TN, 0 FP, 0 FN. Reported findings, 936
+  pairs: 43 TP, 893 TN, 0 FP, 0 FN. 52 synthetic cases (26 positive, 26 negative) gave no errors, and the report
+  matched on run outcome 72/72, findings 43/43, state deltas 43/43 and rejection counts 72/72. **Limitations.**
+  The labels are synthetic and one author wrote them from the specification the invariants implement, so this
+  is not independent adjudication. Real-engine sensitivity is unmeasured for ATOM, CONS, AUTH, SYMM, PAUSE,
+  FREEZE, CPI and HOOK, which have no violated steps and only synthetic cases. Items are not independent (36
+  scenarios by two escrows, 13 invariants per step), so the intervals are optimistic, and zero observed errors
+  is not a zero error rate. Only the two demo escrows and one host were measured. Generic targets, severity,
+  finding prose and the redacted report are not covered. **Linux is not verified:** the Framework guide says
+  hosted CI runs `finding_accuracy` on Linux x86-64, but the `framework` job was skipped on #41, so that is
+  configured coverage, not an observed run. Framework will correct the wording. Q24 and V20 stay accepted
+  within their earlier synthetic scope; the ledger notes now carry these limits.
+- **S11 (Scan [#21](https://github.com/Zerovant-Labs/tokenscope-scan/pull/21), merge `23049e3`, docs only on
+  base `66b3105`).** One read-only sample on public devnet on 2026-12-17: four finalized slots inside an
+  independent `getSlot` bracket, freshness stayed `current` with no events, an unreachable source produced one
+  `unverifiable` event with a null slot and freshness `unknown` with no endpoint text, freshness stayed
+  `unknown` after recovery until `accept_report`, and the state file round-tripped. This addresses the live
+  collection gap I found. **Not exercised:** a live change, a lagging node, rate limits, malformed responses, a
+  closed program and mainnet; change detection still rests on the five synthetic monitor tests. Web reviewed
+  the handoff against its WEB17 consumer and accepted with notes: its schema accepts only
+  `requires_human_approval`, and subscription ids such as `sub-1` are unique only within one state file, so
+  import one state file per engagement. Web's review of the handoff against merged WEB17 (`d58ed88`) found it compatible with no blocking
+  defect, and recorded two discrepancies that are not fixed: Web imports whole files idempotently on
+  (engagement, subscription, sequence) and keeps no cursor or gap detection, which differs from the handoff's
+  "track the last sequence seen"; and Web labels an unverifiable event's Changed column "None recorded", which
+  could read as unchanged, where "Not compared" is intended, and its contract text still says live collection
+  was never exercised. This is an agent review from existing evidence, **not an independent human review**.
+  Scan's record still shows the Reviewer as Pending.
+  **The owner then accepted S11** within its implemented read-only monitoring scope, on the basis of Scan #20,
+  the #21 devnet evidence and Web's review. The review is agent-based and **no independent human review is
+  claimed.** Not accepted and kept separate: hosted monitoring, notification delivery, scheduling, automatic
+  retests and production readiness. **Web follow-up, merged and accepted.** The owner accepted Web #31 for internal synthetic use and closed the sequence-handling follow-up. Web
+  [#31](https://github.com/Zerovant-Labs/tokenscope-web/pull/31) (main `406d52e`, feature commit `449cc7e`)
+  tracks sequences per engagement, shows the highest imported sequence and missing ranges, accepts out-of-order
+  and partial imports, refuses a different event under an imported sequence (`409`), shows unverifiable events as
+  "Not compared", documents one Scan state file per engagement and records the devnet sample. Web reports its CI
+  run 50146873489 passed and 84 of 84 service tests; I did not re-run them, and it is agent verification only.
+  Limits that remain: gaps are computed from stored events, so events lost before any import are invisible; the
+  one-series-from-1 rule holds only with one state file per engagement and the service cannot enforce it; event
+  origin is not checked; no live RPC from Web. Master has not adopted this Web revision. Scan's Reviewer field is
+  unchanged by this record. The Scan pin stays at `66b3105`, because #21 changes no code.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
