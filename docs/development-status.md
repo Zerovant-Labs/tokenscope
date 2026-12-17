@@ -1844,10 +1844,16 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   **The owner then accepted S11** within its implemented read-only monitoring scope, on the basis of Scan #20,
   the #21 devnet evidence and Web's review. The review is agent-based and **no independent human review is
   claimed.** Not accepted and kept separate: hosted monitoring, notification delivery, scheduling, automatic
-  retests and production readiness. **Follow-up for Web:** keep a sequence cursor and detect gaps (or document the
-  idempotent whole-file import), relabel the unverifiable Changed column "Not compared", update its contract text
-  for the devnet sample, and state one Scan state file per engagement. Scan's Reviewer field is unchanged
-  by this record. The Scan pin stays at `66b3105`, because #21 changes no code.
+  retests and production readiness. **Web follow-up, merged.** Web
+  [#31](https://github.com/Zerovant-Labs/tokenscope-web/pull/31) (main `406d52e`, feature commit `449cc7e`)
+  tracks sequences per engagement, shows the highest imported sequence and missing ranges, accepts out-of-order
+  and partial imports, refuses a different event under an imported sequence (`409`), shows unverifiable events as
+  "Not compared", documents one Scan state file per engagement and records the devnet sample. Web reports its CI
+  run 50146873489 passed and 84 of 84 service tests; I did not re-run them, and it is agent verification only.
+  Limits that remain: gaps are computed from stored events, so events lost before any import are invisible; the
+  one-series-from-1 rule holds only with one state file per engagement and the service cannot enforce it; event
+  origin is not checked; no live RPC from Web. Master has not adopted this Web revision. Scan's Reviewer field is
+  unchanged by this record. The Scan pin stays at `66b3105`, because #21 changes no code.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
