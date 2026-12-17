@@ -111,6 +111,7 @@ jobs:
         run: python3 scripts/use-snapshot.py "$RUNNER_TEMP/public-inputs"
       - name: Bootstrap pinned inputs and verify the embedded Web bundle
         run: python3 scripts/bootstrap-components.py
+      - run: python3 scripts/test-sign-release.py
       - run: cargo test --workspace --locked
       - name: Release build, command/exit-code check
         run: |

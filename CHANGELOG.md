@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Release signing.** `scripts/sign-release.py` signs and verifies a release directory offline.
 - **Provider workers.** Scans and batches run in bounded worker processes and stop when the client
   disconnects or at a deadline (`504`). Token-protected `/api/ready` and `/api/metrics`.
 - **Campaign artifacts.** A run no longer overwrites a different campaign with the same ID; it exits

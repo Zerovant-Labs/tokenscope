@@ -1703,6 +1703,16 @@ exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md)
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
 
+## Supply chain: R15 and O21
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+- **O21**: the owner approved a 90-day dependency review; the register matches the current lock;
+  exception scope and expiry are enforced by CI. Previous audit evidence reused. **Partial** until
+  R15 is met.
+- **R15**: offline release signing and verification implemented and tested with throwaway keys.
+  **Partial**: no maintainer key listed and no release signed. `v0.2.0` is unchanged.
+
 ## Workload isolation, cancellation and operations
 
 Planning revision TS-R2-7CB93BB6-P01. After `v0.2.0`; its assets are unchanged.

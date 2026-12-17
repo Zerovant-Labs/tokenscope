@@ -1,0 +1,3 @@
+# Maintainers whose signature verifies a release, in OpenSSH "allowed signers" format:
+#   <email> <key type> <public key>
+# Empty on purpose: add a public key in a reviewed change before the first signed release.
