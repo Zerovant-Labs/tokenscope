@@ -1707,11 +1707,15 @@ correction is adopted. No release and no RG-1 approval is authorized.
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.
 
-- **The accepted O09 evidence does not cover Web [#27](https://github.com/Zerovant-Labs/tokenscope-web/pull/27)**
-  (draft head `32ec15e`, not merged). No independent verification of it has been found. Web reports
-  that in a scratch copy 8 of the evidence's 9 tests stop in setup at `409 no content stored`,
-  because a download grant now needs stored content. Its upload, download and delete routes have
-  implementer tests only. Covering it needs the verifier to add the upload step and run again.
+- **Updated O09 verification for Web [#27](https://github.com/Zerovant-Labs/tokenscope-web/pull/27)**
+  (head `32ec15e`, merged at `983cec3`): the owner reports it **passed with 516 assertions and 267
+  HTTP requests** and asked Master to record it. The updated report and test files **have not been
+  located**, so their content, revision and independence are not checked here. The committed evidence
+  remains the `b5eeca5` set, which does not run unchanged against #27. O09 stays partial. This
+  corrects an earlier entry that said no verification of #27 existed.
+- **O15 to O17**: the Web session relays the owner's words "Accept the current synthetic
+  implementation scope of O15-O17 while retaining documented production limitations." Dispositions
+  are unchanged until the owner confirms it to Master.
 - The owner authorized internal, **synthetic-only** development of **O19, W02 and WEB16**, in
   dependency order (O19 after O16; W02 after O08, O09 and O15 to O17; WEB16 after W02). O23 and every
   production acceptance requirement stay. No customer activation, real customer data, hosted
