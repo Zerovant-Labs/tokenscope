@@ -1684,8 +1684,8 @@ open.
 ### Progress
 
 [Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
-25 blocked by another task, 19 by an owner decision, 10 partial, 9 deferred,
-3 blocked after review and 1 recurring.
+24 blocked by another task, 18 by an owner decision, 10 partial, 9 deferred,
+3 blocked after review, 2 excepted for `0.2.0` and 1 recurring.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1704,6 +1704,13 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Self-verification and exception for 0.2.0
+
+The owner reports verifying candidate `5a3b421` personally and excepted independent verification
+(R19, V11) for that candidate only. This is self-verification; no platform details or receipts were
+given. R19 and V11 are not completed. No release approval or publication.
+[Approval package](release-approval-0.2.0.md)
 
 ## Replacement candidate and M04-9 receipt
 

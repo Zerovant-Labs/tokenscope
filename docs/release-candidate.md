@@ -5,7 +5,7 @@ Status as of 2026-12-17, after nomination of candidate `5a3b421`. Read each clai
 | Label | What it covers | State |
 | --- | --- | --- |
 | [Qualification candidate](#qualification-candidate-020) | The nominated revision `5a3b421`, its evidence and what blocks it | Hosted checks and R04 run passed. Not approved. |
-| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 accepted. R19 and V11 not done. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 accepted. R19 and V11 excepted for this candidate. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
@@ -63,11 +63,11 @@ checks passed. From an empty directory and environment:
 - The three RG-1 declarations: each declared scope `satisfied`, each strict report exit `1` for the
   expected negative controls.
 
-### R19 and V11: not done
+### R19 and V11: excepted for this candidate, not met
 
-No independent verifier or clean environment has been used. The
-[checklist](security/independent-verification.md) is filled in for this candidate, and the files are
-in the owner's local evidence folder `release-0.2.0-5a3b421`, `SHA256SUMS` `d9893dcf9696df033b95a0bc4384ea431e4428d90f44de6aa7856e6fc945d907`.
+No independent verifier or clean environment was used. The owner reports verifying the candidate
+personally, which is **self-verification**, with no recorded platforms or outputs, and authorized an
+exception for `5a3b421` only. [Record](release-approval-0.2.0.md#exception-independent-verification-r19-v11).
 
 ## Release acceptance gate (RG-1)
 
@@ -85,10 +85,12 @@ in the owner's local evidence folder `release-0.2.0-5a3b421`, `SHA256SUMS` `d989
 | Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) covers check outcomes, declarations and producer versions |
 | Open findings and residual risk | Listed below. **None accepted** |
 | Rollback | Described below |
+| Independent verification (R19, V11) | **Excepted** for this candidate only; not met |
 | Human approval | **Not given.** Designation is not approval |
 
-**Result: the evidence criteria are met for the declared scope. The gate is not passed: it needs a
-decision on the dependency dispositions and residual risk, and the approver's record.**
+**Result: the evidence criteria are met for the declared scope, with independent verification
+excepted. The gate is not passed until the approver completes the
+[approval record](release-approval-0.2.0.md#approval-record-approver-completes).**
 
 ### Dependency dispositions
 
@@ -142,9 +144,7 @@ These hold for any `0.2.0` candidate on these pins.
 
 ### Open before release
 
-- Independent [R19 and V11](security/independent-verification.md).
-- The approver's decision on dependencies, residual risks and RG-1.
-- The [owner decision sheet](release-decisions.md).
+The [release approval package](release-approval-0.2.0.md#blockers-and-governance-decisions) lists them.
 
 ### Build attestation
 
@@ -489,22 +489,22 @@ The maintainer selects the public release version and tag.
 
 ## Draft release notes
 
-For `0.2.0`. **Draft: nothing is released, and the replacement candidate is not yet built.** The
-full list is in the [changelog](../CHANGELOG.md).
+For `0.2.0`, candidate `5a3b421`. **Nothing is released.** The full list is in the
+[changelog](../CHANGELOG.md).
 
-- **Scanner results changed.** `ok` now means at least one amount was compared. Replays with
-  nothing to compare are `not-compared` and do not count, so a scan can have no score where an
-  earlier build showed 100. An earlier `ok` or 100 does not show that anything was compared.
-- **Escrow scan exit codes.** A program's own refusal is no longer a violation; a failed `init`
-  now warns.
-- **Required-property declarations** can be validated, recorded during `run` and reported
-  separately from campaign disposition. A declaration must name the running build's lock.
+- **Scanner results changed.** `ok` now means at least one amount was compared. Replays with nothing
+  to compare are `not-compared` and do not count, so a scan can have no score where an earlier build
+  showed 100. An earlier `ok` or 100 does not show that anything was compared.
+- **Escrow scan exit codes.** A program's own refusal is no longer a violation; a failed `init` warns.
+- **Required-property declarations** can be validated, recorded during `run` with a reason for each
+  inapplicable position, and reported separately from campaign disposition.
 - **Saved evidence** can be read and compared without running anything.
-- **Distribution.** Archives carry checksums, an SBOM and unsigned provenance.
-- **Limits.** No release has passed qualification. Generic execution has no memory ceiling or
-  isolation. The HTTP provider is not accepted for production. Nothing here is a certification.
-
-Notes drafted at `a6a52e0` for `0.1.0` are superseded and remain in git history.
+- **Verification.** Linux x86-64 and macOS arm64 archives. **No independent verification was done.**
+  The maintainer verified the candidate themselves under a one-time exception.
+- **Provenance** is unsigned and unattested. Checksums detect corruption, not who built a file.
+- **Version label.** Reports name `tokenscope 0.1.0`, the Framework producer; the product is `0.2.0`.
+- **Limits.** Pre-1.0. Generic execution has no memory ceiling or isolation. The HTTP provider is not
+  accepted for production. Excluded positions were not evaluated. Nothing here is a certification.
 
 ## Local macOS arm64 distribution
 

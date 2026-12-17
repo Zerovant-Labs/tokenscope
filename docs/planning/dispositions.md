@@ -7,11 +7,12 @@ file holds its current disposition. Update both counts and rows together.
 | Disposition | Count |
 | --- | --- |
 | Completed | 179 |
-| Blocked by another task | 25 |
-| Blocked by owner decision | 19 |
+| Blocked by another task | 24 |
+| Blocked by owner decision | 18 |
 | Partial | 10 |
 | Deferred research | 9 |
 | Blocked (reviewed) | 3 |
+| Excepted for 0.2.0 | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -34,7 +35,7 @@ file holds its current disposition. Update both counts and rows together.
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
-| R19 | Blocked by owner decision | — | tokenscope:R04 |
+| R19 | Excepted for 0.2.0 | — | not met; owner exception for candidate 5a3b421 only |
 | R20 | Blocked by another task | C04, C06 | tokenscope:C04, tokenscope:C06 (ultimately owner: tokenscope:C02, tokenscope:C05) |
 | C01 | Completed | — | — |
 | C02 | Blocked by owner decision | — | — |
@@ -104,7 +105,7 @@ file holds its current disposition. Update both counts and rows together.
 | V05 | Completed | — | — |
 | V08 | Completed | — | — |
 | V09 | Completed | — | — |
-| V11 | Blocked by another task | R19 | tokenscope:R19 (ultimately owner: tokenscope:R04) |
+| V11 | Excepted for 0.2.0 | R19 | not met; owner exception for candidate 5a3b421 only |
 | V17 | Completed | — | — |
 | V18 | Partial | O11, O12 | Linux and container enforcement unverified; tenants sharing an output directory silently replace each other's campaign. |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |

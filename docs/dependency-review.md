@@ -336,3 +336,7 @@ All six reach the shipped CLI through Mollusk 0.16.2.
 | --- | --- |
 | Responsible role | Product maintainer |
 | Review | By 2027-03-15, at every relevant lock or toolchain change, and before a release |
+
+For candidate `5a3b421`, the release dispositions are
+[proposed for acceptance](release-approval-0.2.0.md#dependency-dispositions-for-this-release) with its
+approval. They are not accepted until the approver records it.
