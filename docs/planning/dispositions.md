@@ -1,18 +1,18 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `5ded726`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `a6a2b2f`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
 | Completed | 191 |
-| Blocked by another task | 23 |
-| Partial | 9 |
+| Blocked by another task | 21 |
+| Partial | 12 |
 | Deferred research | 9 |
-| Blocked by owner decision | 4 |
 | Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
+| Blocked by owner decision | 3 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
 
@@ -250,7 +250,7 @@ file holds its current disposition. Update both counts and rows together.
 
 | ID | Disposition | Unmet prerequisites | Note |
 | --- | --- | --- | --- |
-| A06 | Blocked by owner decision | tokenscope:O23 | tokenscope:O23 |
+| A06 | Partial | tokenscope:O23 | architecture approved for internal use; Web draft PR #25 unmerged |
 | WEB01 | Completed | — | — |
 | WEB02 | Completed | — | accepted by the owner; adopted in M04-10 |
 | WEB03 | Completed | — | — |
@@ -276,8 +276,8 @@ file holds its current disposition. Update both counts and rows together.
 | WEB23 | Completed | — | — |
 | W01 | Completed | — | — |
 | W02 | Blocked by another task | O08, O09, O15, O16, O17 | tokenscope-web:O08, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
-| O08 | Blocked by another task | A06 | tokenscope-web:A06 (ultimately owner: tokenscope:O23) |
-| O09 | Blocked by another task | O08, A06 | tokenscope-web:O08, tokenscope-web:A06 (ultimately owner: tokenscope:O23) |
+| O08 | Partial | A06 | partially implemented in Web draft PR #25; O08 provider and O09 independence unmet |
+| O09 | Partial | O08, A06 | partially implemented in Web draft PR #25; O08 provider and O09 independence unmet |
 | O15 | Blocked by another task | O09 | tokenscope-web:O09 (ultimately owner: tokenscope:O23) |
 | O16 | Blocked by another task | O15, tokenscope:O23 | tokenscope-web:O15 (ultimately owner: tokenscope:O23) |
 | O17 | Blocked by another task | O09, O16 | tokenscope-web:O09, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
