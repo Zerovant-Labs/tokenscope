@@ -6,8 +6,8 @@ Nothing is reported as verified without evidence recorded here.
 ## Current Level 1–2 status
 
 - **Current.** Candidate [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), version `0.2.0`, with Framework `c263de2`, Scan `67fa1ef` and Web
-  `bbd298a`. Hosted checks and a macOS arm64 run passed. Not independently verified, approved,
-  signed or released. [Release handoff](release-candidate.md) · [Decisions](release-decisions.md)
+  `bbd298a`. Published as the early evaluation prerelease `v0.2.0`.
+  Not independently verified or signed. [Release handoff](release-candidate.md) · [Decisions](release-decisions.md)
 - **Level 1, historical.** Candidate `a6a52e0` passed local workspace, release,
   and macOS arm64 distribution checks before the migration. The hosted
   follow-up matched the Dalek failure and removed four host audit warnings
@@ -1683,9 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
-23 blocked by another task, 16 by an owner decision, 12 partial, 9 deferred,
-3 blocked after review, 3 excepted for `0.2.0` and 1 recurring.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 182 completed, 23 blocked by another task, 15 blocked by owner decision, 10 partial, 9 deferred research, 3 excepted for 0.2.0, 3 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1704,6 +1702,13 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## 0.2.0 publication
+
+Planning revision TS-R2-7CB93BB6-P01. The owner confirmed that vulnerability report notifications
+reach the response owner, clearing B3. [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0) was published on `5a3b421a046dde861898eac5365467e1f5073d92` as a prerelease with twelve
+verified assets. R05, R06 and O07 are recorded complete. R05 is complete for this release with
+V11 excepted, R20 waived and C02/C03 open. R19, V11 and R20 are not completed.
 
 ## 0.2.0 approval
 

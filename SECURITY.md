@@ -16,8 +16,7 @@ Their known test behavior is documented in the [local demo](docs/demo.md) and
 Report privately with
 [**Report a vulnerability**](https://github.com/Zerovant-Labs/tokenscope/security/advisories/new).
 GitHub private vulnerability reporting was enabled on 2026-12-17. The response owner is **Ayush
-Verma**. **Delivery of its notifications to the response owner is not yet confirmed**, so do not
-treat the channel as monitored until this notice is removed.
+Verma**, who confirmed the same day that its notifications reach them.
 
 Do not put technical details about an undisclosed vulnerability in a public issue, pull request or
 commit. If the private form is unavailable, open an issue titled **Security contact request** with
@@ -40,10 +39,10 @@ project's disclosure process.
 
 ## Supported versions
 
-Until a release is published, only the latest commit of the default branch is supported. From the
-first release, the
+[`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0) is an early evaluation prerelease, not a supported release. Fixes go to the latest commit of
+the default branch. The
 [product support and update policy](docs/component-updates.md#product-support-and-update-policy)
-applies. `0.2.0` is an early evaluation prerelease.
+applies from the first full release.
 
 ## Disclosure policy
 

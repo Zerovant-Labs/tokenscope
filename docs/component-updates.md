@@ -32,7 +32,8 @@ in both provider and consumer before the product adopts them.
 ## Product support and update policy
 
 Approved by the owner under TS-R2-7CB93BB6-P01 (R16). It covers the TokenScope product. **No
-release exists yet**, so no release is supported under it. Until the first one, only the latest
+full release exists yet**, so no release is supported under it. `v0.2.0` is an early evaluation
+prerelease. Until the first full release, only the latest
 commit of the default branch is supported, as the [security policy](../SECURITY.md#supported-versions)
 says. Choosing a tag, publishing artifacts and qualifying platforms are separate decisions (R05,
 R04, R19, V11).

@@ -1,22 +1,21 @@
 # TokenScope release candidate
 
-Status as of 2026-12-17, after nomination of candidate `5a3b421`. Read each claim under its label.
+Status as of 2026-12-17, after publication of `v0.2.0`. Read each claim under its label.
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| [Qualification candidate](#qualification-candidate-020) | The nominated revision `5a3b421`, its evidence and what blocks it | Hosted checks and R04 run passed. Not approved. |
+| [Qualification candidate](#qualification-candidate-020) | The nominated revision `5a3b421`, its evidence and what blocks it | Approved and published as a prerelease. |
 | [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 accepted. R19 and V11 excepted for this candidate. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
-| Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
+| Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0), prerelease. |
 
-**The candidate is not approved for release**, and it cannot be while the
-[open items](#open-before-release) remain. `b3df807` is
-[historical](#historical-candidate-b3df807).
+**Published** on 2026-12-17 as [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0), an early evaluation prerelease, with independent
+verification excepted. `b3df807` is [historical](#historical-candidate-b3df807).
 
 ## Qualification candidate 0.2.0
 
-Nominated under TS-R2-7CB93BB6-P01: [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), version `0.2.0`. **It is not released, signed, tagged or
-approved.**
+Nominated under TS-R2-7CB93BB6-P01: [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), version `0.2.0`. **Approved and published as a
+prerelease. It is not signed or independently verified.**
 
 | Frozen input | Value |
 | --- | --- |
@@ -86,11 +85,10 @@ exception for `5a3b421` only. [Record](release-approval-0.2.0.md#exception-indep
 | Open findings and residual risk | Listed below. **None accepted** |
 | Rollback | Described below |
 | Independent verification (R19, V11) | **Excepted** for this candidate only; not met |
-| Human approval | **Approved** by Ayush Verma, 2026-12-17, subject to clearing B3 |
+| Human approval | **Approved** by Ayush Verma, 2026-12-17; its condition B3 cleared the same day |
 
 **Result: the evidence criteria are met for the declared scope, with independent verification
-excepted. Approved subject to clearing B3, confirmation that vulnerability reports reach the
-response owner. [Approval record](release-approval-0.2.0.md#approval-record).**
+excepted. Approved; B3 is cleared. [Approval record](release-approval-0.2.0.md#approval-record).**
 
 ### Dependency dispositions
 
@@ -120,8 +118,8 @@ Paths, applicability and mitigations are in the [register](dependency-review.md#
 
 ### Rollback
 
-No release exists, so nothing published needs withdrawing. To withdraw the candidate, keep users on
-a source build and record the withdrawal here. Reverting M04-9 with its export approval restores
+To withdraw `v0.2.0`, mark the GitHub prerelease as withdrawn in its notes, keep users on a source
+build and record the withdrawal here. Reverting M04-9 with its export approval restores
 Framework `50425c1` and Scan `e1f3606`, and RG-1 evidence is then incomplete again. Never move a tag.
 Saved campaigns are not rewritten by either direction.
 
@@ -142,9 +140,10 @@ These hold for any `0.2.0` candidate on these pins.
 - **Excluded positions were not evaluated.** The `0.2.0` scope is the built-in escrow only; its
   results say nothing about generic targets.
 
-### Open before release
+### Open after publication
 
-The [release approval package](release-approval-0.2.0.md#blockers-and-governance-decisions) lists them.
+- Independent [R19 and V11](security/independent-verification.md): excepted, not met.
+- C02, C03, C04, C06 stay open. R20 is waived for this candidate only.
 
 ### Build attestation
 
@@ -489,7 +488,7 @@ The maintainer selects the public release version and tag.
 
 ## Draft release notes
 
-For `0.2.0`, candidate `5a3b421`. **Nothing is released.** The full list is in the
+For [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0), published 2026-12-17. The full list is in the
 [changelog](../CHANGELOG.md).
 
 - **Scanner results changed.** `ok` now means at least one amount was compared. Replays with nothing

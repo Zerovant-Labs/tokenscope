@@ -7,9 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.0] - in qualification, not released
+## [0.2.0] - 2026-12-17, early evaluation prerelease
 
-Selected on 2026-12-17 as the next version to qualify. No tag or release exists.
+Published as [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0) on `5a3b421`: unsigned, not independently verified, limited property coverage.
 
 A declaration written for an earlier build names an earlier product lock. The `0.2.0` lock differs,
 so update `runtime.dependency_lock_sha256` in new declarations. Keep saved declarations and their
@@ -65,7 +65,7 @@ applies from the next release.
 
 ### Known limitations
 
-- Pre-1.0, no release, and no platform has completed final release qualification.
+- Pre-1.0. No platform has completed independent release qualification.
 - Generic execution has no memory ceiling, interrupting deadline or filesystem and network
   isolation, and is disabled in the terminal UI.
 - The HTTP provider has no customer authorization, native TLS or tenant isolation, and is not
