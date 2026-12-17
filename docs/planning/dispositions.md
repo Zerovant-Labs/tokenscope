@@ -6,11 +6,11 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 194 |
+| Completed | 195 |
 | Partial | 21 |
 | Blocked by another task | 9 |
 | Deferred research | 9 |
-| Awaiting acceptance | 5 |
+| Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
 | Blocked by owner decision | 2 |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Awaiting acceptance | — | live devnet read evidence merged in Scan #21 (`23049e3`, docs only); Web's agent review found it compatible with two unfixed Web discrepancies (sequence cursor, "None recorded" label); the handoff Reviewer field still reads Pending and no independent human review exists. Awaiting owner acceptance; live change, lag, rate-limit, closed-program and mainnet cases not exercised |
+| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. Follow-up in Web: sequence handling and the \"Not compared\" wording |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |

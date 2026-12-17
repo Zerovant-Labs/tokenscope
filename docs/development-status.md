@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 21 partial, 9 blocked by another task, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 21 partial, 9 blocked by another task, 9 deferred research, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1840,8 +1840,14 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   "track the last sequence seen"; and Web labels an unverifiable event's Changed column "None recorded", which
   could read as unchanged, where "Not compared" is intended, and its contract text still says live collection
   was never exercised. This is an agent review from existing evidence, **not an independent human review**.
-  Scan's record still shows the Reviewer as Pending. **S11 stays awaiting
-  acceptance**, now an owner decision. The Scan pin stays at `66b3105`, because #21 changes no code.
+  Scan's record still shows the Reviewer as Pending.
+  **The owner then accepted S11** within its implemented read-only monitoring scope, on the basis of Scan #20,
+  the #21 devnet evidence and Web's review. The review is agent-based and **no independent human review is
+  claimed.** Not accepted and kept separate: hosted monitoring, notification delivery, scheduling, automatic
+  retests and production readiness. **Follow-up for Web:** keep a sequence cursor and detect gaps (or document the
+  idempotent whole-file import), relabel the unverifiable Changed column "Not compared", update its contract text
+  for the devnet sample, and state one Scan state file per engagement. Scan's Reviewer field is unchanged
+  by this record. The Scan pin stays at `66b3105`, because #21 changes no code.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
