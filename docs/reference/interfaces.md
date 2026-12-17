@@ -77,8 +77,8 @@ code and header.
 | `OPTIONS` | `204` for any path. |
 
 The browser consumer's reference is the Web component's
-[HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/d406fa49f6fa814fb7a768fc2c453e1d15c042da/docs/http-contract-v1.md)
-and its [synthetic fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/d406fa49f6fa814fb7a768fc2c453e1d15c042da/tests/http-v1.json),
+[HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/http-contract-v1.md)
+and its [synthetic fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/tests/http-v1.json),
 at the revision the product pins. The product owns the provider. Web owns the
 consumer.
 
@@ -89,7 +89,7 @@ consumer.
 | Scenarios, findings, traces, campaigns, reports and corpus cases, schema version 1 | [FORMAT.md](../../FORMAT.md). Framework owns the semantics. |
 | JSON, text, Markdown, JUnit and SARIF report projections | [FORMAT.md](../../FORMAT.md) |
 | Declarations, saved-evidence projections and instruction coverage | [FORMAT.md](../../FORMAT.md#required-property-declarations) |
-| `ScanReport`, carried by `/api/scan` | The Scan component. The [HTTP contract](../http-contract.md) lists the fields. |
+| `ScanReport`, carried by `/api/scan` | The Scan component. The [HTTP contract](../http-contract.md) lists the fields, and [FORMAT.md](../../FORMAT.md) the check outcomes and score rule. |
 | `GenericBatchSpec`, the body of `POST /api/sbf-run` | The Framework generic target guide. |
 
 ## Trust boundaries

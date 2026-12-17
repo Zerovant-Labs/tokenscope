@@ -30,6 +30,14 @@ applies from the next release.
 - A declaration must name the lock of the running build. The lock changes with dependency
   updates, so declarations need updating after them. [Product lock identity](FORMAT.md#product-lock-identity)
 - Terminal text output shows control and direction characters from input files as visible escapes.
+- **Scan comparison eligibility.** A check is `ok` only when at least one amount was compared. A
+  successful replay with nothing to compare is now `not-compared`, which does not count toward a
+  score. A report with no eligible check has no score, where it could show 100 before. In the
+  built-in escrow layout a program's own refusal (custom code 6000 or higher) is no longer a
+  violation, and a failed `init` now adds a warning finding. [Scanner outcomes](https://github.com/Zerovant-Labs/tokenscope-scan/blob/e1f3606511857ab740e94c6892b50adba7cc9946/docs/scanner.md#interpreting-autoscan-results)
+- **Earlier `ok` results.** Saved reports are not rewritten. An `ok` from an earlier build does not
+  by itself show that an amount was compared, and a 100 score from one may rest on no comparison.
+  Scan again to find out. The web page shows `not-compared` as an unrecognized, uncounted outcome.
 
 ### Added
 
