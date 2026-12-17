@@ -206,3 +206,16 @@ under HANDOFF-1. Producer `tokenscope:O10` supplies the isolation policy to `tok
 network, filesystem and artifact policy to `tokenscope:O22` and
 `tokenscope:V18`. Owner acceptance is pending for both. Reverting the
 files withdraws the policy and changes no behavior.
+
+## Linux and container measurements, 2026-12-17
+
+The container boundary and the isolation checks were measured on Linux
+([limits and boundary](workload-limits.md#linux-and-container-measurements-2026-12-17)). The
+isolation check gave 26 passes, no failures and two gaps in the product as built:
+
+- A client that disconnects does not cancel the work it started.
+- Tenants sharing an output directory replace each other's campaign. **Give each tenant its own
+  output directory.**
+
+Access denial, public mode, recovery after a kill and writes staying inside each run's own output
+directory passed. No deployment exists, and these gaps block accepting one.

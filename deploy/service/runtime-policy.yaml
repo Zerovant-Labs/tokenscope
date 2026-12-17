@@ -82,3 +82,9 @@ artifacts:
   directory_access: operator-only
   public_upload_of_engagement_output: forbidden
   sandbox_output: one operator-controlled step, size-limited
+
+linux_container_verification:
+  date: "2026-12-17"
+  product_revision: "5ba91f95fa75cd3472cdcac2b3cec238818d69f0"
+  boundary_passed: true
+  isolation_gaps: [disconnect does not cancel, tenants sharing an output directory overwrite]

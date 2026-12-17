@@ -1,19 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `fcbaa94`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `b605e72`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 188 |
+| Completed | 190 |
 | Blocked by another task | 23 |
-| Partial | 10 |
 | Deferred research | 9 |
 | Blocked by owner decision | 7 |
+| Partial | 6 |
+| Awaiting acceptance | 4 |
 | Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 3 |
-| Awaiting acceptance | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -37,14 +37,14 @@ file holds its current disposition. Update both counts and rows together.
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
 | R19 | Excepted for 0.2.0 | — | not met; owner exception for candidate 5a3b421 only |
-| R20 | Excepted for 0.2.0 | C04, C06 | waived for candidate 5a3b421; C04 and C06 stay open |
+| R20 | Excepted for 0.2.0 | — | waived for candidate 5a3b421; C04 and C06 stay open |
 | C01 | Completed | — | — |
 | C02 | Completed | — | owner decided scope, license and retention |
 | C03 | Completed | — | published on v0.2.0; anonymous retrieval verified; hosted offline build reused |
-| C04 | Awaiting acceptance | — | public verification builds only the frozen snapshot; current-tree checks move at C07 |
+| C04 | Completed | — | accepted by the owner |
 | C05 | Completed | — | private repository and least-privilege GitHub App provisioned and verified |
-| C06 | Awaiting acceptance | — | rehearsal passed; authorized retrieval not provably dependent on the App while components are public |
-| C07 | Blocked by owner decision | C04, C06 | — |
+| C06 | Completed | — | evidence accepted; consolidated private verification passed at daf9640 |
+| C07 | Blocked by owner decision | — | deferred; readiness and rollback recorded |
 | C08 | Completed | — | rulesets and settings applied on all four repositories |
 | C09 | Completed | — | accepted for the macOS-only demonstration |
 | C10 | Completed | — | — |
@@ -87,10 +87,10 @@ file holds its current disposition. Update both counts and rows together.
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
-| O11 | Partial | — | Linux, cgroup, process-count and temporary-space limits unverified; deployment values unset (owner). |
-| O12 | Partial | — | The intended deployment boundary is not verified. |
+| O11 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
+| O12 | Awaiting acceptance | — | measured on Linux and in a container; see workload documents |
 | O13 | Completed | — | — |
-| O14 | Partial | — | No access review performed and cadence unset (owner). Secret scanning and push protection are disabled today. |
+| O14 | Awaiting acceptance | — | access review done; default permission reduced |
 | O18 | Partial | — | Protected readiness, metrics and alerts are specified, not implemented. |
 | O20 | Blocked by owner decision | O14 | tokenscope:O07 |
 | O21 | Partial | R15 | R10 open; register cites an earlier lock; 90-day review cadence unapproved; nothing enforces the crypto-bigint exception. |
@@ -108,7 +108,7 @@ file holds its current disposition. Update both counts and rows together.
 | V09 | Completed | — | — |
 | V11 | Excepted for 0.2.0 | R19 | not met; owner exception for candidate 5a3b421 only |
 | V17 | Completed | — | — |
-| V18 | Partial | O11, O12 | Linux and container enforcement unverified; tenants sharing an output directory silently replace each other's campaign. |
+| V18 | Awaiting acceptance | O11, O12 | measured; two product gaps recorded |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
