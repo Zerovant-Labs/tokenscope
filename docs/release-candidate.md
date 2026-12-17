@@ -86,11 +86,11 @@ exception for `5a3b421` only. [Record](release-approval-0.2.0.md#exception-indep
 | Open findings and residual risk | Listed below. **None accepted** |
 | Rollback | Described below |
 | Independent verification (R19, V11) | **Excepted** for this candidate only; not met |
-| Human approval | **Not given.** Designation is not approval |
+| Human approval | **Approved** by Ayush Verma, 2026-12-17, subject to clearing B3 |
 
 **Result: the evidence criteria are met for the declared scope, with independent verification
-excepted. The gate is not passed until the approver completes the
-[approval record](release-approval-0.2.0.md#approval-record-approver-completes).**
+excepted. Approved subject to clearing B3, confirmation that vulnerability reports reach the
+response owner. [Approval record](release-approval-0.2.0.md#approval-record).**
 
 ### Dependency dispositions
 

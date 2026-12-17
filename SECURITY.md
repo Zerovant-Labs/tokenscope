@@ -13,26 +13,17 @@ Their known test behavior is documented in the [local demo](docs/demo.md) and
 
 ## Reporting
 
-GitHub private vulnerability reporting is the preferred channel. **It is not enabled and nobody
-is confirmed to be monitoring it.** It counts as monitored only once a named responsible person
-has confirmed that its notifications reach them.
+Report privately with
+[**Report a vulnerability**](https://github.com/Zerovant-Labs/tokenscope/security/advisories/new).
+GitHub private vulnerability reporting was enabled on 2026-12-17. The response owner is **Ayush
+Verma**. **Delivery of its notifications to the response owner is not yet confirmed**, so do not
+treat the channel as monitored until this notice is removed.
 
-Share technical details about an undisclosed vulnerability through a private
-channel.
+Do not put technical details about an undisclosed vulnerability in a public issue, pull request or
+commit. If the private form is unavailable, open an issue titled **Security contact request** with
+no technical details and ask for a private channel.
 
-- On GitHub, use **Report a vulnerability** when available. If the private
-  reporting form is unavailable, open an issue titled **Security contact
-  request** with no technical details and ask for a private channel.
-  [GitHub security advisories](https://github.com/Zerovant-Labs/tokenscope/security/advisories)
-- On other hosts, use the host's private message or confidential issue feature.
-
-GitHub reported private vulnerability reporting disabled on 2026-12-09 and
-again on 2026-12-15. The maintainer needs to enable it and confirm a monitored
-contact before the first public release. No release is published.
-[Release handoff](docs/release-candidate.md#hosted-status-and-remaining-release-gates)
-
-Include the version (`tokenscope --version`), command, and a minimal input file
-in the private report. Response times depend on maintainer availability.
+Include the version (`tokenscope --version`), the command and a minimal input file.
 
 ## Known, accepted dependency advisory
 
@@ -49,19 +40,19 @@ project's disclosure process.
 
 ## Supported versions
 
-No release exists, so only the latest commit of the default branch is supported. From the first
-release, the [product support and update policy](docs/component-updates.md#product-support-and-update-policy)
-applies.
+Until a release is published, only the latest commit of the default branch is supported. From the
+first release, the
+[product support and update policy](docs/component-updates.md#product-support-and-update-policy)
+applies. `0.2.0` is an early evaluation prerelease.
 
-## Disclosure handling (draft, not adopted)
+## Disclosure policy
 
-A draft for the owner (O07). It commits to nothing until adopted.
-
-| Step | Draft rule | Still to decide |
-| --- | --- | --- |
-| Receive | Reports arrive privately. No technical detail goes into a public issue, pull request or commit before a fix. | Named response owner and backup |
-| Acknowledge | Confirm receipt to the reporter. | Time target, if any. None is promised now. |
-| Assess | Reproduce, rate impact, record affected versions. | Who decides severity |
-| Fix | Correct the supported versions under the support policy. | |
-| Disclose | Agree timing with the reporter, then publish an advisory with affected versions and the fix. | Default maximum embargo |
-| Credit | Credit the reporter if they wish. | |
+| Step | Rule |
+| --- | --- |
+| Receive | Reports arrive privately. No technical detail becomes public before a fix or an agreed date. |
+| Owner | Ayush Verma. There is no backup responder. |
+| Acknowledge | The owner confirms receipt to the reporter. No response time is promised. |
+| Assess | The owner reproduces the report, decides severity and records the affected versions. |
+| Fix | Supported versions are corrected under the support policy. |
+| Disclose | Timing is agreed with the reporter. An advisory then names the affected versions and the fix. |
+| Credit | The reporter is credited if they wish. |

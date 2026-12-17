@@ -7,12 +7,12 @@ file holds its current disposition. Update both counts and rows together.
 | Disposition | Count |
 | --- | --- |
 | Completed | 179 |
-| Blocked by another task | 24 |
-| Blocked by owner decision | 18 |
-| Partial | 10 |
+| Blocked by another task | 23 |
+| Blocked by owner decision | 16 |
+| Partial | 12 |
 | Deferred research | 9 |
+| Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 3 |
-| Excepted for 0.2.0 | 2 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -27,7 +27,7 @@ file holds its current disposition. Update both counts and rows together.
 | R03 | Completed | — | — |
 | R04 | Completed | — | accepted for candidate 5a3b421; the b3df807 receipt stays historical |
 | R05 | Blocked by owner decision | R06, R20, V11, C02, C03 | — |
-| R06 | Blocked by owner decision | — | — |
+| R06 | Partial | — | enabled and owner designated; notification delivery unconfirmed |
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
@@ -36,7 +36,7 @@ file holds its current disposition. Update both counts and rows together.
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
 | R19 | Excepted for 0.2.0 | — | not met; owner exception for candidate 5a3b421 only |
-| R20 | Blocked by another task | C04, C06 | tokenscope:C04, tokenscope:C06 (ultimately owner: tokenscope:C02, tokenscope:C05) |
+| R20 | Excepted for 0.2.0 | C04, C06 | waived for candidate 5a3b421; C04 and C06 stay open |
 | C01 | Completed | — | — |
 | C02 | Blocked by owner decision | — | — |
 | C03 | Blocked by owner decision | C02 | — |
@@ -84,7 +84,7 @@ file holds its current disposition. Update both counts and rows together.
 | O04 | Completed | — | accepted after correction |
 | O05 | Blocked by owner decision | O23 | tokenscope:O23 |
 | O06 | Completed | — | accepted after correction |
-| O07 | Blocked by owner decision | R06 | — |
+| O07 | Partial | R06 | disclosure policy finalized; monitoring unconfirmed |
 | O10 | Completed | — | — |
 | O11 | Partial | — | Linux, cgroup, process-count and temporary-space limits unverified; deployment values unset (owner). |
 | O12 | Partial | — | The intended deployment boundary is not verified. |
