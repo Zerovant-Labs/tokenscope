@@ -12,6 +12,9 @@ use serde_json::Value;
 const FIXED: &str = "demo-escrow-corrected";
 const VULNERABLE: &str = "demo-escrow-vulnerable";
 const STEPS: [usize; 3] = [1, 2, 3];
+/// Negative controls of the core suite: the program must reject them. Neither records an expected
+/// rejection, so the campaign disposition counts both as unexpected.
+const REJECTING: [&str; 2] = ["sc_e99524a2d85aa6bc", "sc_1666d09bddca0d0d"];
 const PROPERTIES: [&str; 6] = [
     "INV-ACCT-001",
     "INV-SOLV-001",
@@ -187,9 +190,21 @@ fn replacement_scope_accounts_for_every_position_with_a_reason() {
             }
         }
         let (code, xml) = strict(&out, &path);
-        assert_eq!(code, 0, "{xml}");
         assert!(xml.contains(&property("declared_scope", "satisfied")), "{xml}");
-        assert!(xml.contains(&property("campaign_disposition", "accepted")), "{xml}");
+        // The scope is satisfied, but the campaign is not accepted, only because of `REJECTING`.
+        let not_passed: Vec<&str> = campaign["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|run| run["outcome"] != "pass")
+            .map(|run| {
+                assert_eq!(run["outcome"], "execution_failure", "{run}");
+                run["scenario_id"].as_str().unwrap()
+            })
+            .collect();
+        assert_eq!(not_passed, REJECTING);
+        assert_eq!(code, 1, "{xml}");
+        assert!(xml.contains(&property("campaign_disposition", "not_accepted")), "{xml}");
     }
     assert_eq!((scenarios.len(), held, excluded), (14, 60, 60));
 }
