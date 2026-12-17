@@ -1731,7 +1731,8 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
 - **Scan #20 (S11), merged as `66b3105`, not adopted.** It adds a local `Monitor`: subscriptions,
   finalized-slot collection, persisted change history, stale-report detection and notification events,
   with Monitor events version 1 beside unchanged SCAN-V1 reports. It has no scheduler, delivery channel,
-  hosted service or retest, live RPC collection has not been exercised, and its handoff reviewer is
+  hosted service or retest, live RPC collection had not been exercised at merge (one devnet sample is
+  recorded below), and its handoff reviewer is
   pending. **Correction:** the earlier ledger line "no collector, delivery or persistence" is outdated. The
   collector and persistence exist; delivery does not. S11 is awaiting acceptance, not partial. Master
   adopts it in a later M04.
@@ -1766,7 +1767,8 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   only with no screen-reader pass; O08, O09, O15 and O16 stay partial; O23 remains. Master has not adopted
   this Web revision, and I did not re-run Web's tests.
 - **S11 and WEB17**: Scan's implementation (#20, `66b3105`) is complete for its local scope and is the
-  producer for WEB17. Its limits carry over unchanged. Live RPC collection is unexercised and the handoff
+  producer for WEB17. Its limits carry over unchanged. Live RPC collection was unexercised at that time (see the devnet
+  evidence below) and the handoff
   reviewer is pending.
 - **O18, O20, D09 (second step)**: the monitor now ends each run with an availability summary of that run,
   not an uptime measurement. `scripts/check-exercise-record.py` (with a test) validates the O20 outcome
@@ -1790,7 +1792,7 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   to 32 configuration accounts, the `elf_sha256`, `upgrade_authority` and `configuration_sha256` fields (and
   loader and deploy slot) as change events with a sequence cursor, `stale` freshness restored only by
   `accept_report`, and a single `requires_human_approval` retest policy are present in Scan's source and tested
-  with a mocked source. The one gap is that **live RPC collection has never been exercised**, so the criterion's
+  with a mocked source. The one gap then was that **live RPC collection had never been exercised**, so the criterion's
   reading of public chain metadata is not demonstrated end to end. The handoff reviewer is also pending. S11 stays
   awaiting acceptance. A bounded read of a public program through the finalized read would close the gap, and it
   needs a decision because it calls an external RPC endpoint.
@@ -1832,7 +1834,13 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   closed program and mainnet; change detection still rests on the five synthetic monitor tests. Web reviewed
   the handoff against its WEB17 consumer and accepted with notes: its schema accepts only
   `requires_human_approval`, and subscription ids such as `sub-1` are unique only within one state file, so
-  import one state file per engagement. Scan's record still shows the Reviewer as Pending. **S11 stays awaiting
+  import one state file per engagement. Web's review of the handoff against merged WEB17 (`d58ed88`) found it compatible with no blocking
+  defect, and recorded two discrepancies that are not fixed: Web imports whole files idempotently on
+  (engagement, subscription, sequence) and keeps no cursor or gap detection, which differs from the handoff's
+  "track the last sequence seen"; and Web labels an unverifiable event's Changed column "None recorded", which
+  could read as unchanged, where "Not compared" is intended, and its contract text still says live collection
+  was never exercised. This is an agent review from existing evidence, **not an independent human review**.
+  Scan's record still shows the Reviewer as Pending. **S11 stays awaiting
   acceptance**, now an owner decision. The Scan pin stays at `66b3105`, because #21 changes no code.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16

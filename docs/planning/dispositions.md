@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Awaiting acceptance | — | live devnet read evidence merged in Scan #21 (`23049e3`, docs only); Web's consumer review accepted with notes, but the handoff Reviewer field still reads Pending. Awaiting owner acceptance; live change, lag, rate-limit, closed-program and mainnet cases not exercised |
+| S11 | Awaiting acceptance | — | live devnet read evidence merged in Scan #21 (`23049e3`, docs only); Web's agent review found it compatible with two unfixed Web discrepancies (sequence cursor, "None recorded" label); the handoff Reviewer field still reads Pending and no independent human review exists. Awaiting owner acceptance; live change, lag, rate-limit, closed-program and mainnet cases not exercised |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
