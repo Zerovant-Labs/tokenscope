@@ -56,6 +56,8 @@ jobs:
         run: cargo build --release --locked -p tokenscope-cli
       - name: Build the escrow and run TokenScope on it
         run: ./scripts/run-live-demo.sh target/release/tokenscope
+      - name: RG-1 scan regression case (SC02)
+        run: python3 scripts/rg1-scan-case.py target/release/tokenscope target/demo
       - name: Show findings
         if: always()
         run: |

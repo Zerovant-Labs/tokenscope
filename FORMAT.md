@@ -154,6 +154,14 @@ rejections without an invariant violation are skipped. Passing JUnit cases carry
 the applicability detail in `system-out`.
 
 
+## Producer and product versions
+
+`tokenscope_version` in saved artifacts, and `Tool Version` in reports, name the **Framework
+producer** that built the artifact: the version of its report crate, `0.1.0` at the pinned
+revision. It is not the product version. `tokenscope --version`, the archive and `/health` give the
+product version, `0.2.0`. The two move independently, and the product does not rewrite the
+producer's value. Identify a build by its revision and lock digest.
+
 ## JUnit evidence policy
 
 `tokenscope report <campaign-id> --format junit` takes `--junit-policy`:

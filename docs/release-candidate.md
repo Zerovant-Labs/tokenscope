@@ -101,7 +101,7 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 
 | RG-1 criterion | State |
 | --- | --- |
-| Declared revision, properties, cases, approver | Revision nominated. Properties frozen for the replacement. [Cases registered](security/rg1-regression-cases.md). **No approver.** |
+| Declared revision, properties, cases, approver | Revision nominated. Properties frozen for the replacement. [Cases registered](security/rg1-regression-cases.md). Designated approver: **Ayush Verma**. |
 | Hosted workflows on the exact revision | Passed |
 | Required-property evidence | **Incomplete. Blocks.** |
 | Regression cases | Two Framework corpus cases replayed and passed, two Scan tests passed hosted; two cases are not saved yet |
@@ -110,7 +110,7 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 | Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) describes the check outcomes; confirm for the replacement |
 | Residual risk and exceptions | **None accepted** |
 | Rollback | No earlier release exists. Withdraw the candidate and stay on source builds. |
-| Human approval | **Not given** |
+| Human approval | **Not given.** Ayush Verma is the designated release approver; designation is not approval. |
 
 **Result: the candidate does not pass RG-1.** Publication and reporting gates are also open.
 
@@ -134,8 +134,9 @@ the owner's authorization, and should be limited to the release candidate's buil
 
 - The Framework correction, Scan alignment, M04-9, a replacement candidate and its qualification.
 - Independent [R19 and V11](security/independent-verification.md).
-- Reports name the tool version `0.1.0`, taken from the Framework crate, while the product is
-  `0.2.0`. Decide before release whether that is acceptable.
+- Reports name `tokenscope 0.1.0`, the Framework producer's version, while the product is
+  `0.2.0`. The [format reference](../FORMAT.md#producer-and-product-versions) states the difference;
+  the report text itself does not.
 - Approver and dependency disposition.
 
 ### Steps, in order

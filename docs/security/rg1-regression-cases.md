@@ -1,8 +1,8 @@
 # RG-1 scope and regression cases
 
 Planning revision TS-R2-7CB93BB6-P01. For the replacement `0.2.0` candidate under
-[RG-1](assessment-methodology.md#regression-governance-developer-releases) 1.0. **Proposed: no
-approver is named and nothing here is approved.**
+[RG-1](assessment-methodology.md#regression-governance-developer-releases) 1.0. The designated release approver is
+**Ayush Verma**. **Proposed: nothing here is approved.**
 
 ## Frozen required-property scope
 
