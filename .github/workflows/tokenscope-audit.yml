@@ -1,10 +1,8 @@
 name: TokenScope Security Audit
 
 on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+  workflow_call:
+  workflow_dispatch:
   schedule:
     - cron: '0 6 * * 1'
 
@@ -46,6 +44,8 @@ jobs:
             tar xjf /tmp/pt.tar.bz2 -C "$HOME/.cache/solana/v1.58/platform-tools"
           fi
 
+      - name: Supply component source and dependencies from the published snapshot
+        run: python3 scripts/use-snapshot.py "$RUNNER_TEMP/public-inputs"
       - name: Build Demo Programs
         run: ./scripts/build-programs.sh
 
