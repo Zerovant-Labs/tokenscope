@@ -1,17 +1,18 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `69a1ebb`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `d314ee7`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
 | Completed | 191 |
-| Blocked by another task | 16 |
-| Partial | 14 |
+| Partial | 18 |
+| Blocked by another task | 10 |
 | Deferred research | 9 |
-| Awaiting acceptance | 8 |
+| Awaiting acceptance | 7 |
 | Excepted for 0.2.0 | 3 |
+| Ready for implementation | 3 |
 | Blocked by owner decision | 2 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
@@ -266,21 +267,21 @@ file holds its current disposition. Update both counts and rows together.
 | WEB13 | Completed | — | — |
 | WEB14 | Completed | — | — |
 | WEB15 | Completed | — | — |
-| WEB16 | Blocked by another task | A06, O08, O09, W02 | tokenscope-web:A06, tokenscope-web:O08, tokenscope-web:O09, tokenscope-web:W02 (ultimately owner: tokenscope:O23) |
+| WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development once Web #28 merges |
 | WEB17 | Blocked by another task | WEB16, tokenscope-scan:S11, tokenscope:O18 | tokenscope-web:WEB16 (ultimately owner: tokenscope:O23) |
-| WEB18 | Blocked by another task | WEB16 | tokenscope-web:WEB16 (ultimately owner: tokenscope:O23) |
-| WEB19 | Blocked by another task | A06, O08, O09, W02 | tokenscope-web:A06, tokenscope-web:O08, tokenscope-web:O09, tokenscope-web:W02 (ultimately owner: tokenscope:O23) |
-| WEB20 | Blocked by another task | O17, W02, tokenscope:O18 | tokenscope-web:O17, tokenscope-web:W02 (ultimately owner: tokenscope:O23) |
+| WEB18 | Ready for implementation | WEB16 | synthetic only; sequencing authorized |
+| WEB19 | Ready for implementation | A06, O08, O09, W02 | synthetic only; sequencing authorized |
+| WEB20 | Ready for implementation | O17, W02, tokenscope:O18 | synthetic only; sequencing authorized |
 | WEB21 | Completed | — | — |
 | WEB22 | Completed | — | — |
 | WEB23 | Completed | — | — |
 | W01 | Completed | — | — |
-| W02 | Blocked by another task | O08, O09, O15, O16, O17 | tokenscope-web:O08, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
+| W02 | Partial | O08, O09, O15, O16, O17 | accepted for internal synthetic development once Web #28 merges |
 | O08 | Partial | A06 | merged (#25); no reviewed identity provider |
 | O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
-| O15 | Partial | O09 | merged (#26); encryption and content pending, storage in draft #27 |
-| O16 | Partial | O15, tokenscope:O23 | merged (#26); no retention period or backup handling |
-| O17 | Awaiting acceptance | O09, O16 | merged (#26); not tamper-evident at that revision |
-| O19 | Blocked by another task | O16 | tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
+| O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
+| O16 | Partial | O15, tokenscope:O23 | synthetic scope accepted at 983cec3; production limitations remain |
+| O17 | Partial | O09, O16 | synthetic scope accepted at 983cec3; production limitations remain |
+| O19 | Partial | O16 | accepted for internal synthetic development once Web #28 merges |
 | V16 | Completed | — | — |
 | D07 | Completed | — | — |
