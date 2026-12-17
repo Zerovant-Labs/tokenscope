@@ -1703,6 +1703,14 @@ exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md)
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
 
+## Sequencing adjustment: customer control plane
+
+Authorized by the owner on 2026-12-17 under TS-R2-7CB93BB6-P01. Web may implement **A06, O08 and
+O09** internally, with **synthetic data only**, before O23 is accepted. O23 stays open and is
+mandatory before any customer is activated. No O23 or customer-service acceptance is claimed. The
+architecture boundaries and each task's acceptance criteria are unchanged. No real customer data,
+commercial engagement, hosted execution or external service activation is authorized.
+
 ## Assessment service preparation: O23, O02, O05
 
 Planning revision TS-R2-7CB93BB6-P01.
