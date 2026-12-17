@@ -1,20 +1,174 @@
 # TokenScope release candidate
 
-Status as of 2026-12-17, after nomination of the `0.2.0` candidate. Read each claim under its label.
+Status as of 2026-12-17, after nomination of candidate `5a3b421`. Read each claim under its label.
 
 | Label | What it covers | State |
 | --- | --- | --- |
-| [Qualification candidate](#qualification-candidate-020) | The nominated revision `b3df807`, its evidence and what blocks it | Nominated. Hosted checks and R04 passed. RG-1 not passed. |
-| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 run for the candidate. R19 and V11 not done. |
+| [Qualification candidate](#qualification-candidate-020) | The nominated revision `5a3b421`, its evidence and what blocks it | Hosted checks and R04 run passed. Not approved. |
+| [Qualification packet](#qualification-packet-r04-r19-v11) | The R04, R19 and V11 procedure | R04 recorded. R19 and V11 not done. |
 | Historical evidence | Every later section about `8d5dbb2`, `a6a52e0` or earlier | Recorded at its own revision. Not re-run. It does not carry to the latest product. |
 | Publication | A GitHub Release, a tag chosen for release, or a published binary or archive | None. |
 
-**The candidate is not approved for release.** The owner chose to correct the Framework defect
-behind its [incomplete gate](#release-acceptance-gate-rg-1) and nominate a replacement. When that
-correction is adopted, `b3df807` is superseded for release; its evidence stays as historical
-qualification evidence.
+**The candidate is not approved for release**, and it cannot be while the
+[open items](#open-before-release) remain. `b3df807` is
+[historical](#historical-candidate-b3df807).
 
 ## Qualification candidate 0.2.0
+
+Nominated under TS-R2-7CB93BB6-P01: [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), version `0.2.0`. **It is not released, signed, tagged or
+approved.**
+
+| Frozen input | Value |
+| --- | --- |
+| Framework and fixtures | `c263de2231d70c2d06ce0b5377e0b88d6203db20` |
+| Scan | `67fa1ef823a8632b72737a6acc486c8cb65b13ed` |
+| Web and embedded page | `bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777`, SHA-256 `4591a81c5f01190ece41d5b2bd46e11e12bfc6d5d6d714c888f4cbe16f55524d` |
+| Product `Cargo.lock` SHA-256 | `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb` |
+| Toolchain | Rust `1.99.0` (declared minimum `1.97`), `cargo-build-sbf` `4.5.0`, platform-tools `v1.58` |
+
+A change to any of these inputs needs a new candidate.
+
+### Hosted evidence on this revision
+
+| Evidence | Result |
+| --- | --- |
+| [CI](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049687) | Lint, 188 tests, 65 of 65 release checks, packaging and the dependency audit passed. Both conditional exceptions applied. |
+| [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049661) | Passed. Evaluation archive SHA-256 `ae633691848206203be8d2268060c4fcec03c4cf522821eb88fbdf9b9935a7f7`, 20,215 content checksums, provenance `c63192a29da3ce9c4c43ca09e3194e4e76b0f2b29e99c76d1f4899d4d862d08f`. |
+| [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049875) and [invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049768) | Passed. The live demo includes the SC02 scan case. |
+
+### Archives
+
+All sidecars and content checksums matched. Both are **generated and unsigned**: nothing proves who
+built them.
+
+| File | SHA-256 |
+| --- | --- |
+| `tokenscope-linux-x86_64.tar.gz` (CI artifact, not run locally) | `6a69d7bd314c386ad92429dd35feb7271fba2641de0489fdbf80cd25fa25e03e` |
+| `tokenscope` inside it | `c0cc7184b744a281d0278e8e437f479d1b152b92c086add0c5a2c5468b7b177c` |
+| `tokenscope-darwin-arm64.tar.gz` | `d84a6c2c04f8e209d6b3fd22b518c93801eee1270bcb6f93547693a1b2340b54` |
+| `tokenscope` inside it | `86ae5aa675f6db82991f4d373d323a5dbf7bb96e5cda06732444cd9a950cc46e` |
+
+### R04: macOS arm64
+
+**Recorded, awaiting acceptance.** The owner's earlier R04 acceptance covers `b3df807` only. Built
+natively on an Apple M2, macOS 27.3, from a fresh checkout with a new target directory and newly
+built fixtures; toolchains and download cache were the development machine's. 65 of 65 release
+checks passed. From an empty directory and environment:
+
+- `doctor`: `environment OK`.
+- Vulnerable escrow core suite: exit `1`, 14 runs, 8 violations. The report names `INV-ACCT-001`
+  and `INV-SOLV-001`.
+- Corrected escrow core suite: exit `0`, 14 runs, 0 violations.
+- The two saved corpus cases replayed with 0 mismatches.
+- The three RG-1 declarations: each declared scope `satisfied`, each strict report exit `1` for the
+  expected negative controls.
+
+### R19 and V11: not done
+
+No independent verifier or clean environment has been used. The
+[checklist](security/independent-verification.md) is filled in for this candidate, and the files are
+in the owner's local evidence folder `release-0.2.0-5a3b421`, `SHA256SUMS` `c3546fa46a167e354339bda912532f75297419e682b026ef31300130b66d3c95`.
+
+## Release acceptance gate (RG-1)
+
+[RG-1](security/assessment-methodology.md#regression-governance-developer-releases) 1.0, for
+`5a3b421`. [Frozen scope, judgement rule and cases](security/rg1-regression-cases.md).
+
+| RG-1 criterion | State |
+| --- | --- |
+| Declared revision, properties, cases, approver | Revision nominated. Scope frozen before evaluation. Cases registered. Designated approver **Ayush Verma** |
+| Hosted workflows on the exact revision | Passed |
+| Required-property evidence | From the archived macOS binary: 14 scenarios, 120 positions, 60 held, 60 excluded with a reason, none missing or violated; `declared_scope` `satisfied` |
+| Regression cases | Two corpus cases, the SC02 scan case, the RG-1 tests and Scan's two tests passed |
+| Pins, lock and bundle digests | Match the manifest |
+| Dependency advisory disposition | Recorded below. **Exceptions are for development, not accepted for release** |
+| Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) covers check outcomes, declarations and producer versions |
+| Open findings and residual risk | Listed below. **None accepted** |
+| Rollback | Described below |
+| Human approval | **Not given.** Designation is not approval |
+
+**Result: the evidence criteria are met for the declared scope. The gate is not passed: it needs a
+decision on the dependency dispositions and residual risk, and the approver's record.**
+
+### Dependency dispositions
+
+| Item | Disposition today |
+| --- | --- |
+| `RUSTSEC-2026-0620`, `curve25519-dalek` 4.1.3 | Conditional development exception, expires 2027-03-15. Stable builds do not select the affected backend. |
+| `RUSTSEC-2026-0387`, `crypto-bigint` 0.5.5 | Conditional development exception, expires 2027-03-15. No compatible fix. |
+| `bincode`, `derivative`, `libsecp256k1`, `paste` | Unmaintained, warnings only. No ignore. |
+
+Paths, applicability and mitigations are in the [register](dependency-review.md#unresolved-advisory-register).
+
+### Residual risks
+
+1. **Uneven coverage inside `satisfied`.** Of 20 positions per property, held: `INV-SOLV-001` 17,
+   `INV-CUST-001` 15, `INV-ACCT-001` 12, `INV-CONS-001` 12, `INV-ATOM-001` 3, `INV-AUTH-001` **1**.
+   The rest are excluded and were not evaluated.
+2. **Scope.** The built-in corrected escrow only. Nothing about other programs or generic targets.
+3. **Exit codes.** The strict report exits `1` for a good build too. Read `declared_scope` and the
+   runs that did not pass.
+4. **Capture limits** for generic `INV-AUTH-001`, `INV-ATOM-001` and custom adapters ([below](#explicit-limitations)).
+5. **Version label.** Reports name `tokenscope 0.1.0`, the Framework producer, for product `0.2.0`.
+6. **Provenance** is unsigned and unattested.
+7. **Dependencies** above.
+8. **No independent review** of the component acceptances behind these pins.
+9. **Operations.** No memory ceiling or isolation for generic execution; the HTTP provider is not
+   accepted for production; private vulnerability reporting is disabled.
+
+### Rollback
+
+No release exists, so nothing published needs withdrawing. To withdraw the candidate, keep users on
+a source build and record the withdrawal here. Reverting M04-9 with its export approval restores
+Framework `50425c1` and Scan `e1f3606`, and RG-1 evidence is then incomplete again. Never move a tag.
+Saved campaigns are not rewritten by either direction.
+
+## Qualification packet: R04, R19, V11
+
+### Explicit limitations
+
+These hold for any `0.2.0` candidate on these pins.
+[Framework specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md#reasons-for-inapplicability)
+
+- **Generic `INV-AUTH-001`** can report `held` for a rejected step whose observation and raw state
+  were not captured.
+- **Generic `INV-ATOM-001`** can report `held` from raw state alone.
+- **Custom adapters.** The built-in generic adapter captures both. A consumer of traces from any
+  other producer must check that they are present; a `held` verdict alone does not show it.
+- **Generic definitions that do not exist**, such as `INV-CONS-001` on a generic trace, record no
+  reason and can never count as excluded. A flow that was never observed records none either.
+- **Excluded positions were not evaluated.** The `0.2.0` scope is the built-in escrow only; its
+  results say nothing about generic targets.
+
+### Open before release
+
+- Independent [R19 and V11](security/independent-verification.md).
+- R04 acceptance for this candidate.
+- The approver's decision on dependencies, residual risks and RG-1.
+- The [owner decision sheet](release-decisions.md).
+
+### Build attestation
+
+GitHub artifact attestations are the preferred provenance. For a public repository they are signed
+through Sigstore's public instance and **written to a public, immutable transparency log**, so
+enabling them is irreversible for every build attested.
+[GitHub documentation](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+The CI job would need `id-token: write` and `attestations: write`. Nothing is enabled.
+
+### Version
+
+`0.2.0` is the owner's selected version. The existing `v0.1.0` tag stays where it is.
+
+## Support and update policy
+
+The owner-approved [product support and update policy](component-updates.md#product-support-and-update-policy)
+applies from the first release. It selects no tag, publishes nothing and claims no platform as
+qualified: Linux x86-64 and macOS arm64 still need final qualification (R04, R19, V11).
+
+## Historical candidate b3df807
+
+> **Historical. Superseded by [the current candidate](#qualification-candidate-020).** Do not qualify
+> or release it. Its evidence is kept as recorded.
 
 Nominated under TS-R2-7CB93BB6-P01: [`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), version `0.2.0`. **It is not released and it has not
 passed the release gate.** No tag exists for it.
@@ -29,7 +183,7 @@ passed the release gate.** No tag exists for it.
 
 A change to any of these inputs needs a new candidate.
 
-### Hosted evidence on this revision
+#### b3df807: Hosted evidence on this revision
 
 | Evidence | Result |
 | --- | --- |
@@ -37,7 +191,7 @@ A change to any of these inputs needs a new candidate.
 | [Container and evaluation source](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49929363651) | Passed, dispatched by hand because the path filter did not select the nominating commit. Evaluation archive SHA-256 `e1e8c443ab48422b1f4ab9fe1e299b5a1b10265966df55820c3ebdbe59159edb`, 20,188 content checksums. |
 | [Live demo](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49928037672) and [invariant audit](https://github.com/Zerovant-Labs/tokenscope/actions/runs/49928038112) | Passed. |
 
-### Archives
+#### b3df807: Archives
 
 All sidecars and content checksums matched. Builds are **generated and unsigned**: nothing proves
 who built them, and no attestation was published.
@@ -49,7 +203,7 @@ who built them, and no attestation was published.
 | `tokenscope-darwin-arm64.tar.gz` (R04 build) | `1919aee4a7106c0bfd4c07b62640f75811243061ceb47e6fbdd9c8ce7021d2e0` |
 | `tokenscope` inside it | `7309da6c749ad9391c0600f52b5df11a5db199b925133ed993664c45ae2c0b39` |
 
-### R04: macOS arm64
+#### b3df807: R04: macOS arm64
 
 Built natively on an Apple M2, macOS 27.3, from a fresh checkout of the candidate with a new
 target directory and fixtures built by `scripts/bootstrap-components.py`. Cargo's download cache
@@ -60,20 +214,20 @@ directory and environment:
 - Vulnerable escrow core suite: exit `1`, 14 runs, 8 violations, 0 setup errors.
 - Corrected escrow core suite: exit `0`, 14 runs, 0 violations, 0 setup errors.
 
-### R19 and V11: not done
+#### b3df807: R19 and V11: not done
 
 No independent verifier or clean environment has been used. The archives, checksums, SBOM,
 provenance and instructions are collected in the owner's local evidence folder
 `release-0.2.0-b3df807`, `SHA256SUMS`
 `e99418839aaff064b9ad9f719383e40d96cc9a04e9599b25ed83c32514d4c06d`.
 
-## Release acceptance gate (RG-1)
+### b3df807 gate record
 
 A release candidate is accepted only under the
 [regression governance policy](security/assessment-methodology.md#regression-governance-developer-releases),
 RG-1 version 1.0.
 
-### Proposed declaration
+#### b3df807: Proposed declaration
 
 **Proposed, not approved.** Scope: the corrected escrow (`demo-escrow-corrected`, ELF
 `ab852f66…31df1e71d`), core suite with no generated scenarios. Required properties: all six core
@@ -113,75 +267,6 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 | Human approval | **Not given.** Ayush Verma is the designated release approver; designation is not approval. |
 
 **Result: the candidate does not pass RG-1.** Publication and reporting gates are also open.
-
-## Qualification packet: R04, R19, V11
-
-### Explicit limitations
-
-These hold for any `0.2.0` candidate on these pins.
-[Framework specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md#reasons-for-inapplicability)
-
-- **Generic `INV-AUTH-001`** can report `held` for a rejected step whose observation and raw state
-  were not captured.
-- **Generic `INV-ATOM-001`** can report `held` from raw state alone.
-- **Custom adapters.** The built-in generic adapter captures both. A consumer of traces from any
-  other producer must check that they are present; a `held` verdict alone does not show it.
-- **Generic definitions that do not exist**, such as `INV-CONS-001` on a generic trace, record no
-  reason and can never count as excluded. A flow that was never observed records none either.
-- **Excluded positions were not evaluated.** The `0.2.0` scope is the built-in escrow only; its
-  results say nothing about generic targets.
-
-### Version
-
-`0.2.0` is the owner's selected version for qualification. The existing `v0.1.0` tag stays where
-it is.
-
-### Build attestation
-
-GitHub artifact attestations are the preferred provenance. For a public repository they are signed
-through Sigstore's public instance and **written to a public, immutable transparency log**, so
-enabling them is irreversible for every build attested.
-[GitHub documentation](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
-The CI job would need `id-token: write` and `attestations: write`. Nothing is enabled. It needs
-the owner's authorization, and should be limited to the release candidate's build.
-
-### Open before release
-
-- The Framework correction, Scan alignment, M04-9, a replacement candidate and its qualification.
-- Independent [R19 and V11](security/independent-verification.md).
-- Reports name `tokenscope 0.1.0`, the Framework producer's version, while the product is
-  `0.2.0`. The [format reference](../FORMAT.md#producer-and-product-versions) states the difference;
-  the report text itself does not.
-- Approver and dependency disposition.
-
-### Steps, in order
-
-| Step | Required | Receipt |
-| --- | --- | --- |
-| Select | The maintainer names the revision and version. `v0.1.0` already tags the pre-migration `6ab5128` and must not move, so the next version needs a new number. | Revision, version, lock, pins, bundle digest |
-| Hosted | CI, live demo, invariant audit, container and evaluation-source runs on exactly that revision | Run links |
-| Linux x86-64 archive | CI artifact of that revision, downloaded and checked | Archive and content SHA-256, SBOM, provenance |
-| R04: macOS arm64 archive | Native build on macOS arm64 with the pinned toolchain and `platform-tools-osx-aarch64`; fixtures from `scripts/bootstrap-components.py` matching the manifest; `scripts/package-release.py`; `doctor` after extraction. No hosted macOS job exists. | Archive and content SHA-256, `doctor` output, OS and hardware |
-| R19: clean installation | A machine or fresh environment with no checkout, caches or credentials from development, for each platform. Install the archive, run the documented local control, read its report. | OS, commands, output, limitations |
-| V11: verification | Independent confirmation of R04 and R19 results on the same files | Verifier, date, checksums, `doctor` |
-| RG-1 | [Release gate](#release-acceptance-gate-rg-1): declared properties, cases, approver, residual risk, rollback | Filled table and human approval |
-
-### Owner decisions the packet needs
-
-| Decision | Note |
-| --- | --- |
-| Revision and version (R05) | See `v0.1.0` above. |
-| Signing and attestation (R15) | Nothing is signed. Choose a signing identity and whether to publish to a transparency log, which cannot be undone, or release unsigned and say so. |
-| Private vulnerability reporting (R06) and disclosure policy (O07) | GitHub reports it disabled. |
-| Dependency exceptions | Accept for this candidate with an owner and review date, or wait for upstream. |
-| Distribution (C02, C03, C07) | Where artifacts are published and what is redistributed. CI artifacts expire and are not releases. |
-| Who performs R19 and V11 | Someone or something other than the builder. |
-
-## Support and update policy
-
-The owner-approved [product support and update policy](component-updates.md#product-support-and-update-policy)
-applies from the first release. It selects no tag, publishes nothing and claims no platform as
-qualified: Linux x86-64 and macOS arm64 still need final qualification (R04, R19, V11).
 
 ## Earlier baseline (8d5dbb2)
 

@@ -93,11 +93,11 @@ using declared prefixes or scenario dimensions.
 ## Status and verification
 
 **Current.** Version `0.2.0` is in qualification and not released. The nominated candidate is
-[`b3df807`](https://github.com/Zerovant-Labs/tokenscope/commit/b3df8076ffaad3b9973ca4f560e30aba7a6c1424), which composes Framework `50425c1`, Scan `e1f3606` and Web `bbd298a`. Its hosted CI (183
-tests and 65 release checks), container, demo and audit workflows passed. It has not passed the
-release gate and will be replaced after a Framework correction. The [release handoff](docs/release-candidate.md) separates local, hosted and
-published evidence. It does not describe the deployment behind the hosted scanner link above,
-which this repository does not record.
+[`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92), with Framework `c263de2`, Scan `67fa1ef` and Web `bbd298a`. Its hosted checks and a macOS
+arm64 run passed. Independent verification and release approval are outstanding. The
+[release handoff](docs/release-candidate.md) separates local, hosted and published evidence. It
+does not describe the deployment behind the hosted scanner link above, which this repository does
+not record.
 
 **Historical.** The original workspace baseline passed **373 default Rust tests**, nine opt-in
 executions and 65 release checks before the component migration.

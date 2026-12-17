@@ -1,20 +1,20 @@
 # Independent verification checklist (R19, V11)
 
 Planning revision TS-R2-7CB93BB6-P01. Run it once per platform, Linux x86-64 and macOS arm64, on
-the **replacement** `0.2.0` candidate. Candidate `b3df807` is superseded for release, so do not
-request full qualification of it.
+candidate `5a3b421`. Candidate `b3df807` is superseded, so do not request qualification of it.
 
 ## Before starting
 
-The maintainer fills these in and gives the verifier the files.
+The maintainer gives the verifier the files named here.
 
 | Item | Value |
 | --- | --- |
-| Candidate revision (40 characters) | |
-| Package version | |
-| Archive name and SHA-256, per platform | |
-| Provenance and SBOM SHA-256 | |
-| `Cargo.lock` SHA-256 | |
+| Candidate revision | `5a3b421a046dde861898eac5365467e1f5073d92` |
+| Package version | `0.2.0` |
+| Linux x86-64 archive SHA-256 | `6a69d7bd314c386ad92429dd35feb7271fba2641de0489fdbf80cd25fa25e03e` |
+| macOS arm64 archive SHA-256 | `d84a6c2c04f8e209d6b3fd22b518c93801eee1270bcb6f93547693a1b2340b54` |
+| Provenance and SBOM SHA-256 | in the sidecar files and the packet's `SHA256SUMS` |
+| `Cargo.lock` SHA-256 | `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb` |
 
 The verifier did not build the files and did not write the change under test. The environment has
 no TokenScope checkout, build cache or development credentials.
@@ -36,6 +36,17 @@ Reports currently give the tool version as `0.1.0`, which comes from the Framewo
 product version. Record it rather than treating it as a different build.
 
 Run steps 5 to 7 with the same `TOKENSCOPE_PROGRAM_DIR` and no other TokenScope variable.
+
+For step 8, the report must name `INV-ACCT-001` and `INV-SOLV-001`.
+
+Before step 9, copy the packet's `rg1/declaration-*.json` files into an `rg1` directory next to the
+extracted `tokenscope` directory.
+
+| # | Check | Command | Expected |
+| --- | --- | --- | --- |
+| 9 | Required properties, `n` = 1, 2, 3 | `./tokenscope run --target demo-escrow-corrected --suite core --count 0 --declaration ../rg1/declaration-<n>step.json --out ../rg<n>`, then `./tokenscope report <id> --out ../rg<n> --format junit --junit-policy require-complete-evidence --declaration ../rg1/declaration-<n>step.json` | `declared_scope` is `satisfied`. The report exits `1` with `campaign_disposition` `not_accepted`; only the two [expected negative controls](rg1-regression-cases.md#how-the-corrected-control-is-judged) did not pass |
+
+The declarations are valid from 2026-12-17 UTC until 2027-03-15.
 
 ## Receipt
 
