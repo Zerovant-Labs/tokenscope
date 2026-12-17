@@ -110,16 +110,37 @@ pipeline as part of C07.
 
 ## Private integration (C05, C06)
 
-`Zerovant-Labs/tokenscope-integration` was created private on 2026-12-17, accessible to the two
-organization owners, with forking off and a read-only workflow token. Its manual **Rehearsal**
-workflow implements the stages above. **The GitHub App is not yet created**, so nothing has been
-rehearsed. On the Free plan the key can only be a repository secret, with no environment gate,
-reviewer or branch rule. The organization's default repository permission is `admin`: any member
-added later would get full access.
+`Zerovant-Labs/tokenscope-integration` is private, accessible to the two organization owners, with
+forking off and a read-only workflow token. A dedicated GitHub App, installed on selected
+repositories, holds read access to contents and metadata and no events. Its client ID is a
+repository variable and its key a repository secret. The manual **Rehearsal** workflow implements
+the stages above.
 
-While the components are public, a rehearsal can prove the App's scope, its refused write and
-out-of-scope read, exact-pin retrieval, cleanup and the isolated build, but not that retrieval
-*requires* the App.
+**Limits of the environment.** On the Free plan the key has no environment gate, reviewer or branch
+rule. The organization's default repository permission is `admin`, so any member added later would
+get full access.
+
+### Rehearsal receipt (C06), 2026-12-17
+
+Private run `50049675431`, passed. Redacted: no token, key, log or private path is reproduced.
+
+| Item | Result |
+| --- | --- |
+| Product revision | `fcbaa94e5c8e15c63cf6160d4a6e68a7af88872f` |
+| Framework, Scan, Web pins | `c263de2231d70c2d06ce0b5377e0b88d6203db20`, `67fa1ef823a8632b72737a6acc486c8cb65b13ed`, `9f01a08fb41b25b8c12d8fb7aef749731d2f2faa`, each fetched with the App identity |
+| Installation | Exactly three repositories, no write permission |
+| Out-of-scope private read | Denied |
+| Write with the job token | Refused, `403` |
+| Token after revocation | Invalid; no credential file left |
+| Build | From the assembled export with no network; container checks passed, embedded page `277a51ae…a6fe` |
+| `Cargo.lock` | `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb` |
+| Export and binary SHA-256 | `357d111b1b38ec58f0f375b95bd90bff33b53e2690bf03980b6ef4b9574aabb2`, `f9c3776ba3599657bbb336dc166b721b14570c555638d0cfd9a94e091e3f64f3` |
+| Private artifact | Receipt, container evidence and binary; `401` without credentials; expires 2027-01-16 |
+| Missing credential | An earlier run without the key stopped before any step and verified nothing |
+
+**Not proven.** The components were public, so the rehearsal does not show that retrieval *requires*
+the App. It ran no lint, tests, audit, live demo or fixture build: those still run only in public CI
+and must be moved before C07.
 
 ## Visibility gate and remaining owner decisions
 
