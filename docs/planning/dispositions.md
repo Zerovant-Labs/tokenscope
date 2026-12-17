@@ -1,19 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `1a15ff4`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `69a1ebb`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 194 |
-| Blocked by another task | 19 |
-| Partial | 12 |
+| Completed | 191 |
+| Blocked by another task | 16 |
+| Partial | 14 |
 | Deferred research | 9 |
-| Awaiting acceptance | 5 |
+| Awaiting acceptance | 8 |
 | Excepted for 0.2.0 | 3 |
+| Blocked by owner decision | 2 |
 | Blocked (reviewed) | 2 |
-| Blocked by owner decision | 1 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -57,10 +57,10 @@ file holds its current disposition. Update both counts and rows together.
 | E10 | Completed | — | — |
 | E19 | Deferred research | O11, O22 | — |
 | S07 | Blocked (reviewed) | — | Needs an authorized participant, consent and a reviewer. None exists. |
-| S09 | Partial | — | procedure prepared; no review performed |
+| S09 | Partial | O23 | procedure prepared; no review performed |
 | S15 | Completed | — | — |
-| S16 | Partial | — | workflow prepared; no engagement run |
-| S17 | Blocked by another task | O20 | tokenscope:O20 (ultimately owner: tokenscope:O07, tokenscope:O23) |
+| S16 | Partial | O05 | workflow prepared; no engagement run |
+| S17 | Blocked by another task | O20, O23 | tokenscope:O20 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
 | TUI03 | Completed | — | — |
@@ -80,10 +80,10 @@ file holds its current disposition. Update both counts and rows together.
 | TUI17 | Completed | — | — |
 | TUI18 | Completed | — | — |
 | O01 | Completed | — | — |
-| O02 | Completed | — | accepted by the owner on synthetic records |
+| O02 | Awaiting acceptance | O23 | accepted on synthetic records; final acceptance subject to O23 |
 | O03 | Completed | — | accepted after correction |
 | O04 | Completed | — | accepted after correction |
-| O05 | Completed | — | accepted by the owner on synthetic records |
+| O05 | Awaiting acceptance | O23 | accepted on synthetic records; final acceptance subject to O23 |
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
@@ -95,9 +95,9 @@ file holds its current disposition. Update both counts and rows together.
 | O20 | Partial | — | runbook and technical drill; no exercise with responders |
 | O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
-| O23 | Completed | — | approved by the owner without professional review; no terms text exists |
+| O23 | Blocked by owner decision | — | reopened by the owner; no professional review or terms text |
 | O24 | Completed | — | — |
-| O25 | Awaiting acceptance | — | policy published; no private engagement channel |
+| O25 | Awaiting acceptance | O02 | policy published; no private engagement channel |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
 | O27 | Blocked by another task | S16, V21, O25 | tokenscope:S16, tokenscope:V21, tokenscope:O25 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V01 | Completed | — | — |
@@ -110,7 +110,7 @@ file holds its current disposition. Update both counts and rows together.
 | V17 | Completed | — | — |
 | V18 | Awaiting acceptance | O11, O12 | measured; both product gaps since fixed |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
-| V21 | Blocked by another task | S07 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
+| V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
@@ -250,7 +250,7 @@ file holds its current disposition. Update both counts and rows together.
 
 | ID | Disposition | Unmet prerequisites | Note |
 | --- | --- | --- | --- |
-| A06 | Partial | — | architecture approved for internal use; Web draft PR #25 unmerged |
+| A06 | Partial | tokenscope:O23 | approved for internal use; merged (#25); storage extension in draft #27 |
 | WEB01 | Completed | — | — |
 | WEB02 | Completed | — | accepted by the owner; adopted in M04-10 |
 | WEB03 | Completed | — | — |
@@ -276,11 +276,11 @@ file holds its current disposition. Update both counts and rows together.
 | WEB23 | Completed | — | — |
 | W01 | Completed | — | — |
 | W02 | Blocked by another task | O08, O09, O15, O16, O17 | tokenscope-web:O08, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
-| O08 | Partial | A06 | partially implemented in Web draft PR #25; O08 provider and O09 independence unmet |
-| O09 | Partial | O08, A06 | partially implemented in Web draft PR #25; O08 provider and O09 independence unmet |
-| O15 | Blocked by another task | O09 | tokenscope-web:O09 (ultimately owner: tokenscope:O23) |
-| O16 | Blocked by another task | O15 | tokenscope-web:O15 (ultimately owner: tokenscope:O23) |
-| O17 | Blocked by another task | O09, O16 | tokenscope-web:O09, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
+| O08 | Partial | A06 | merged (#25); no reviewed identity provider |
+| O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
+| O15 | Partial | O09 | merged (#26); encryption and content pending, storage in draft #27 |
+| O16 | Partial | O15, tokenscope:O23 | merged (#26); no retention period or backup handling |
+| O17 | Awaiting acceptance | O09, O16 | merged (#26); not tamper-evident at that revision |
 | O19 | Blocked by another task | O16 | tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V16 | Completed | — | — |
 | D07 | Completed | — | — |

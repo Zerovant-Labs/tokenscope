@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 19 blocked by another task, 12 partial, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked (reviewed), 1 blocked by owner decision, 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 16 blocked by another task, 14 partial, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,28 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## Web customer control plane: merges, O09 verification and O23
+
+Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed.
+
+- **Merged in Web:** [#25](https://github.com/Zerovant-Labs/tokenscope-web/pull/25) (`8356b46`, A06,
+  O08, O09) and [#26](https://github.com/Zerovant-Labs/tokenscope-web/pull/26) (`b5eeca5`, O15 to
+  O17). The scanner page is unchanged.
+- **O09 isolation evidence accepted by the owner** as independent, AI-generated evidence within the
+  synthetic implementation scope: 426 assertions across 220 HTTP requests against `b5eeca5`. It is
+  not a human security review. The implementer saw one result and read the test. Files are preserved
+  in the owner's evidence folder and are not committed: `o09-verification.md`
+  `025028448ba28476e3bd07722f6f7b6575a4bf8c4bbc6be3bcff095659ff9d81`, `o09-isolation.test.mjs`
+  `418e5ac3521adf5eaeb7c0fead441c24de1d88643d65bf35912f33a0e8e68ef2`. It does not cover routes added
+  after `b5eeca5`. O09 stays partial; identity-provider, operational and production requirements
+  remain.
+- **O15, O16** partial, **O17** awaiting acceptance. Synthetic artifact storage, authorized as an
+  extension of A06, is in Web draft [#27](https://github.com/Zerovant-Labs/tokenscope-web/pull/27),
+  not merged.
+- **O23 is open again**, by the owner's instruction. The approval recorded below is withdrawn. O02
+  and O05 were accepted on synthetic records while it was recorded as approved; their final
+  acceptance stays subject to O23.
 
 ## O25, S09, S16
 
