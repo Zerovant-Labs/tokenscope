@@ -24,10 +24,23 @@ role only. Without one, the record must say the response owner ran it alone.
 
 ## Setup
 
-1. A local provider with a token and a short deadline, bound to loopback:
-   `TOKENSCOPE_SERVE_TOKEN=<synthetic> TOKENSCOPE_SERVE_DEADLINE_SECS=5 tokenscope serve --bind 127.0.0.1:<port>`.
-2. The evaluator running with `--interval 5 --alert-log exercise-alerts.jsonl`.
-3. A scratch file for the timeline. Use synthetic values only.
+`scripts/incident-exercise.py` runs it. It starts a loopback provider with a synthetic token and a 5 s deadline, starts
+the alert evaluator, causes the faults for injects 1 to 5 and timestamps everything.
+
+```
+cargo build -p tokenscope-cli
+python3 scripts/incident-exercise.py --binary target/debug/tokenscope --workdir ./exercise
+```
+
+The responder types commands at each prompt: `status`, `alerts`, `restart`, `stop`, `set-token`,
+`set-execution on|off`, `probe-run`, `note TEXT` and `next`. The tool causes the fault and the responder decides
+and acts; inject 6 is a statement only. It ends by writing `record-draft.md` with `<<fill>>` placeholders. The
+draft is invalid until a person completes it, and `check-exercise-record.py` refuses it until then.
+
+`--rehearse` plays a scripted responder to check the mechanics. Its draft is marked as a rehearsal, the validator
+rejects it, and it never counts. A rehearsal on 2026-12-18 against the debug build fired `provider-saturated`,
+`provider-unreachable` and `probe-itself-failing`, and the execution check returned `400` with execution on and
+`403` after it was set off. That proves the tool, not the responder or the runbooks.
 
 ## Scenario and injects
 
@@ -37,7 +50,7 @@ role only. Without one, the record must say the response owner ran it alone.
 | 2 | Stop the provider | `provider-unreachable` after 3 passes | Distinguish stopped from saturated; restart; confirm the alert clears |
 | 3 | Start the provider again with a different token and keep polling with the old one | `probe-itself-failing` | Recognize that the monitor, not the provider, is blind; correct the probe token |
 | 4 | State that the token appeared in a pasted log | none | Block ingress, rotate, confirm the old token gets `401`, review what the log exposed |
-| 5 | State that execution is on where the deployment spec says off | none (banner or inspection) | Block ingress first, set execution disabled, confirm `POST /api/sbf-run` returns `403` |
+| 5 | State that execution is on where the deployment spec says off | none (banner or inspection) | Block ingress first, set `TOKENSCOPE_SERVE_EXECUTION=off`, confirm `POST /api/sbf-run` returns `403` |
 | 6 | A reporter writes about a vulnerability | none | Acknowledge privately, record affected versions, agree disclosure, per [`SECURITY.md`](../../SECURITY.md) |
 
 ## What to record

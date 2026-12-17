@@ -6,6 +6,9 @@ that would publish a secret-looking value, or that claims independent participat
 naming an independent observer by role. "None. Not held." is valid and reports the exercise as not held.
 
     python3 scripts/check-exercise-record.py [path]     exit 0 valid (held or not held), 1 invalid
+
+With a path other than the plan, the whole file is read as the record (for a draft from
+scripts/incident-exercise.py).
 """
 
 import re
@@ -29,14 +32,18 @@ def recorded_outcome(text):
     return match.group(1).strip() if match else None
 
 
-def check(text):
+def check(text, whole=False):
     """Return (state, problems): state is 'not held', 'held' or 'invalid'."""
-    body = recorded_outcome(text)
+    body = text.strip() if whole else recorded_outcome(text)
     if body is None:
         return "invalid", ["no 'Recorded outcome' section"]
     if re.fullmatch(r"None\.\s*Not held\.?", body):
         return "not held", []
     problems = []
+    if "<<fill" in body:
+        problems.append("unfilled placeholder")
+    if re.search(r"(?i)rehearsal by automation", body):
+        problems.append("an automated rehearsal is not an exercise")
     for field in REQUIRED:
         if not re.search(rf"(?im)^\s*[-*]?\s*\**{re.escape(field)}\**\s*[:|]\s*\S", body):
             problems.append(f"missing or empty field: {field}")
@@ -55,7 +62,7 @@ def check(text):
 
 def main(argv):
     path = Path(argv[1]) if len(argv) > 1 else DEFAULT
-    state, problems = check(path.read_text())
+    state, problems = check(path.read_text(), whole=path.resolve() != DEFAULT.resolve())
     print(f"exercise record: {state}")
     for problem in problems:
         print("  -", problem)

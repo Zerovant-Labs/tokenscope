@@ -31,6 +31,10 @@ assert state(ok)[0] == "held", state(ok)
 assert state(GOOD + "token: abcdefghijklmnop\n")[0] == "invalid"
 assert state(GOOD + "Bearer abcdefghijklmnopqrstuv\n")[0] == "invalid"
 assert state(GOOD + "contact a@b.example\n")[0] == "invalid"
+assert state(GOOD.replace("response owner (alone)", "<<fill: roles>>"))[0] == "invalid"
+assert state("REHEARSAL by automation: x\n" + GOOD)[0] == "invalid"
 assert rec.check("# no section")[0] == "invalid"
 assert rec.check((rec.DEFAULT).read_text())[0] == "not held"
+assert rec.check(GOOD, whole=True)[0] == "held"
+assert rec.check("- Date: <<fill>>\n", whole=True)[0] == "invalid"
 print("exercise record tests passed")
