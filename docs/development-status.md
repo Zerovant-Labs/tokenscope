@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 192 completed, 21 blocked by another task, 10 partial, 9 deferred research, 6 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 194 completed, 19 blocked by another task, 12 partial, 9 deferred research, 5 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked (reviewed), 1 blocked by owner decision, 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1702,6 +1702,18 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## O25, S09, S16
+
+Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.
+
+- **O02, O05** accepted by the owner, on synthetic records only.
+- **O25** [support and ownership policy](operations/customer-support.md) published. Awaiting
+  acceptance. No private engagement channel is set up.
+- **S09** [procedure](security/source-review.md) prepared; no review performed and no independent
+  reviewer. Partial.
+- **S16** [workflow](security/remediation-retest.md#assessment-remediation-and-retest-workflow-s16)
+  prepared; no engagement run. Partial.
 
 ## O23 approved by the owner
 

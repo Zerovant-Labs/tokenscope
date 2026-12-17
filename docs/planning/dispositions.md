@@ -1,19 +1,19 @@
 # Task dispositions
 
-Planning revision TS-R2-7CB93BB6-P01, product `3ff1128`. One row for each of the 246 tasks in
+Planning revision TS-R2-7CB93BB6-P01, product `1a15ff4`. One row for each of the 246 tasks in
 [`registry.json`](registry.json). The registry holds each task's criterion and prerequisites; this
 file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 192 |
-| Blocked by another task | 21 |
-| Partial | 10 |
+| Completed | 194 |
+| Blocked by another task | 19 |
+| Partial | 12 |
 | Deferred research | 9 |
-| Awaiting acceptance | 6 |
+| Awaiting acceptance | 5 |
 | Excepted for 0.2.0 | 3 |
-| Blocked by owner decision | 2 |
 | Blocked (reviewed) | 2 |
+| Blocked by owner decision | 1 |
 | Recurring maintenance | 1 |
 
 - **Completed** includes owner acceptances, within each task's original scope.
@@ -57,9 +57,9 @@ file holds its current disposition. Update both counts and rows together.
 | E10 | Completed | — | — |
 | E19 | Deferred research | O11, O22 | — |
 | S07 | Blocked (reviewed) | — | Needs an authorized participant, consent and a reviewer. None exists. |
-| S09 | Blocked by owner decision | — | tokenscope:O23 |
+| S09 | Partial | — | procedure prepared; no review performed |
 | S15 | Completed | — | — |
-| S16 | Blocked by another task | O05 | tokenscope:O05 (ultimately owner: tokenscope:O23) |
+| S16 | Partial | — | workflow prepared; no engagement run |
 | S17 | Blocked by another task | O20 | tokenscope:O20 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
@@ -80,10 +80,10 @@ file holds its current disposition. Update both counts and rows together.
 | TUI17 | Completed | — | — |
 | TUI18 | Completed | — | — |
 | O01 | Completed | — | — |
-| O02 | Awaiting acceptance | — | prepared with synthetic records; O23 approved |
+| O02 | Completed | — | accepted by the owner on synthetic records |
 | O03 | Completed | — | accepted after correction |
 | O04 | Completed | — | accepted after correction |
-| O05 | Awaiting acceptance | — | prepared with synthetic records; O23 approved |
+| O05 | Completed | — | accepted by the owner on synthetic records |
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
@@ -97,7 +97,7 @@ file holds its current disposition. Update both counts and rows together.
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Completed | — | approved by the owner without professional review; no terms text exists |
 | O24 | Completed | — | — |
-| O25 | Blocked by another task | O02 | tokenscope:O02 (ultimately owner: tokenscope:O07, tokenscope:O23) |
+| O25 | Awaiting acceptance | — | policy published; no private engagement channel |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
 | O27 | Blocked by another task | S16, V21, O25 | tokenscope:S16, tokenscope:V21, tokenscope:O25 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V01 | Completed | — | — |
@@ -110,7 +110,7 @@ file holds its current disposition. Update both counts and rows together.
 | V17 | Completed | — | — |
 | V18 | Awaiting acceptance | O11, O12 | measured; both product gaps since fixed |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
-| V21 | Blocked by another task | O05, S07 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
+| V21 | Blocked by another task | S07 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
