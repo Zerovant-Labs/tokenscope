@@ -1684,10 +1684,27 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 171 completed,
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
 25 blocked by another task, 19 by an owner decision, 10 partial, 9 deferred,
-8 awaiting acceptance, 3 blocked after review and 1 recurring. An earlier count of 97
-included D12, for which no acceptance statement is recorded.
+3 blocked after review and 1 recurring.
+
+## Further owner acceptances and RG-1 decision
+
+Planning revision TS-R2-7CB93BB6-P01.
+
+| ID | Scope and limitation |
+| --- | --- |
+| R04 | Candidate `b3df807` and its archive `1919aee4…d2e0` only. Built on the development machine with its toolchains and download cache; not independent. |
+| D12 | Changelog, contributor guide and format reference as delivered in #72 |
+| E12, V15 | Framework documentation corrections in #36. Read, not re-measured. |
+| Q14, X06 | With the approved out-of-claim re-exports. Original limits stand. |
+| Q24, V20 | Synthetic data; labels share specification and author with the code; several invariants have no violating real run; escrow model only |
+
+**RG-1.** The owner chose to correct the evidence: Framework records why a position is
+inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not narrowed and no
+exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
+`b3df807` and its archives stay as historical evidence and are superseded for release once the
+correction is adopted. No release and no RG-1 approval is authorized.
 
 ## Backlog status
 
