@@ -116,6 +116,21 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 
 ## Qualification packet: R04, R19, V11
 
+### Explicit limitations
+
+These hold for any `0.2.0` candidate on these pins.
+[Framework specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md#reasons-for-inapplicability)
+
+- **Generic `INV-AUTH-001`** can report `held` for a rejected step whose observation and raw state
+  were not captured.
+- **Generic `INV-ATOM-001`** can report `held` from raw state alone.
+- **Custom adapters.** The built-in generic adapter captures both. A consumer of traces from any
+  other producer must check that they are present; a `held` verdict alone does not show it.
+- **Generic definitions that do not exist**, such as `INV-CONS-001` on a generic trace, record no
+  reason and can never count as excluded. A flow that was never observed records none either.
+- **Excluded positions were not evaluated.** The `0.2.0` scope is the built-in escrow only; its
+  results say nothing about generic targets.
+
 ### Version
 
 `0.2.0` is the owner's selected version for qualification. The existing `v0.1.0` tag stays where

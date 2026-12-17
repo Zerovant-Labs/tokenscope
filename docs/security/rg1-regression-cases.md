@@ -61,7 +61,7 @@ A case is **saved** only when its artifact exists and states an expected result.
 | SC02: built-in layout | Defect regression | Only the compared instruction is scored | Same file, `builtin_layout_scores_only_the_instruction_it_compares` | **Saved** test. Passed in Scan's hosted CI. |
 | SC02 through the product: only `make_offer`, IDL without accounts | Defect regression | Two `not-compared` checks, null score, exit `0`; the full IDL still reports the fee mismatch | [`scripts/rg1-scan-case.py`](../../scripts/rg1-scan-case.py), run by the live demo workflow | **Saved.** Passes now; fails on the scanner before SC02, which scored 100. |
 | Missing applicability reason | Defect regression | Every inapplicable position has a reason; declared scope `satisfied` | [`crates/tokenscope-cli/tests/rg1.rs`](../../crates/tokenscope-cli/tests/rg1.rs) with `fixtures/rg1-b3df807/` | **Saved.** Passes on Framework `c263de2`; failed on `50425c1`. |
-| Vulnerable control under the same scope | Positive control | Declared scope `violated`, not accepted | Same test file | **Saved.** |
+| Vulnerable control under the same scope | Positive control | All 14 scenarios: 42 held, 18 violated, 60 excluded, status at every position as before the correction; `violated`, not accepted | Same test file, with `vulnerable-campaign-*` recorded by the `b3df807` build | **Saved.** Matches position for position. |
 | Historical `b3df807` campaigns | Negative control | Stay `incomplete`, readable and unchanged | Same test file | **Saved.** |
 
 Replay the first two with `tokenscope corpus replay --all --corpus <framework>/fixtures/corpus`
