@@ -2,8 +2,8 @@
 
 The [development ledger](development-status.md) records commands, results, and
 the baseline for each milestone. The Level 1 and Level 2 local evidence is
-historical and predates the component migration. The nominated `0.2.0` candidate is [`5a3b421`](https://github.com/Zerovant-Labs/tokenscope/commit/5a3b421a046dde861898eac5365467e1f5073d92). No
-release is published. The private disclosure route is still unconfirmed. The
+historical and predates the component migration. [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0) is published as an early evaluation
+prerelease. It is unsigned and not independently verified. The
 [release handoff](release-candidate.md) separates current, historical and planned evidence.
 
 ## Level 1 — Developer utility
@@ -19,8 +19,9 @@ a checksummed archive that passes `doctor` after extraction, and an active priva
 disclosure channel with a named maintainer responsible for it. The source and
 archive installations passed locally at the historical candidate `a6a52e0`.
 At candidate `5a3b421`, hosted CI passed, including the dependency audit under conditional
-exceptions, and its job verified a Linux x86-64 archive. Independent verification, approval and a
-disclosure channel are outstanding. See the [release handoff](release-candidate.md).
+exceptions, and its job verified a Linux x86-64 archive. It is published as a prerelease with
+independent verification excepted, so the clean-environment condition is not independently met.
+Private vulnerability reporting is enabled. See the [release handoff](release-candidate.md).
 
 ## Level 2 — Reusable framework
 

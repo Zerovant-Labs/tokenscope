@@ -1,6 +1,6 @@
 # 0.2.0 release approval package
 
-Planning revision TS-R2-7CB93BB6-P01. Candidate `5a3b421a046dde861898eac5365467e1f5073d92`. **Approved by Ayush Verma on 2026-12-17, subject to clearing B3. Not yet published.**
+Planning revision TS-R2-7CB93BB6-P01. Candidate `5a3b421a046dde861898eac5365467e1f5073d92`. **Approved by Ayush Verma on 2026-12-17, B3 cleared and published.** [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0)
 Evidence: [release handoff](release-candidate.md#qualification-candidate-020).
 
 | Asset | SHA-256 |
@@ -59,7 +59,7 @@ scope is [unchanged](security/rg1-regression-cases.md).
 | --- | --- |
 | B1 | **Cleared:** approved, subject to B3 |
 | B2 | **Cleared for this release:** publish these archives, checksums, SBOMs and provenance files as a prerelease under `v0.2.0`. Not the evaluation source archive or private approval records. C02 and C03 stay open |
-| B3 | **Open:** private vulnerability reporting enabled 2026-12-17 and Ayush Verma designated; notification delivery not yet confirmed |
+| B3 | **Cleared** 2026-12-17: reporting enabled, Ayush Verma designated, who stated "I confirm that vulnerability reporting notifications reach me. B3 is cleared." |
 | B4 | **Waived** for this candidate: R20, because the component repositories stay public. C04 and C06 stay open |
 
 Not blocking: repository rules (C08), secret scanning and push protection, service terms (O23),
@@ -77,17 +77,12 @@ signing for later releases.
 | R20 | Waived for this candidate |
 | Publication | Early evaluation prerelease `v0.2.0` on exactly this revision, after B3. `v0.1.0` unchanged |
 
-## Publication step (run only after B3 is cleared)
+## Publication receipt
 
-From the folder `publish-0.2.0-5a3b421`, after `shasum -a 256 -c SHA256SUMS`:
-
-```sh
-gh release create v0.2.0 --repo Zerovant-Labs/tokenscope --target 5a3b421a046dde861898eac5365467e1f5073d92 \
-  --prerelease --title "TokenScope 0.2.0 (early evaluation)" --notes-file RELEASE_NOTES.md tokenscope-*
-```
-
-It creates the tag `v0.2.0` and leaves `v0.1.0` alone. The changelog inside that tag still reads
-"in qualification, not released"; changing it would need a new candidate.
+Published 2026-12-17: [`v0.2.0`](https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0), marked prerelease, tag on `5a3b421a046dde861898eac5365467e1f5073d92`. Twelve assets: two archives with
+their SBOM and provenance files and a checksum for each. Every uploaded digest matched the approved
+file. `v0.1.0` is unchanged. No build or workflow ran. The changelog inside the tag still reads
+"in qualification, not released".
 
 ## Rollback
 

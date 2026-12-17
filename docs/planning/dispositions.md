@@ -6,10 +6,10 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 179 |
+| Completed | 182 |
 | Blocked by another task | 23 |
-| Blocked by owner decision | 16 |
-| Partial | 12 |
+| Blocked by owner decision | 15 |
+| Partial | 10 |
 | Deferred research | 9 |
 | Excepted for 0.2.0 | 3 |
 | Blocked (reviewed) | 3 |
@@ -26,8 +26,8 @@ file holds its current disposition. Update both counts and rows together.
 | R02 | Completed | — | — |
 | R03 | Completed | — | — |
 | R04 | Completed | — | accepted for candidate 5a3b421; the b3df807 receipt stays historical |
-| R05 | Blocked by owner decision | R06, R20, V11, C02, C03 | — |
-| R06 | Partial | — | enabled and owner designated; notification delivery unconfirmed |
+| R05 | Completed | — | v0.2.0 prerelease published; V11 excepted, R20 waived, C02 and C03 open |
+| R06 | Completed | — | enabled; owner confirmed notifications reach them |
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
@@ -84,19 +84,19 @@ file holds its current disposition. Update both counts and rows together.
 | O04 | Completed | — | accepted after correction |
 | O05 | Blocked by owner decision | O23 | tokenscope:O23 |
 | O06 | Completed | — | accepted after correction |
-| O07 | Partial | R06 | disclosure policy finalized; monitoring unconfirmed |
+| O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
 | O11 | Partial | — | Linux, cgroup, process-count and temporary-space limits unverified; deployment values unset (owner). |
 | O12 | Partial | — | The intended deployment boundary is not verified. |
 | O13 | Completed | — | — |
 | O14 | Partial | — | No access review performed and cadence unset (owner). Secret scanning and push protection are disabled today. |
 | O18 | Partial | — | Protected readiness, metrics and alerts are specified, not implemented. |
-| O20 | Blocked by owner decision | O07, O14 | tokenscope:O07 |
+| O20 | Blocked by owner decision | O14 | tokenscope:O07 |
 | O21 | Partial | R15 | R10 open; register cites an earlier lock; 90-day review cadence unapproved; nothing enforces the crypto-bigint exception. |
 | O22 | Blocked by another task | O11, O12, O14, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Blocked by owner decision | — | — |
 | O24 | Completed | — | — |
-| O25 | Blocked by another task | O02, O07 | tokenscope:O02 (ultimately owner: tokenscope:O07, tokenscope:O23) |
+| O25 | Blocked by another task | O02 | tokenscope:O02 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
 | O27 | Blocked by another task | S16, V21, O25 | tokenscope:S16, tokenscope:V21, tokenscope:O25 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V01 | Completed | — | — |
@@ -251,7 +251,7 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- | --- | --- |
 | A06 | Blocked by owner decision | tokenscope:O23 | tokenscope:O23 |
 | WEB01 | Completed | — | — |
-| WEB02 | Blocked by owner decision | tokenscope:O07 | tokenscope:O07 |
+| WEB02 | Blocked by owner decision | — | tokenscope:O07 |
 | WEB03 | Completed | — | — |
 | WEB04 | Completed | — | — |
 | WEB05 | Completed | — | — |
