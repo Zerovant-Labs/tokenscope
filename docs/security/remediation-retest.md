@@ -150,3 +150,20 @@ Both campaigns carry the same ID. Only the two digests tell them apart.
 Producer `tokenscope:O06` supplies this process to `tokenscope:S16` and
 `tokenscope-web:WEB18`. Owner acceptance is pending. Real records stay in the
 approved private system.
+
+## Assessment, remediation and retest workflow (S16)
+
+**Prepared; no engagement has run it.**
+
+| Stage | Gate to enter | Output |
+| --- | --- | --- |
+| 1 Scope | [Intake](engagement-intake.md) accepted, terms signed | Signed scope record |
+| 2 Assess | Scope window open | Reviewed findings and limitations |
+| 3 Report | [Reviewer approval](report-approval.md) by someone other than the assessor | Approved, signed report delivered |
+| 4 Remediate | Customer receives the report | Customer's fix revision and statement per finding |
+| 5 Authorize retest | New authorization naming the fix revision and digest | Retest scope |
+| 6 Retest | Comparable inputs, as above | Per finding: fixed, not fixed, not comparable or not retested |
+| 7 Close | Reviewer approves the retest result | New report version; retention date set |
+
+A finding is closed only on comparable evidence at the new revision. A customer's statement alone
+closes nothing.

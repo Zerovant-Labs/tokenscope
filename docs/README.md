@@ -62,3 +62,5 @@ result semantics, use the [format reference](../FORMAT.md) and [supported scope]
 - [Scanner landing](../assets/screenshot-web-hero.png) · [Program profile](../assets/screenshot-web-scanner.png) · [Fee comparison result](../assets/screenshot-web-clean-100.png) · [Batch observations](../assets/screenshot-web-batch.png)
 
 - [Incident response and operational runbooks](operations/incident-response.md)
+- [Customer support](operations/customer-support.md)
+- [Secure development review](security/source-review.md)

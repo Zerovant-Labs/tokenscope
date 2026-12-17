@@ -56,3 +56,9 @@ shasum -a 256 -c report.sha256
 | Manifest SHA-256 | recorded at signing |
 | Reviewer disposition | Example only, not approved |
 | Delivered | Not delivered |
+
+## Retest reports
+
+A retest report is a new version that names the original report's manifest SHA-256, the fix revision
+and artifact digest, and each finding's retest result. It is approved, signed and delivered the same
+way. The original is not edited.
