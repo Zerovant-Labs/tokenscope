@@ -1684,8 +1684,8 @@ open.
 ### Progress
 
 [Task dispositions](planning/dispositions.md) holds all 246 rows: 179 completed,
-24 blocked by another task, 18 by an owner decision, 10 partial, 9 deferred,
-3 blocked after review, 2 excepted for `0.2.0` and 1 recurring.
+23 blocked by another task, 16 by an owner decision, 12 partial, 9 deferred,
+3 blocked after review, 3 excepted for `0.2.0` and 1 recurring.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1704,6 +1704,14 @@ inapplicable, Scan aligns, and M04-9 adopts it. The declared property set is not
 exception is granted. [Frozen scope and cases](security/rg1-regression-cases.md). Candidate
 `b3df807` and its archives stay as historical evidence and are superseded for release once the
 correction is adopted. No release and no RG-1 approval is authorized.
+
+## 0.2.0 approval
+
+Planning revision TS-R2-7CB93BB6-P01. Ayush Verma approved candidate `5a3b421` subject to clearing
+B3, accepted the dependency dispositions and residual risks (expiry 2027-03-15) and unsigned
+provenance for this release only, retained the R19/V11 exception and waived R20. Private
+vulnerability reporting is enabled; notification delivery is unconfirmed, so **nothing is
+published**. R06 and O07 stay partial until it is confirmed. [Record](release-approval-0.2.0.md)
 
 ## Self-verification and exception for 0.2.0
 
