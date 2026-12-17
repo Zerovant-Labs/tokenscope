@@ -7,12 +7,12 @@ file holds its current disposition. Update both counts and rows together.
 | Disposition | Count |
 | --- | --- |
 | Completed | 191 |
-| Partial | 20 |
+| Partial | 21 |
 | Blocked by another task | 9 |
 | Deferred research | 9 |
 | Awaiting acceptance | 8 |
 | Excepted for 0.2.0 | 3 |
-| Ready for implementation | 1 |
+| Ready for implementation | 0 |
 | Blocked by owner decision | 2 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
@@ -268,7 +268,7 @@ file holds its current disposition. Update both counts and rows together.
 | WEB14 | Completed | — | — |
 | WEB15 | Completed | — | — |
 | WEB16 | Partial | A06, O08, O09, W02 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
-| WEB17 | Ready for implementation | WEB16, tokenscope-scan:S11, tokenscope:O18 | synthetic only; Web #30 open, not merged; acceptance recorded only after it merges with the notification-preference export correction and handoff |
+| WEB17 | Partial | WEB16, tokenscope-scan:S11, tokenscope:O18 | accepted for internal synthetic use at Web #30 (merged as d58ed88; not adopted); local events import only: no hosted monitoring, delivery or automatic retest; O23 remains |
 | WEB18 | Partial | WEB16 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB19 | Partial | A06, O08, O09, W02 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |
 | WEB20 | Partial | O17, W02, tokenscope:O18 | accepted for internal synthetic use at Web #29 (merged as 4ec619a; not adopted); O23 and production requirements remain |

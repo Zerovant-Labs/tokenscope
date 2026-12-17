@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 20 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 1 ready for implementation, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 191 completed, 21 partial, 9 blocked by another task, 9 deferred research, 8 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1755,13 +1755,19 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   [#29](https://github.com/Zerovant-Labs/tokenscope-web/pull/29) (merge `4ec619a`, head `7c36d2c` as
   reviewed). The tasks stay partial: WEB19 and WEB20 inherit partial O08, O09 and O18, and O23 and every
   production requirement remain. Master has not adopted this Web revision.
-- **WEB17**: not recorded as accepted. Web [#30](https://github.com/Zerovant-Labs/tokenscope-web/pull/30)
-  is open. The owner's acceptance is to be recorded after it merges with the notification-preference
-  export correction and supplies its handoff.
+- **WEB17**: accepted for internal synthetic use at merged Web
+  [#30](https://github.com/Zerovant-Labs/tokenscope-web/pull/30) (merge `d58ed88`, head `220a09c`; hosted CI
+  run 50135195747 passed). The correction limiting the organization export to the requesting account's own
+  notice settings is in the merged revision with a regression test, which I confirmed in the test source.
+  Web's handoff reports 81 service tests, a 320px Chromium test and a demo test, and that it consumes the
+  approved Monitor events v1 sample (`d4eb4ba9…`). The task stays partial: the service checks event shape
+  only and cannot confirm that a real monitor produced an event; there is no polling, hosted monitoring,
+  delivery channel or automatic retest (events keep `requires_human_approval`); browser coverage is Chromium
+  only with no screen-reader pass; O08, O09, O15 and O16 stay partial; O23 remains. Master has not adopted
+  this Web revision, and I did not re-run Web's tests.
 - **S11 and WEB17**: Scan's implementation (#20, `66b3105`) is complete for its local scope and is the
-  producer for WEB17. The limits carry over unchanged: no hosted monitoring, no notification delivery, no
-  scheduler and no automatic retest; WEB17 shows `unverifiable` as unknown and offers a retest only for a
-  person to approve. Live RPC collection is unexercised and the handoff reviewer is pending.
+  producer for WEB17. Its limits carry over unchanged. Live RPC collection is unexercised and the handoff
+  reviewer is pending.
 - **O18, O20, D09 (second step)**: the monitor now ends each run with an availability summary of that run,
   not an uptime measurement. `scripts/check-exercise-record.py` (with a test) validates the O20 outcome
   record, rejecting gaps, secret-looking values and an independence claim without a named independent
