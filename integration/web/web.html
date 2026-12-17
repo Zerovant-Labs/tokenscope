@@ -363,11 +363,13 @@ details summary { cursor: pointer; color: var(--muted); font-size: 0.84rem; font
 /* Catalog, scope and contact */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 1.25rem; }
 .tile { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-solid); padding: 18px; display: flex; flex-direction: column; gap: 8px; }
-.tile h4 { font-size: 1rem; line-height: 1.35; }
+.tile h3, .tile h4 { font-size: 1rem; line-height: 1.35; }
 .tile p, .tile li { color: var(--muted); font-size: 0.88rem; }
 .tile.planned { background: transparent; border-style: dashed; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .group { margin-top: 2rem; font-size: 0.8rem; font-family: var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+#advisories { margin-top: 1.25rem; }
+#advisories summary { cursor: pointer; }
 .ids { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); }
 footer {
 	padding: 2rem 1.25rem 3rem; text-align: center; color: var(--muted);
@@ -388,6 +390,7 @@ footer {
 			<a href="#scanner">Scanner</a>
 			<a href="#evidence">Evidence</a>
 			<a href="#scope">Scope</a>
+			<a href="#trust">Trust</a>
 			<a href="#contact">Contact</a>
 		</nav>
 	</header>
@@ -403,8 +406,8 @@ footer {
 			</div>
 		</div>
 		<ul class="facts" aria-label="Documented scope figures">
-			<li><b>6 + 7</b><span>core and extended campaign invariants</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/invariants.md" target="_blank" rel="noopener">Invariant catalog</a></li>
-			<li><b>2%</b><span>transfer-fee configuration used by scanner comparisons</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md" target="_blank" rel="noopener">Scanner notes</a></li>
+			<li><b>6 + 7</b><span>core and extended campaign invariants</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/invariants.md" target="_blank" rel="noopener">Invariant catalog</a></li>
+			<li><b>2%</b><span>transfer-fee configuration used by scanner comparisons</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope-scan/blob/67fa1ef823a8632b72737a6acc486c8cb65b13ed/docs/scanner.md" target="_blank" rel="noopener">Scanner notes</a></li>
 			<li><b>32 / 16 / 64</b><span>calls, setup calls and checks per web batch</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/1663b75d56c9491c60a84a11f7824d14a4bba6f9/docs/http-contract.md" target="_blank" rel="noopener">HTTP contract</a></li>
 			<li><b>3</b><span>cluster names: mainnet, devnet, testnet</span><a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/1663b75d56c9491c60a84a11f7824d14a4bba6f9/docs/http-contract.md" target="_blank" rel="noopener">HTTP contract</a></li>
 		</ul>
@@ -487,9 +490,9 @@ footer {
 			</div>
 
 			<div class="glow-panel">
-				<div class="mode-switch" role="tablist" aria-label="Scanner Mode">
-					<button type="button" class="mode-btn active" data-mode="id">By Program ID</button>
-					<button type="button" class="mode-btn" data-mode="spec">Batch Spec (JSON)</button>
+				<div class="mode-switch" role="group" aria-label="Scanner Mode">
+					<button type="button" class="mode-btn active" data-mode="id" aria-pressed="true">By Program ID</button>
+					<button type="button" class="mode-btn" data-mode="spec" aria-pressed="false">Batch Spec (JSON)</button>
 				</div>
 
 				<form id="scanForm">
@@ -513,7 +516,7 @@ footer {
 							<button type="button" class="chip" data-id="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" data-cluster="mainnet">USDC Mint (Validation)</button>
 						</div>
 						<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
-							<button type="button" class="tab-btn" id="toggleIdlBtn">+ Attach Custom IDL</button>
+							<button type="button" class="tab-btn" id="toggleIdlBtn" aria-expanded="false">+ Attach Custom IDL</button>
 							<label class="check">
 								<input id="profileOnly" type="checkbox" />
 								Profile only (skip SVM checks)
@@ -567,10 +570,10 @@ footer {
 				<div id="resultsWrap" class="results-wrap hidden">
 					<div id="banner" class="banner"></div>
 					<div class="tabs">
-						<button type="button" class="tab-btn active" data-tab="visual">Visual Report</button>
-						<button type="button" class="tab-btn" data-tab="json">JSON Report</button>
-						<button type="button" class="tab-btn" data-tab="text">Plain Text</button>
-						<button type="button" class="tab-btn hidden" id="sarifTabBtn" data-tab="sarif">SARIF 2.1.0</button>
+						<button type="button" class="tab-btn active" data-tab="visual" aria-pressed="true">Visual Report</button>
+						<button type="button" class="tab-btn" data-tab="json" aria-pressed="false">JSON Report</button>
+						<button type="button" class="tab-btn" data-tab="text" aria-pressed="false">Plain Text</button>
+						<button type="button" class="tab-btn hidden" id="sarifTabBtn" data-tab="sarif" aria-pressed="false">SARIF 2.1.0</button>
 						<button type="button" class="tab-btn hidden" id="downloadSarifBtn">Download .sarif</button>
 					</div>
 					<div id="tabVisual" class="grid"></div>
@@ -632,7 +635,7 @@ footer {
 			</div>
 			<div class="cards">
 				<article class="tile">
-					<h4>Core campaign invariants</h4>
+					<h3>Core campaign invariants</h3>
 					<ul class="ids">
 						<li>INV-ACCT-001 deposit credit</li>
 						<li>INV-SOLV-001 vault solvency</li>
@@ -643,7 +646,7 @@ footer {
 					</ul>
 				</article>
 				<article class="tile">
-					<h4>Extended invariants (<code>--extended</code>)</h4>
+					<h3>Extended invariants (<code>--extended</code>)</h3>
 					<ul class="ids">
 						<li>INV-ZERO-001 zero truncation</li>
 						<li>INV-DILUT-001 share dilution</li>
@@ -655,18 +658,93 @@ footer {
 					</ul>
 				</article>
 				<article class="tile">
-					<h4>Token-2022 behavior exercised by Framework tests</h4>
-					<p>Transfer fees, freeze and thaw, default account state, pausable mints, CPI Guard, permanent delegate, multisig authorities, required memos, and transfer hooks (fixture hook only).</p>
-					<p>Confidential transfers are unsupported. These tests describe the tool, not your program.</p>
+					<h3>Token-2022 behavior exercised by Framework tests</h3>
+					<p>Transfer fees, freeze and thaw, default account state, pausable mints, CPI Guard, delegates and permanent delegate, multisig authorities, required memos, transfer hooks (fixture hook only), non-transferable mints, immutable owner, mint close authority, interest-bearing and scaled UI amounts, metadata and group pointers, and token metadata, groups and members.</p>
+					<p>Confidential transfer, confidential transfer fee, confidential mint and burn, and permissioned burn extensions are unsupported. These tests describe the tool, not your program.</p>
 					<div id="matrix"></div>
-					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/supported-extensions.md" target="_blank" rel="noopener">Extension matrix</a>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/supported-extensions.md" target="_blank" rel="noopener">Extension matrix</a>
 				</article>
 				<article class="tile">
-					<h4>Limits</h4>
+					<h3>Limits</h3>
 					<p>Scanner comparisons depend on a supported IDL or recognized layout and on the instructions that can be reached. A bytecode reference is a static observation, not proof of use. This is testing tooling, not an audit of your program.</p>
-					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope-scan/blob/258fa46487c68e9142856b6c29874eddecff7f1a/docs/scanner.md" target="_blank" rel="noopener">Interpreting results</a>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope-scan/blob/67fa1ef823a8632b72737a6acc486c8cb65b13ed/docs/scanner.md" target="_blank" rel="noopener">Interpreting results</a>
 				</article>
 			</div>
+		</div>
+	</section>
+
+	<section id="trust" class="stage">
+		<div class="container">
+			<div class="scanner-header">
+				<h2>Security and trust</h2>
+				<p>How to report a problem, what the release evidence shows and does not show, and where data goes. Release facts are as recorded on 2026-12-17.</p>
+			</div>
+			<div class="cards">
+				<article class="tile" id="disclosure">
+					<h3>Reporting and disclosure</h3>
+					<p>Report a vulnerability in TokenScope privately. If the private form is unavailable, open an issue titled “Security contact request” with no technical details.</p>
+					<p>One owner, with no backup responder, confirms receipt, reproduces the report, decides severity and agrees disclosure timing with you. No response time is promised. No technical detail becomes public before a fix or an agreed date. You are credited if you wish.</p>
+					<p>A finding TokenScope reports in another project’s program follows that project’s disclosure process.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/security/advisories/new" target="_blank" rel="noopener">Report a vulnerability privately</a>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/security/policy" target="_blank" rel="noopener">Security policy</a>
+				</article>
+				<article class="tile" id="releaseEvidence">
+					<h3>Release 0.2.0</h3>
+					<p><code>v0.2.0</code> is an early evaluation prerelease of revision <code>5a3b421</code>, not a supported release.</p>
+					<p><strong>Verification is owner-reported self-verification</strong> under an exception for this candidate only. There is no independent verification receipt. Provenance is unsigned: checksums detect corruption, not who built a file.</p>
+					<p>Required-property evidence covers the built-in corrected escrow only, and unevenly: of 20 positions each, <code>INV-AUTH-001</code> was evaluated at 1 and <code>INV-ATOM-001</code> at 3.</p>
+					<p>Its archives embed Web revision <code>bbd298a</code>. Later changes to this page are not part of that release.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/releases/tag/v0.2.0" target="_blank" rel="noopener">Release notes, checksums, SBOM and provenance</a>
+				</article>
+				<article class="tile" id="platforms">
+					<h3>Platforms and versions</h3>
+					<p>Release archives: Linux x86-64 and macOS arm64. Neither platform has completed independent release qualification.</p>
+					<p>Fixes go to the latest commit of the default branch. The support policy applies from the first full release.</p>
+					<p>Reports name <code>tokenscope 0.1.0</code>, the Framework producer, for product <code>0.2.0</code>.</p>
+					<p>This page is tested on Chromium, with selected tests on Firefox and WebKit. It has had no manual screen-reader pass.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/component-updates.md#product-support-and-update-policy" target="_blank" rel="noopener">Support and update policy</a>
+				</article>
+				<article class="tile" id="methodology">
+					<h3>Method and limits</h3>
+					<p>TokenScope records observations about declared checks, run locally against a pinned runtime. A person turns them into an assessment. A finding is not proof of exploitability, a held check is not a safety claim, and nothing here is a certification.</p>
+					<p>Excluded positions were not evaluated. For generic targets, <code>INV-AUTH-001</code> and <code>INV-ATOM-001</code> can report held without the captured state that would show it. Generic execution has no memory ceiling or isolation.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/security/assessment-methodology.md" target="_blank" rel="noopener">Assessment methodology</a>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/threat-model.md" target="_blank" rel="noopener">Threat model</a>
+				</article>
+				<article class="tile" id="dataHandling">
+					<h3>Data handling and retention</h3>
+					<p>This page writes no cookies or browser storage. Saved files you open stay in this tab and are gone when you close or reload it.</p>
+					<p>A scan sends the address, cluster and any custom IDL to the server that serves this page, which queries Solana RPC. A batch sends the whole specification. The address and cluster also appear in the address bar and browser history.</p>
+					<p>The page requests an optional font stylesheet from Google Fonts. The TokenScope HTTP provider writes no request or audit logs. That says nothing about Google Fonts, Solana RPC providers, or a proxy or host in front of the provider, which may keep their own. The product runs no evidence service and promises no retention period.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope-web/blob/main/docs/guides/web-evidence.md#privacy" target="_blank" rel="noopener">Privacy of saved evidence</a>
+				</article>
+				<article class="tile" id="serviceBoundary">
+					<h3>Service boundaries</h3>
+					<p><strong>Supported:</strong> local use of <code>tokenscope serve</code> by a trusted caller. By default it has no authentication, allows any origin and runs batch specifications.</p>
+					<p>Its optional token is one shared secret, not customer identity, and this page cannot send it. It has no TLS or tenant isolation and is not accepted for production. A healthy <code>/health</code> response shows only that the process answers.</p>
+					<p><strong>Not offered:</strong> customer accounts, hosted assessment, hosted execution or monitoring.</p>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/decisions/service-boundary.md" target="_blank" rel="noopener">Local and hosted boundary</a>
+					<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/operations/service-access.md" target="_blank" rel="noopener">Access controls</a>
+				</article>
+			</div>
+			<details id="advisories">
+				<summary>Dependency advisories accepted for 0.2.0 (6)</summary>
+				<div class="scroll-x" role="region" aria-label="Accepted dependency advisories" tabindex="0">
+					<table class="flow-table">
+						<thead><tr><th>Advisory</th><th>Package</th><th>Why accepted</th></tr></thead>
+						<tbody>
+							<tr><td>RUSTSEC-2026-0620</td><td>curve25519-dalek 4.1.3</td><td>Stable builds do not select the affected backend; no compatible fix.</td></tr>
+							<tr><td>RUSTSEC-2026-0387</td><td>crypto-bigint 0.5.5</td><td>The host holds no signing secret on this path; no compatible fix.</td></tr>
+							<tr><td>RUSTSEC-2025-0141</td><td>bincode 1.3.3</td><td>Unmaintained; tracked upstream.</td></tr>
+							<tr><td>RUSTSEC-2024-0388</td><td>derivative 2.2.0</td><td>Unmaintained; tracked upstream.</td></tr>
+							<tr><td>RUSTSEC-2025-0161</td><td>libsecp256k1 0.7.2</td><td>Unmaintained; tracked upstream.</td></tr>
+							<tr><td>RUSTSEC-2024-0436</td><td>paste 1.0.15</td><td>Unmaintained; tracked upstream.</td></tr>
+						</tbody>
+					</table>
+				</div>
+				<p class="muted">All reach the shipped command-line tool through the Mollusk runtime. The exceptions expire on 2027-03-15 and are reassessed at any lock or toolchain change.</p>
+				<a class="src" href="https://github.com/Zerovant-Labs/tokenscope/blob/0bbca47280398b5270f4e0f7cb967ae2d9543e8b/docs/dependency-review.md#unresolved-advisory-register" target="_blank" rel="noopener">Advisory register</a>
+			</details>
 		</div>
 	</section>
 
@@ -898,7 +976,7 @@ const SPEC_PRESETS = {
 specEditor.value = JSON.stringify(SPEC_PRESETS.escrow_vuln, null, 2);
 
 function setActiveResultTab(t) {
-	document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+	document.querySelectorAll('.tabs .tab-btn[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.classList.toggle('active', b.dataset.tab === t)));
 	tabVisual.classList.toggle('hidden', t !== 'visual');
 	tabJson.classList.toggle('hidden', t !== 'json');
 	tabText.classList.toggle('hidden', t !== 'text');
@@ -1109,8 +1187,11 @@ const OUTCOMES = {
 	mismatch: [true, 'Observed accounting differed under the fee configuration'],
 	reverted: [true, 'Failed in the fee configuration'],
 	rejected: [false, 'The program refused the fee mint (informational)'],
-	'prefix-reverted': [false, 'An earlier step failed, so this instruction is inconclusive']
+	'prefix-reverted': [false, 'An earlier step failed, so this instruction is inconclusive'],
+	'not-compared': [false, 'The replay succeeded, but no amount could be compared, so accounting under the fee is unestablished']
 };
+// Scan through 258fa46 could record ok without comparing an amount, and a report names no scanner revision.
+const HISTORICAL_OK = 'An ok result from Scan 258fa46 or earlier does not show that an amount was compared. This report does not record its scanner revision.';
 const COMPARISON_SCOPE = 'Scope: Token-2022 transfer-fee accounting on the listed instructions and fee mints. Other instructions, extensions, configurations and issuer policies are not assessed.';
 
 function unavailableComparison(r) {
@@ -1151,6 +1232,9 @@ function comparisonView(r) {
 			: `${view.eligible} of ${view.recorded} recorded comparisons are eligible for the score.`
 	});
 	else Object.assign(view, { state: 'UNSCORED', reason: 'No eligible comparison produced a score.' });
+	const uncompared = view.checks.filter(c => c.outcome === 'not-compared').length;
+	if (uncompared) view.reason += ` Not compared: ${uncompared} of ${view.recorded} recorded comparisons.`;
+	view.caveat = view.checks.some(c => c.outcome === 'ok') ? HISTORICAL_OK : null;
 	view.label = view.state !== 'SCORED' ? 'No scored comparisons'
 		: view.recorded === null ? 'Fee score / 100, scope unknown'
 		: `Fee score / 100 over ${view.eligible} comparison(s)`;
@@ -1162,6 +1246,7 @@ function comparisonText(r) {
 	const a = r.autoscan || {};
 	const lines = ['', 'Token-2022 Fee Comparisons', `  state: ${v.state}. ${v.reason}`, `  ${COMPARISON_SCOPE}`];
 	if (v.state === 'SCORED') lines.push(`  score: ${v.score}/100`);
+	if (v.caveat) lines.push(`  ${v.caveat}`);
 	(a.profiles || []).forEach(x => lines.push(`  profile: ${x}`));
 	v.checks.forEach(c => lines.push(`  ${c.instruction} with ${c.feeMint}: ${c.outcome} (${c.eligible ? 'eligible' : 'not eligible'}). ${c.meaning}`));
 	[...v.findings, ...v.notes].forEach(f => lines.push(`${f.rule_id} [${f.severity}] ${f.instruction}: ${f.title}`, `  ${f.message}`));
@@ -1180,6 +1265,7 @@ function comparisonNode(r) {
 			<div>${esc(v.reason)}</div>
 			${a.note ? `<div class="muted">${esc(a.note)}</div>` : ''}
 			<div class="muted">${esc(COMPARISON_SCOPE)}</div>
+			${v.caveat ? `<div class="muted">${esc(v.caveat)}</div>` : ''}
 		</div>`);
 	const group = (title, items, toNode) => {
 		if (!items.length) return;
@@ -1190,7 +1276,7 @@ function comparisonNode(r) {
 	};
 	group('Recorded comparisons', v.checks, c => fromHtml(`
 		<div class="finding" data-outcome="${esc(c.outcome)}">
-			<div class="finding-head">${pill(c.instruction, 'purple')}${pill(c.outcome, c.outcome === 'mismatch' || c.outcome === 'reverted' ? 'red' : '')}${pill(c.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE', '')}</div>
+			<div class="finding-head">${pill(c.instruction, 'purple')}${pill(c.outcome, c.outcome === 'mismatch' || c.outcome === 'reverted' ? 'red' : c.outcome === 'not-compared' ? 'amber' : '')}${pill(c.eligible ? 'ELIGIBLE' : 'NOT ELIGIBLE', '')}</div>
 			<div class="finding-msg">Fee mint “${esc(c.feeMint)}”. ${esc(c.meaning)}.</div>
 		</div>`));
 	group('Findings', v.findings, f => findingNode(f, f.instruction));
@@ -3006,13 +3092,15 @@ document.getElementById('evidenceFile').addEventListener('change', async e => {
 	renderLibrary();
 	if (mine !== shownView) return;
 	showEvidenceError(errors.join(' | '));
-	if (last) showEntry(last);
-	else evidenceView.replaceChildren();
+	if (last) {
+		showEntry(last);
+		announce(`Opened ${last.name}.`);
+	} else evidenceView.replaceChildren();
 });
 
-// X25 inventory in ExtensionType order at Framework 50425c1; "-" is unsupported.
+// X25 inventory in ExtensionType order at Framework c263de2; "-" is unsupported.
 const EXTENSIONS = 'TransferFeeConfig TransferFeeAmount MintCloseAuthority -ConfidentialTransferMint -ConfidentialTransferAccount DefaultAccountState ImmutableOwner MemoTransfer NonTransferable InterestBearingConfig CpiGuard PermanentDelegate NonTransferableAccount TransferHook TransferHookAccount -ConfidentialTransferFeeConfig -ConfidentialTransferFeeAmount MetadataPointer TokenMetadata GroupPointer TokenGroup GroupMemberPointer TokenGroupMember -ConfidentialMintBurn ScaledUiAmount Pausable PausableAccount -PermissionedBurn'.split(' ');
-document.getElementById('matrix').append(lazyDetails('All 28 extensions, version 50425c1', body => {
+document.getElementById('matrix').append(lazyDetails('All 28 extensions, version c263de2', body => {
 	body.append(tableNode(['Extension', 'Disposition'], EXTENSIONS, x => x[0] === '-' ? [x.slice(1), 'Unsupported'] : [x, 'Supported']),
 		note('Supported covers only the tested behavior. X26: InterestBearingConfig with ScaledUiAmount, and TransferFeeConfig with ConfidentialTransferMint, are prohibited; NonTransferable with ConfidentialTransferMint is inconclusive; most larger combinations are untested.'));
 }));
@@ -3033,7 +3121,7 @@ document.querySelectorAll('button.chip').forEach(btn => {
 });
 
 function setScannerMode(mode) {
-	document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+	document.querySelectorAll('.mode-btn').forEach(b => b.setAttribute('aria-pressed', b.classList.toggle('active', b.dataset.mode === mode)));
 	const isSpec = mode === 'spec';
 	form.classList.toggle('hidden', isSpec);
 	specForm.classList.toggle('hidden', !isSpec);
@@ -3048,7 +3136,7 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
 
 toggleIdlBtn.addEventListener('click', () => {
 	customIdlBox.classList.toggle('hidden');
-	toggleIdlBtn.classList.toggle('active', !customIdlBox.classList.contains('hidden'));
+	toggleIdlBtn.setAttribute('aria-expanded', toggleIdlBtn.classList.toggle('active', !customIdlBox.classList.contains('hidden')));
 });
 clearIdlBtn.addEventListener('click', () => { customIdlInput.value = ''; });
 idlFileInput.addEventListener('change', async () => {
