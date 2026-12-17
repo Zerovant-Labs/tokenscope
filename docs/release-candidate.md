@@ -101,7 +101,7 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 
 | RG-1 criterion | State |
 | --- | --- |
-| Declared revision, properties, cases, approver | Revision nominated. Properties frozen for the replacement. [Cases registered](security/rg1-regression-cases.md). **No approver.** |
+| Declared revision, properties, cases, approver | Revision nominated. Properties frozen for the replacement. [Cases registered](security/rg1-regression-cases.md). Designated approver: **Ayush Verma**. |
 | Hosted workflows on the exact revision | Passed |
 | Required-property evidence | **Incomplete. Blocks.** |
 | Regression cases | Two Framework corpus cases replayed and passed, two Scan tests passed hosted; two cases are not saved yet |
@@ -110,11 +110,26 @@ Framework and adopt it, without narrowing the scope or granting an exception. Th
 | Format and compatibility documentation | [`FORMAT.md`](../FORMAT.md) describes the check outcomes; confirm for the replacement |
 | Residual risk and exceptions | **None accepted** |
 | Rollback | No earlier release exists. Withdraw the candidate and stay on source builds. |
-| Human approval | **Not given** |
+| Human approval | **Not given.** Ayush Verma is the designated release approver; designation is not approval. |
 
 **Result: the candidate does not pass RG-1.** Publication and reporting gates are also open.
 
 ## Qualification packet: R04, R19, V11
+
+### Explicit limitations
+
+These hold for any `0.2.0` candidate on these pins.
+[Framework specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md#reasons-for-inapplicability)
+
+- **Generic `INV-AUTH-001`** can report `held` for a rejected step whose observation and raw state
+  were not captured.
+- **Generic `INV-ATOM-001`** can report `held` from raw state alone.
+- **Custom adapters.** The built-in generic adapter captures both. A consumer of traces from any
+  other producer must check that they are present; a `held` verdict alone does not show it.
+- **Generic definitions that do not exist**, such as `INV-CONS-001` on a generic trace, record no
+  reason and can never count as excluded. A flow that was never observed records none either.
+- **Excluded positions were not evaluated.** The `0.2.0` scope is the built-in escrow only; its
+  results say nothing about generic targets.
 
 ### Version
 
@@ -134,8 +149,9 @@ the owner's authorization, and should be limited to the release candidate's buil
 
 - The Framework correction, Scan alignment, M04-9, a replacement candidate and its qualification.
 - Independent [R19 and V11](security/independent-verification.md).
-- Reports name the tool version `0.1.0`, taken from the Framework crate, while the product is
-  `0.2.0`. Decide before release whether that is acceptable.
+- Reports name `tokenscope 0.1.0`, the Framework producer's version, while the product is
+  `0.2.0`. The [format reference](../FORMAT.md#producer-and-product-versions) states the difference;
+  the report text itself does not.
 - Approver and dependency disposition.
 
 ### Steps, in order

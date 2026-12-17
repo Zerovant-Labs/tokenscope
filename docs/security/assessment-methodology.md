@@ -420,11 +420,12 @@ Publishing, tagging and visibility changes remain separate owner decisions.
 
 | Step | Today |
 | --- | --- |
-| Replay saved cases | `tokenscope corpus replay --all`, `replay --against`. |
-| Required-property evidence | Not produced by product commands. It needs reviewed tooling on the pinned Framework library (`Engine::with_property_requirements`), recorded with its revision. |
-| Strict CI policy for incomplete passes | The Framework report library offers an opt-in JUnit policy, `RequireCompleteEvidence`. The product's commands use the legacy policy, so **this gate is not automated**. |
+| Replay saved cases | `tokenscope corpus replay --all`, `replay --against`. The [RG-1 cases](rg1-regression-cases.md) name the saved cases for `0.2.0`. |
+| Required-property evidence | `tokenscope run --target <escrow> --declaration <file>` records it during execution, for the built-in escrow targets. |
+| Strict policy for incomplete passes | `tokenscope report <id> --format junit --junit-policy require-complete-evidence`, with `--declaration` for the declared scope. It is opt-in; `legacy` stays the default. |
 | Reading recorded evidence | `tokenscope view`, `tokenscope tui --import`. |
 
-Until the product adopts those two, the property gate is a documented human
-check with library tooling. A release that cannot produce the evidence is
-incomplete under RG-1.
+The product records and reports this evidence. It does not decide the gate. An exit code is not the
+result: read the declared scope, the campaign disposition and every run that did not pass, and have
+the approver decide. [Commands and results](../../FORMAT.md#required-property-declarations). A release that
+cannot produce the evidence is incomplete under RG-1.

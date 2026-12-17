@@ -106,6 +106,7 @@ restores them.
 | [M04-6](#m04-6) (TS-R2-7CB93BB6-P01) | `50425c1` | `258fa46` | unchanged, `d406fa4` | `580bf4d6…968b` | M04-5 pins above, lock `8edeeae0…579d` |
 | [M04-7](#m04-7) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | unchanged, `258fa46` | `bbd298a` | unchanged, `0afe362c…9b35` | M04-6 pins above, Web `d406fa4` |
 | [M04-8](#m04-8) (TS-R2-7CB93BB6-P01) | unchanged, `50425c1` | `e1f3606` | unchanged, `bbd298a` | `d9fb11eb…1b3b` | M04-7 pins above, Scan `258fa46`, lock `ea642a8c…c7fa` |
+| [M04-9](#m04-9) (TS-R2-7CB93BB6-P01) | `c263de2` | `67fa1ef` | unchanged, `bbd298a` | `7866949f…61eb` | M04-8 pins above |
 
 ### M04-2
 
@@ -457,3 +458,41 @@ approves this Scan revision in a separate change.
 
 **Rollback.** Revert this adoption with its approval. That restores Scan `258fa46` and lock
 `ea642a8c9ee3711784f48ead1beba37cee728874955c6e296ef984ace912c7fa`, and it restores the defect.
+
+### M04-9
+
+TS-R2-7CB93BB6-P01, product base `b036862e6b51aa61f7836a9b457d273411b785b1`, version `0.2.0`.
+Framework records why a position is inapplicable, so that RG-1 can account for it.
+
+| Input | Value |
+| --- | --- |
+| Framework and fixtures | `c263de2231d70c2d06ce0b5377e0b88d6203db20`, [PRs 38 and 39](https://github.com/Zerovant-Labs/tokenscope-framework/pull/39#issuecomment-7802558554), [hosted main](https://github.com/Zerovant-Labs/tokenscope-framework/actions/runs/50027837039) passed, 495 tests. The owner accepted both. |
+| Scan | `67fa1ef823a8632b72737a6acc486c8cb65b13ed`, [PR 18](https://github.com/Zerovant-Labs/tokenscope-scan/pull/18), [hosted main](https://github.com/Zerovant-Labs/tokenscope-scan/actions/runs/50029926641) passed. Alignment only. |
+| Scan `Cargo.lock` SHA-256 | `9f62e1f2b724948d862584517d152d8a38a92fc96b83c0b0995b83b1d5d8f71c` |
+| Product `Cargo.lock` SHA-256 | `7866949f938452b85175ba221aa5cf1392bd73d63efd87c95886bacaa08661eb` |
+| Web | unchanged, `bbd298a`, bundle `4591a81c…524d` |
+
+Only the eight Framework and one Scan source lines change in the product lock. All six fixtures
+rebuilt from the new source match [`SHA256SUMS`](../integration/fixtures/SHA256SUMS) unchanged.
+
+**Behavior.** A newly recorded ledger gives a reason for each inapplicable position, so campaign
+bytes and digests differ for declared runs. Verdicts, definitions, schemas and the declaration
+format are unchanged. Unsupported generic definitions and unobserved flows record no reason and
+still block. **Saved campaigns are not upgraded**; record again. An excluded position was not
+evaluated and must not be reported as if it were.
+
+**Verification.** 186 workspace tests, both Clippy configurations, 65 release checks, the two saved
+corpus cases, the live demo and the [RG-1 cases](security/rg1-regression-cases.md) passed locally.
+Across the three [re-issued declarations](security/rg1/): 14 scenarios, 120 positions, 60 held, 60
+excluded with a reason, none missing or violated. Each declared scope is `satisfied` and each
+strict report exits `1` for the two expected negative controls. VIEW-1 reads the new campaigns,
+with reasons, and the historical ones.
+
+**Source review for export.** Framework `50425c1` to `c263de2` changes tests, synthetic fixtures,
+documents, the fuzz script and `tokenscope-invariants/src/lib.rs`; Scan changes its manifest, lock
+and one document. No license or notice change, no new dependency, no symlink, submodule or binary;
+a pattern scan of added lines found no credential, address or local path. The export approval is a
+separate record.
+
+**Rollback.** Revert this adoption with its approval. That restores Framework `50425c1`, Scan
+`e1f3606` and lock `d9fb11eb…1b3b`, and RG-1 evidence is incomplete again.

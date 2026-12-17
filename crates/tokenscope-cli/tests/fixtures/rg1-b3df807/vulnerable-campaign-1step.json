@@ -1,0 +1,4936 @@
+{
+  "schema_version": 1,
+  "id": "cp_4a53c304846205fa",
+  "target": "demo-escrow-vulnerable",
+  "seed": 0,
+  "runs": [
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "control-no-fee",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": null
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          }
+        ]
+      },
+      "scenario_id": "sc_18483a733e61e886",
+      "outcome": "pass",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_18483a733e61e886",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": null,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": null,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 1000,
+              "vault_withheld": null,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1720 of 1398511 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 3229 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 3229
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "343ad090e0b3140ccc4aaf050eaedf645bb198b06a64be651b936364c729fe4a",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "ba1163250182d4816b9fa14fd0e9081355a3c8d7be95c38bf127adf76efdaaa7",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": []
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "fee-2pct-deposit",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          }
+        ]
+      },
+      "scenario_id": "sc_3573a0f4384e7945",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_3573a0f4384e7945",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 980,
+              "vault_withheld": 20,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "ac358e879948af637430263bd0edbfc279e98957d931638873beb51c0d5dd45b",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "fe8df665db7c37f30dd75e782b2b011bc08c1d1b5e77f0d7ecc8540712fe57c0",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "deposit of 1000 credited 1000 but the vault received 980 (withheld fee delta 20)"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "escrow records 1000 owed but the vault holds 980: shortfall of 20"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_eb4facd442285199",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_3573a0f4384e7945",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 1000 credited 1000 but the vault received 980 (withheld fee delta 20)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_3573a0f4384e7945.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-2pct-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_71ada089b0ce57de",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_3573a0f4384e7945",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 1000 owed but the vault holds 980: shortfall of 20",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_3573a0f4384e7945.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-2pct-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "fee-2pct-deposit-withdraw",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          },
+          {
+            "kind": "withdraw"
+          }
+        ]
+      },
+      "scenario_id": "sc_d3d868bf76f7c2ea",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_d3d868bf76f7c2ea",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 980,
+              "vault_withheld": 20,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          },
+          {
+            "index": 1,
+            "action": {
+              "kind": "withdraw"
+            },
+            "before": {
+              "vault_amount": 980,
+              "vault_withheld": 20,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 980,
+              "vault_withheld": 20,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "failed",
+              "error": "Failure(Custom(1))"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program log: Error: insufficient funds",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1291 of 1396985 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4306 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr failed: custom program error: 0x1"
+            ],
+            "compute_units": 4306
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "c09f11e73f066ad26dc42b9230ad6c1acb0e140937f3be4b3d36420879ff0725",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "unknown"
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_1957ad751acd8a38",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_d3d868bf76f7c2ea",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 1000 credited 1000 but the vault received 980 (withheld fee delta 20)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_d3d868bf76f7c2ea.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-2pct-deposit-withdraw",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                },
+                {
+                  "kind": "withdraw"
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_1574ab34a858f26b",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_d3d868bf76f7c2ea",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 1000 owed but the vault holds 980: shortfall of 20",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_d3d868bf76f7c2ea.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-2pct-deposit-withdraw",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                },
+                {
+                  "kind": "withdraw"
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "fee-rounds-up-tiny-deposit",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 1,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 100,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1
+          }
+        ]
+      },
+      "scenario_id": "sc_df0dd599d80b346d",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_df0dd599d80b346d",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 100,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 100,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 1,
+              "escrow_recorded": 1,
+              "depositor_balance": 99,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2824 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4342 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4342
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "dfc67703b8d46fe7d9a48de3e57659342c6d589bd03e3649f379bd8c1629c88f",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "b3c1df2a8b538a46ae91e53a36fb7e0276d01de58a852e574ec647b2cbba3414",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "deposit of 1 credited 1 but the vault received 0 (withheld fee delta 1)"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "escrow records 1 owed but the vault holds 0: shortfall of 1"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_c2033179a1ba3cf6",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_df0dd599d80b346d",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 1 credited 1 but the vault received 0 (withheld fee delta 1)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 0
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 100,
+              "after": 99
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 1
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2824 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4342 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_df0dd599d80b346d.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-rounds-up-tiny-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 1,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 100,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_aa9693095f235c5a",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_df0dd599d80b346d",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 1 owed but the vault holds 0: shortfall of 1",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 0
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 100,
+              "after": 99
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 1
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2824 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4342 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_df0dd599d80b346d.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-rounds-up-tiny-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 1,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 100,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "fee-capped-by-maximum",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 1000,
+            "maximum_fee": 10
+          }
+        },
+        "initial_balance": 100000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 50000
+          }
+        ]
+      },
+      "scenario_id": "sc_2f4fe5926138aef9",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_2f4fe5926138aef9",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 100000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 50000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 100000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 49990,
+              "vault_withheld": 10,
+              "escrow_recorded": 50000,
+              "depositor_balance": 50000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2815 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4333 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4333
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "faf65c1597f927311cdf423b5ecaa71bbbdda80ed9a48c430395fa69458eadc3",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "5fdd428e043b99806425fa072ed62763f1b2d75090deef3c22d512c57eb303a6",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "deposit of 50000 credited 50000 but the vault received 49990 (withheld fee delta 10)"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "escrow records 50000 owed but the vault holds 49990: shortfall of 10"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_3f8e0ef5ec666ffe",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_2f4fe5926138aef9",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 50000 credited 50000 but the vault received 49990 (withheld fee delta 10)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 50000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 49990
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 100000,
+              "after": 50000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 10
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2815 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4333 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_2f4fe5926138aef9.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-capped-by-maximum",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 1000,
+                  "maximum_fee": 10
+                }
+              },
+              "initial_balance": 100000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 50000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_d96e79bb254132f4",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_2f4fe5926138aef9",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 50000 owed but the vault holds 49990: shortfall of 10",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 50000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 49990
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 100000,
+              "after": 50000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 10
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2815 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4333 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_2f4fe5926138aef9.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-capped-by-maximum",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 1000,
+                  "maximum_fee": 10
+                }
+              },
+              "initial_balance": 100000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 50000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "fee-100pct-consumes-deposit",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 10000,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 1000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 500
+          }
+        ]
+      },
+      "scenario_id": "sc_f09efa81cbc0fbcf",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_f09efa81cbc0fbcf",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 1000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 500
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 1000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 500,
+              "escrow_recorded": 500,
+              "depositor_balance": 500,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "78e740a1bc900892e21a3c50367353e810d29253cb5746fbbc8feedf7f442793",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "583432c700d875bd10e8c5e781057003e03947861a939dc6f2bdd64bc51c1725",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "deposit of 500 credited 500 but the vault received 0 (withheld fee delta 500)"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "escrow records 500 owed but the vault holds 0: shortfall of 500"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_6538fbc993d3c92a",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_f09efa81cbc0fbcf",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 500 credited 500 but the vault received 0 (withheld fee delta 500)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 500
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 0
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 1000,
+              "after": 500
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 500
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_f09efa81cbc0fbcf.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-100pct-consumes-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 10000,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 1000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 500
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_e18aee03ed70a92f",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_f09efa81cbc0fbcf",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 500 owed but the vault holds 0: shortfall of 500",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 500
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 0
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 1000,
+              "after": 500
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 500
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_f09efa81cbc0fbcf.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "fee-100pct-consumes-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 10000,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 1000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 500
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "zero-amount-deposit",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 500,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 100,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 0
+          }
+        ]
+      },
+      "scenario_id": "sc_5cb19438d7928240",
+      "outcome": "pass",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_5cb19438d7928240",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 100,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 0
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 100,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 100,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2463 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 3981 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 3981
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "15ada1fad8413cf65db55b57ed2bdb0f5e72e3ca83729c826f1921930975e658",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "0d5cba3875d98e734825488d400489a632a917408a95d132380f46fa4ad4e655",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": []
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "two-deposits-accumulate",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 300,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          },
+          {
+            "kind": "deposit",
+            "amount": 2000
+          }
+        ]
+      },
+      "scenario_id": "sc_77f79e291a8a8bf4",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_77f79e291a8a8bf4",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 970,
+              "vault_withheld": 30,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          },
+          {
+            "index": 1,
+            "action": {
+              "kind": "deposit",
+              "amount": 2000
+            },
+            "before": {
+              "vault_amount": 970,
+              "vault_withheld": 30,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 2910,
+              "vault_withheld": 90,
+              "escrow_recorded": 3000,
+              "depositor_balance": 7000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "c1d21b7d9229711d82b6da1e3f3fbd4e080d70bec151b2bac7f384371d7bc491",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "unknown"
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_39a80af5323c8225",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_77f79e291a8a8bf4",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 1000 credited 1000 but the vault received 970 (withheld fee delta 30)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 970
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 30
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_77f79e291a8a8bf4.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "two-deposits-accumulate",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 300,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                },
+                {
+                  "kind": "deposit",
+                  "amount": 2000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_5d2ac1df36f76562",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_77f79e291a8a8bf4",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 1000 owed but the vault holds 970: shortfall of 30",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 970
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 30
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_77f79e291a8a8bf4.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "two-deposits-accumulate",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 300,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                },
+                {
+                  "kind": "deposit",
+                  "amount": 2000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "large-amount",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 50,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 2000000000000000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000000000000000
+          }
+        ]
+      },
+      "scenario_id": "sc_9b088a08852d7788",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_9b088a08852d7788",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 2000000000000000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000000000000000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 2000000000000000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 995000000000000,
+              "vault_withheld": 5000000000000,
+              "escrow_recorded": 1000000000000000,
+              "depositor_balance": 1000000000000000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "f84d2c000acf04a4184b051f2841209f3a01cb709fa1dfb10c6b2d2dc30a6afe",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "a5d6a78c87d6923e82b4eff481eb017c619f9733758ffeeac0438bb9b53e6743",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "deposit of 1000000000000000 credited 1000000000000000 but the vault received 995000000000000 (withheld fee delta 5000000000000)"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "violated",
+                    "observed": "escrow records 1000000000000000 owed but the vault holds 995000000000000: shortfall of 5000000000000"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_793d425825c1327f",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_9b088a08852d7788",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 0: deposit of 1000000000000000 credited 1000000000000000 but the vault received 995000000000000 (withheld fee delta 5000000000000)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000000000000000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 995000000000000
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 2000000000000000,
+              "after": 1000000000000000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 5000000000000
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_9b088a08852d7788.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "large-amount",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 50,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 2000000000000000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000000000000000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_145e79957c41e1ec",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_9b088a08852d7788",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 0: escrow records 1000000000000000 owed but the vault holds 995000000000000: shortfall of 5000000000000",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000000000000000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 995000000000000
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 2000000000000000,
+              "after": 1000000000000000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 5000000000000
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_9b088a08852d7788.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "large-amount",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 50,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 2000000000000000,
+              "actions": [
+                {
+                  "kind": "deposit",
+                  "amount": 1000000000000000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "failure-insufficient-funds",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          }
+        ]
+      },
+      "scenario_id": "sc_629bbb8451c05510",
+      "outcome": "execution_failure",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_629bbb8451c05510",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "failed",
+              "error": "Failure(Custom(1))"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program log: Error: insufficient funds",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1291 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 2789 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr failed: custom program error: 0x1"
+            ],
+            "compute_units": 2789
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "d964b57421e2d01061729c5cb439dccedaf0e0637ddfee7477d0ee4f03222657",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "354012d8fc9001f250aeadecf95aeac28e01e2e0af2a4c9526c2b67f1292ad2e",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": []
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "frozen-source-deposit-rejected",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "freeze_depositor"
+          },
+          {
+            "kind": "deposit",
+            "amount": 1000
+          }
+        ]
+      },
+      "scenario_id": "sc_3e8dddcb672cd68b",
+      "outcome": "execution_failure",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_3e8dddcb672cd68b",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "freeze_depositor"
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": true,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+              "Program log: Instruction: FreezeAccount",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1120 of 1400000 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+            ],
+            "compute_units": 1120
+          },
+          {
+            "index": 1,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": true,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": true,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "failed",
+              "error": "Failure(Custom(17))"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program log: Error: Account is frozen",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1286 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x11",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 2784 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr failed: custom program error: 0x11"
+            ],
+            "compute_units": 2784
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "926285820dfc9ef80d5ae828dda93358faa9bf410ed1ac022f37078ec9df3080",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "unknown"
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true
+      },
+      "findings": []
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "freeze-thaw-then-deposit",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "freeze_depositor"
+          },
+          {
+            "kind": "thaw_depositor"
+          },
+          {
+            "kind": "deposit",
+            "amount": 1000
+          }
+        ]
+      },
+      "scenario_id": "sc_e4480ce61a0eaa57",
+      "outcome": "invariant_violation",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_e4480ce61a0eaa57",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "freeze_depositor"
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": true,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+              "Program log: Instruction: FreezeAccount",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1120 of 1400000 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+            ],
+            "compute_units": 1120
+          },
+          {
+            "index": 1,
+            "action": {
+              "kind": "thaw_depositor"
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": true,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+              "Program log: Instruction: ThawAccount",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1117 of 1400000 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+            ],
+            "compute_units": 1117
+          },
+          {
+            "index": 2,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 980,
+              "vault_withheld": 20,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 4334
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "22228d9085825d346cd9ab7db9b6169b29c68b6c0a8dbd94b03a8b189a4503dc",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "unknown"
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true
+      },
+      "findings": [
+        {
+          "schema_version": 1,
+          "id": "fd_434f5452a81b17e9",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_e4480ce61a0eaa57",
+          "seed": 0,
+          "invariant_id": "INV-ACCT-001",
+          "class": "invariant_violation",
+          "expected": "delta(escrow_recorded) == delta(vault_amount) (Deposit credit equals amount received)",
+          "observed": "step 2: deposit of 1000 credited 1000 but the vault received 980 (withheld fee delta 20)",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "medium",
+          "severity_rationale": "The escrow over- or under-credits relative to tokens actually held. Impact depends on how credits are later redeemed; this check alone does not prove exploitability.",
+          "reproduction": {
+            "command": "tokenscope replay sc_e4480ce61a0eaa57.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "freeze-thaw-then-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "freeze_depositor"
+                },
+                {
+                  "kind": "thaw_depositor"
+                },
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        },
+        {
+          "schema_version": 1,
+          "id": "fd_876d13d23304081b",
+          "target": "demo-escrow-vulnerable",
+          "scenario_id": "sc_e4480ce61a0eaa57",
+          "seed": 0,
+          "invariant_id": "INV-SOLV-001",
+          "class": "invariant_violation",
+          "expected": "escrow_recorded <= vault_amount (Recorded liability does not exceed vault assets)",
+          "observed": "step 2: escrow records 1000 owed but the vault holds 980: shortfall of 20",
+          "deltas": [
+            {
+              "label": "escrow_recorded",
+              "account": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X",
+              "before": 0,
+              "after": 1000
+            },
+            {
+              "label": "vault_amount",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 980
+            },
+            {
+              "label": "depositor_balance",
+              "account": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6",
+              "before": 10000,
+              "after": 9000
+            },
+            {
+              "label": "vault_withheld",
+              "account": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct",
+              "before": 0,
+              "after": 20
+            }
+          ],
+          "logs": [
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+            "Program log: Instruction: TransferChecked",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2816 of 1398502 compute units",
+            "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 4334 of 1400000 compute units",
+            "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+          ],
+          "severity": "high",
+          "severity_rationale": "Recorded liabilities exceed vault assets, so honoring the record can fail or drain other users' funds. Exploitability by an attacker is not established by this check.",
+          "reproduction": {
+            "command": "tokenscope replay sc_e4480ce61a0eaa57.json",
+            "scenario": {
+              "schema_version": 1,
+              "name": "freeze-thaw-then-deposit",
+              "seed": 0,
+              "target": "demo-escrow-vulnerable",
+              "mint": {
+                "decimals": 6,
+                "transfer_fee": {
+                  "basis_points": 200,
+                  "maximum_fee": 18446744073709551615
+                }
+              },
+              "initial_balance": 10000,
+              "actions": [
+                {
+                  "kind": "freeze_depositor"
+                },
+                {
+                  "kind": "thaw_depositor"
+                },
+                {
+                  "kind": "deposit",
+                  "amount": 1000
+                }
+              ]
+            }
+          },
+          "minimized": null
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "unauthorized-withdraw-rejected",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": null
+        },
+        "initial_balance": 10000,
+        "actions": [
+          {
+            "kind": "deposit",
+            "amount": 1000
+          },
+          {
+            "kind": "unauthorized_withdraw"
+          }
+        ]
+      },
+      "scenario_id": "sc_27f4f18346016a5f",
+      "outcome": "pass",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_27f4f18346016a5f",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": null,
+          "escrow_recorded": 0,
+          "depositor_balance": 10000,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "deposit",
+              "amount": 1000
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": null,
+              "escrow_recorded": 0,
+              "depositor_balance": 10000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 1000,
+              "vault_withheld": null,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1720 of 1398511 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 3229 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 3229
+          },
+          {
+            "index": 1,
+            "action": {
+              "kind": "unauthorized_withdraw"
+            },
+            "before": {
+              "vault_amount": 1000,
+              "vault_withheld": null,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 1000,
+              "vault_withheld": null,
+              "escrow_recorded": 1000,
+              "depositor_balance": 9000,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "failed",
+              "error": "Failure(Custom(5))"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 155 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr failed: custom program error: 0x5"
+            ],
+            "compute_units": 155
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "a42c4b9e37e8c284fa06fbb006f25766d3aa07d725a938a1fc1fd00e22679482",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "unknown"
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true
+      },
+      "findings": []
+    },
+    {
+      "scenario": {
+        "schema_version": 1,
+        "name": "withdraw-with-nothing-recorded",
+        "seed": 0,
+        "target": "demo-escrow-vulnerable",
+        "mint": {
+          "decimals": 6,
+          "transfer_fee": {
+            "basis_points": 200,
+            "maximum_fee": 18446744073709551615
+          }
+        },
+        "initial_balance": 10,
+        "actions": [
+          {
+            "kind": "withdraw"
+          }
+        ]
+      },
+      "scenario_id": "sc_fca12b6c00d25b93",
+      "outcome": "pass",
+      "setup_error": null,
+      "trace": {
+        "schema_version": 1,
+        "scenario_id": "sc_fca12b6c00d25b93",
+        "target": "demo-escrow-vulnerable",
+        "initial": {
+          "vault_amount": 0,
+          "vault_withheld": 0,
+          "escrow_recorded": 0,
+          "depositor_balance": 10,
+          "destination_balance": 0,
+          "depositor_frozen": false,
+          "attacker_balance": 0,
+          "vault_frozen": false,
+          "mint_paused": null,
+          "source_cpi_guard": false,
+          "delegate_allowance": 0,
+          "hook_invocations": null,
+          "issuer_balance": 0
+        },
+        "accounts": [
+          {
+            "label": "program",
+            "address": "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr"
+          },
+          {
+            "label": "mint",
+            "address": "D33ribj6kE24ymRHkjg4vkTgqdpm1zcNXhTQjR19Tn3N"
+          },
+          {
+            "label": "escrow_state",
+            "address": "5zsoACGCBz7aPiRurB1PtqRcAWJbMUeZwWF2L7qVMR8X"
+          },
+          {
+            "label": "escrow_authority",
+            "address": "9DbLtdL8hiu5ZX4y3UTRGKKAJ1BhxWEHpJPLJFGJPkLT"
+          },
+          {
+            "label": "depositor",
+            "address": "Fj1M5mBWsRcEYevxATdAXcmkNXNZULpxDfo6X8HUdpob"
+          },
+          {
+            "label": "depositor_source",
+            "address": "5ni4PJASra5JRu4Aoi2q5VvE6RaAGmjHAzvUsTTLoak6"
+          },
+          {
+            "label": "withdraw_destination",
+            "address": "7hJqdmiwe2BadY3eZgr6cyWJRJPnYuPsJgbqteA3Vvzr"
+          },
+          {
+            "label": "attacker",
+            "address": "3PcU8GJnv5eQ9m8dkvsqMJdPCu28WXAQdpRK2sF9YxwX"
+          },
+          {
+            "label": "attacker_destination",
+            "address": "E4DBGE5jJn9EWzCaVLRgwg4Mg6XDLmtv112PsJdqpdeZ"
+          },
+          {
+            "label": "vault",
+            "address": "E3Hmi8ohM9mRaT7nN4oAZSpCZQ2eyKMTZCpHaB9htAct"
+          }
+        ],
+        "steps": [
+          {
+            "index": 0,
+            "action": {
+              "kind": "withdraw"
+            },
+            "before": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "after": {
+              "vault_amount": 0,
+              "vault_withheld": 0,
+              "escrow_recorded": 0,
+              "depositor_balance": 10,
+              "destination_balance": 0,
+              "depositor_frozen": false,
+              "attacker_balance": 0,
+              "vault_frozen": false,
+              "mint_paused": null,
+              "source_cpi_guard": false,
+              "delegate_allowance": 0,
+              "hook_invocations": null,
+              "issuer_balance": 0
+            },
+            "status": {
+              "status": "ok"
+            },
+            "logs": [
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr invoke [1]",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+              "Program log: Instruction: TransferChecked",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2463 of 1396985 compute units",
+              "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr consumed 5491 of 1400000 compute units",
+              "Program AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr success"
+            ],
+            "compute_units": 5491
+          }
+        ],
+        "provenance": {
+          "program_elf_sha256": {
+            "AivqrMfWFjacWBatbsscTHynxd8WcgBVUBpVuvjpu6jr": "fe49e4303bd0ca67f3622f7627e23c435c1d59a638fe62a0e50c913341a2129d",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb": "b2a7ce1ea6dfbcbc5ccb0e7f48f7c61dced1a86582d1c7d2e059ac54ed612da4"
+          },
+          "scenario_config_sha256": "57d921bddfbc7ec824efdf4c12481084d114cf61a18bc138dc1bea43de623db9",
+          "runtime_dependency_lock_sha256": "d9fb11ebb853ad3ff348c01856b19e51e2936905335ed3a1614057bcd2b31b3b"
+        },
+        "environment": {
+          "schema_version": 1,
+          "adapter_name": "EscrowAdapter",
+          "adapter_version": "0.1.0",
+          "framework_version": "0.1.0",
+          "producer_revision": {
+            "state": "unknown"
+          },
+          "runtime": {
+            "state": "unavailable"
+          },
+          "host_os": "macos",
+          "host_arch": "aarch64",
+          "max_scenario_actions": 64,
+          "profile": {
+            "state": "observed",
+            "value": {
+              "id": "rg1-0.2.0-vulnerable-escrow-1-step",
+              "version": "pre-correction"
+            }
+          },
+          "no_adapter_config": true
+        },
+        "has_applicable_verdicts": true,
+        "required_property_evidence": {
+          "producer_namespace": "campaign_registry",
+          "profile_id": "rg1-0.2.0-vulnerable-escrow-1-step",
+          "profile_version": "pre-correction",
+          "observation_sha256": "b876896985d74718334dd0f3e509a729c4ab220c68ad5f081f60f22933e5a3bf",
+          "properties": [
+            {
+              "property_id": "INV-ACCT-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded",
+                "the vault is a Token-2022 account observed from real account data"
+              ],
+              "expected": "delta(escrow_recorded) == delta(vault_amount)",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-SOLV-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded"
+              ],
+              "expected": "escrow_recorded <= vault_amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "held"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-ATOM-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step failed"
+              ],
+              "expected": "after == before for all observed quantities",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CONS-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step is a deposit",
+                "the step succeeded"
+              ],
+              "expected": "depositor_debit == amount && delta(vault_amount) + delta(vault_withheld) == amount",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-AUTH-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step's action is one the escrow is required to reject (Action::expects_rejection)"
+              ],
+              "expected": "step failed && after == before && attacker_balance unchanged",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            },
+            {
+              "property_id": "INV-CUST-001",
+              "definition_version": "tokenscope-framework/escrow/v1",
+              "preconditions": [
+                "the step succeeded",
+                "the step's action is not Withdraw"
+              ],
+              "expected": "vault_amount_after >= vault_amount_before",
+              "allow_inapplicable": true,
+              "positions": [
+                {
+                  "step_index": 0,
+                  "outcome": {
+                    "status": "inapplicable"
+                  }
+                }
+              ]
+            }
+          ],
+          "declaration_sha256": "3e13451414257bbff84d7d8bfdc9895fecdb0795f3330ee1549f160425e612da",
+          "identity": "bound"
+        }
+      },
+      "findings": []
+    }
+  ]
+}

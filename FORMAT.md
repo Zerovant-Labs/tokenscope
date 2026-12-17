@@ -86,18 +86,18 @@ meaning. This file names only the persisted fields.
 
 - `environment`: PROVENANCE-1 v1 identity of the producing adapter, runtime and
   host, with explicit availability for fields the producer could not establish.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/crates/tokenscope-model/src/trace.rs)
 - `resources`: observed wall time, CPU time, peak memory and output size, each with an
   availability state. It is a measurement record, not a limit or a verdict.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/crates/tokenscope-model/src/trace.rs)
 - `instruction_coverage`: OBSERVATION-1 v1 executed instruction locations per program and ELF
   SHA-256, with the retention limit and a truncation flag. It has no total, so it supports no
   percentage. An absent record means unavailable, not zero.
-  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/crates/tokenscope-model/src/trace.rs)
+  [Type](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/crates/tokenscope-model/src/trace.rs)
 - `required_property_evidence`: PROPERTY-1 v1 record of the properties a
   versioned declaration required for this trace. It carries `producer_namespace`,
   `profile_id`, `profile_version`, `observation_sha256` and `properties[]`.
-  [Declaration identity v1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/declaration-identity.md)
+  [Declaration identity v1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/declaration-identity.md)
   adds optional `declaration_sha256` (exact UTF-8 file bytes) and `identity`
   (`bound`, `mismatched` or `unestablished`). The binding covers the primary
   program, its ELF and the recorded build lock. Mismatched or unestablished
@@ -106,7 +106,7 @@ meaning. This file names only the persisted fields.
   Each required position is a zero-based index into `steps[]`, even when a step's own
   `index` differs. An absent record leaves required-property history unknown. It does
   not change the meaning of `has_applicable_verdicts`.
-  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/property-evidence.md)
+  [Specification](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md)
 
 To compare a scenario replay with an earlier campaign, use
 `tokenscope replay <scenario.json> --against <campaign.json>` and supply the
@@ -153,6 +153,14 @@ errors are JUnit errors, violated invariants are failures, and unexpected execut
 rejections without an invariant violation are skipped. Passing JUnit cases carry
 the applicability detail in `system-out`.
 
+
+## Producer and product versions
+
+`tokenscope_version` in saved artifacts, and `Tool Version` in reports, name the **Framework
+producer** that built the artifact: the version of its report crate, `0.1.0` at the pinned
+revision. It is not the product version. `tokenscope --version`, the archive and `/health` give the
+product version, `0.2.0`. The two move independently, and the product does not rewrite the
+producer's value. Identify a build by its revision and lock digest.
 
 ## JUnit evidence policy
 
@@ -258,12 +266,12 @@ original reader.
 
 | Name | Persisted shape | Reader checks | Specification |
 | --- | --- | --- | --- |
-| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/property-evidence.md) |
-| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/evidence-redaction.md) |
-| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/portable-evidence.md) |
-| Compatibility profile and assessment | PROFILE-1 v1 declaration. The product reads one, as above, and writes no assessment. | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/compatibility-profile.md) |
-| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/fixtures/saved-evidence/manifest.json) |
-| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/50425c1d1cfd5f2bbed8545c1249974d32f16942/docs/specifications/saved-comparison.md) |
+| Campaign property catalog | `kind: "campaign_property_catalog"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version | [PROPERTY-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/property-evidence.md) |
+| Redacted campaign report | `kind: "redacted_campaign_report"`, `schema_version` 1, `source_campaign_sha256` | its own kind and version. Unknown fields are rejected. | [Q22](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/evidence-redaction.md) |
+| Portable evidence package | `kind: "portable_evidence"`, `schema_version` 1 | the trusted archive digest, kind, version, audience, size and every member digest before any member is read | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/portable-evidence.md) |
+| Compatibility profile and assessment | PROFILE-1 v1 declaration. The product reads one, as above, and writes no assessment. | scope, provenance and completeness | [PROFILE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/compatibility-profile.md) |
+| Saved-evidence projection | none. VIEW-1 v1 is derived display data. | the saved artifact's kind, `schema_version` and 32 MiB size before decoding | [Samples](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/fixtures/saved-evidence/manifest.json) |
+| Saved comparison | none. Derived from two saved sources. | both sources' versions and identity | [PROVENANCE-1](https://github.com/Zerovant-Labs/tokenscope-framework/blob/c263de2231d70c2d06ce0b5377e0b88d6203db20/docs/specifications/saved-comparison.md) |
 
 A VIEW-1 projection is computed from the saved bytes and never replaces them. It
 names the source by SHA-256 and positions by zero-based source index. It keeps
@@ -275,7 +283,7 @@ VIEW-1 version is independent of the artifact `schema_version`.
 Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
 RPC call or replay and writes no file.
 
-[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/e1f3606511857ab740e94c6892b50adba7cc9946/docs/scanner.md)
+[Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/67fa1ef823a8632b72737a6acc486c8cb65b13ed/docs/scanner.md)
 responses keep the SCAN-V1 shape. Each AutoScan check has one `outcome`:
 
 | Outcome | Meaning | Counts toward a score |
