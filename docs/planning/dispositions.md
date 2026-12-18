@@ -6,13 +6,13 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 197 |
-| Partial | 24 |
+| Completed | 200 |
+| Partial | 22 |
 | Blocked by another task | 7 |
 | Deferred research | 9 |
 | Awaiting acceptance | 1 |
 | Excepted for 0.2.0 | 3 |
-| Ready for implementation | 1 |
+| Ready for implementation | 0 |
 | Blocked by owner decision | 1 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
@@ -112,7 +112,7 @@ file holds its current disposition. Update both counts and rows together.
 | V18 | Completed | O11, O12 | accepted by the owner within the documented Linux and container test scope; not a deployment or hostile-workload result |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 (activation) | tokenscope:S07 (blocked, reviewed); a real consenting pilot is activation and waits for gate B |
-| V23 | Ready for implementation | O19 (synthetic) | synthetic only; O19 accepted for internal synthetic use; drill plan prepared, no joint drill held |
+| V23 | Completed | O19 (synthetic) | accepted by the owner for internal synthetic use: staff response (O20 exercise, response owner alone), Web recovery drill at f62e4e4, access revocation, and a validated synthetic customer notice (nothing sent); limits: no second participant, no independent review, the missing-ledger restore case was corrected in Web PR 33 (d8c9240, agent-verified) |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
 | D02 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
@@ -211,7 +211,7 @@ file holds its current disposition. Update both counts and rows together.
 | S03 | Blocked (reviewed) | — | no customer-defined economic model |
 | S04 | Completed | — | — |
 | S05 | Completed | — | — |
-| S06 | Partial | — | approvals above 1 unsupported |
+| S06 | Completed | — | accepted by the owner within its implemented scope: Framework #42 (1360a51) and #43 (e87f33e); approvals above 1 are evaluated as distinct co-recorded actors, ownership follows authority changes; limits: no signed approval ledger, approvals across steps not accumulated, issuer-policy conformity compares extension names only; agent review, no independent human review |
 | S08 | Completed | — | — |
 | S12 | Deferred research | A07, X23 | — |
 | S13 | Blocked by another task | A07 | tokenscope-framework:A07 |
@@ -239,7 +239,7 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- | --- | --- |
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
-| S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
+| S10 | Completed | — | accepted by the owner within its synthetic-fixture scope: Scan #22 (c35571f) compares source to binary (match, mismatch or unverifiable), checks the Framework revision against the lockfile, and verifies Ed25519 release signatures against a trusted key; limits: no real publisher, real rebuild or real attestation, no key rotation or revocation, reviewer not set, no independent review |
 | S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Independent human review is required before any commercial assurance claim. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
@@ -280,7 +280,7 @@ file holds its current disposition. Update both counts and rows together.
 | O08 | Partial | A06 | merged (#25); no reviewed identity provider |
 | O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
 | O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
-| O16 | Partial | O15, O23 (activation) | synthetic scope accepted at 983cec3; default 30-day retention after closure to adopt in Web; contractual retention waits for the reviewed terms |
+| O16 | Partial | O15, O23 (activation) | synthetic scope accepted at 983cec3 and the 30-day default retention after closure at Web #32 (f62e4e4); contractual retention, backup handling terms and the customer process wait for the reviewed terms (gate B) |
 | O17 | Partial | O09, O16 | synthetic scope accepted at 983cec3; production limitations remain |
 | O19 | Partial | O16 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
 | V16 | Completed | — | — |

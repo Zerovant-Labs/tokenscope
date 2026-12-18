@@ -1,0 +1,18 @@
+# TEMPLATE for a systemd user unit. Nothing applies it. Copy to ~/.config/systemd/user/, adjust the two paths, create the
+# env file from monitor.env.example (mode 600), then `systemctl --user enable --now tokenscope-monitor`.
+# It runs the local read-only monitor: no uptime guarantee, no notification off-host, no deployment.
+[Unit]
+Description=TokenScope local provider monitor (read-only)
+
+[Service]
+EnvironmentFile=%h/.config/tokenscope/monitor.env
+ExecStart=/usr/bin/python3 /path/to/tokenscope/scripts/monitor-service.py --url ${TOKENSCOPE_MONITOR_URL} --interval 30 --alert-log ${TOKENSCOPE_MONITOR_ALERT_LOG}
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=%h/.local/state/tokenscope
+
+[Install]
+WantedBy=default.target

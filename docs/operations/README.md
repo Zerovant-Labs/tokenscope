@@ -15,6 +15,7 @@ incident records never belong in this repository.
 | Incident exercise (planned, not held) | [incident-exercise](incident-exercise.md) · `scripts/check-exercise-record.py` |
 | Customer communication | [customer-support](customer-support.md) |
 | Customer governance, monitoring and incident playbooks (internal synthetic) | [customer-playbooks](customer-playbooks.md) |
+| Recovery drill (V23, internal synthetic) | [recovery-drill](recovery-drill.md) |
 
 Retention and recovery for the provider are in [incident-response](incident-response.md#retention-and-recovery).
 Customer metadata retention, restore and audit belong to Web (`services/customer-api`), which is synthetic only.

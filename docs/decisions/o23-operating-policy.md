@@ -38,7 +38,7 @@ recorded review.
 | O02 intake | Fields, policy checks and validator exist | Accepting a real engagement waits |
 | O05 report approval | Approval, integrity, delivery and validator exist | Delivering a real report waits |
 | A06 customer metadata service (Web) | Merged for internal synthetic use | Production use waits |
-| O16 retention and deletion (Web) | Default is now 30 days after closure; Web adopts it as its default, synthetic | Contractual retention waits for the reviewed terms |
+| O16 retention and deletion (Web) | Default is 30 days after closure; adopted in Web #32 (f62e4e4), synthetic | Contractual retention waits for the reviewed terms |
 | S17 customer governance playbooks | Also needs O20's exercise, which is not held | Customer-specific use waits |
 | V21 pilot | Needs a real, consenting pilot and S07 (blocked, reviewed) | Entirely activation; stays blocked |
 

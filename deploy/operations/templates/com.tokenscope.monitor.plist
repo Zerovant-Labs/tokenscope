@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEMPLATE for a macOS launchd agent. Nothing applies it. Replace the three paths, put the token in the
+     environment of the account that runs it (not in this file), then `launchctl load` it. The token is not stored here.
+     It runs the local read-only monitor: no uptime guarantee, no notification off-host, no deployment. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.tokenscope.monitor</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/path/to/tokenscope/scripts/monitor-service.py</string>
+    <string>--url</string><string>http://127.0.0.1:8787</string>
+    <string>--interval</string><string>30</string>
+    <string>--alert-log</string><string>/path/to/private/alerts.jsonl</string>
+  </array>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>
