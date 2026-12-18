@@ -1,0 +1,5 @@
+{
+  "home_names": {
+    "tyeraeulberg": "Build paths of the deployed SPL Memo program (memo.so, memo-v1.so) inside the mollusk-svm-programs-memo crate, dumped from mainnet. Present unchanged in every published version 0.16.2 to 0.18.1 (checked against crates.io checksums); the compiled third-party program is not patched. Removing it means changing the Framework executor's memo support, which is not authorized."
+  }
+}

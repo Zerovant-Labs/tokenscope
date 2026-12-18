@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-rc.2] - 2026-12-19, internal evaluation candidate (not published)
+
+A second internal evaluation candidate, replacing [`0.3.0-rc.1`](docs/release-notes-0.3.0-rc.1.md) for evaluation. It changes the build and the release evidence, not the product: the pinned components, commands and HTTP contract are those of `0.3.0-rc.1`. It is not published, not signed with a production key and not independently verified. Candidate-specific owner exceptions for R19, V11 and C04 apply to this candidate only and are recorded in [`docs/release-notes-0.3.0-rc.2.md`](docs/release-notes-0.3.0-rc.2.md).
+
+- **Deterministic release paths.** `scripts/release-rustflags.py` remaps the builder's home directory, Cargo registry and git checkouts, the private component checkouts and the build root, and checks a binary for what remains. The private release build and the local build use it.
+- **Licence notices.** `scripts/third-party-notices.py` finds licence texts in more places, including the upstream repository at the commit the crate records. Components with no text are listed with what was found; nothing is inferred.
+- **Qualification.** `scripts/qualify-release.py` separates satisfied, excepted, missing and failed evidence, and binds receipts and exceptions to the revision and archive digests.
+- **Binary-only distribution.** A documented option and an offline check, `scripts/check-binary-distribution.py`. It is the intended future model and needs licensing and publication decisions first.
+- Compiled Python files are no longer tracked.
+
 ## [0.3.0-rc.1] - 2026-12-18, internal evaluation candidate (not published)
 
 A release candidate for internal evaluation. It is not published, not signed with a production key and not independently verified. Its signatures are development signatures. Candidate-specific owner exceptions for the clean-machine and release-evidence requirements (R19, V11, R20) apply to this candidate only and are recorded in [`docs/release-notes-0.3.0-rc.1.md`](docs/release-notes-0.3.0-rc.1.md).

@@ -17,3 +17,6 @@ scratch/
 /fixtures/corpus/
 /fixtures/scenarios/
 /examples/generic-sbf/
+
+__pycache__/
+*.pyc
