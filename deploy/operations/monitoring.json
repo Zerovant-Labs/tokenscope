@@ -1,6 +1,7 @@
 {
   "version": 1,
   "status": "provisional-local",
+  "approved_for_internal_operation": "2026-12-18",
   "external_delivery": false,
   "note": "Provisional local thresholds derived from existing measurements (docs/operations/workload-limits.md, 2026-12-15, Darwin arm64, 600 benign requests). Not a service level and not approved for a hosted deployment; review after real recorded results. Notifications are lines on stdout and local files only.",
   "thresholds": {
