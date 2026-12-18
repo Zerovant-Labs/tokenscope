@@ -25,7 +25,7 @@ tokenscope-executor = { git = "https://github.com/Zerovant-Labs/tokenscope-frame
 tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7" }
 tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7" }
 tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7" }
-tokenscope-scan = { git = "https://github.com/Zerovant-Labs/tokenscope-scan.git", rev = "f191f085b86a3e98aa63648876216bf39015d8f8" }
+tokenscope-scan = { git = "https://github.com/Zerovant-Labs/tokenscope-scan.git", rev = "4f390e8278cc74220326b0ded1abf38a07fb609d" }
 tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7" }
 tokenscope-shrinker = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7" }
 tokenscope-tui = { path = "../tokenscope-tui" }

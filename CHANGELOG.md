@@ -26,7 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Local monitoring adds alert de-duplication, recovery, history and a Prometheus text export, with
   alert rules and a disabled-by-default Alertmanager setup. A TLS termination guide and a synthetic
   engagement lifecycle check are added.
-- **Pinned components.** Framework `2db6f7b`, Scan `f191f08`, Web `9f01a08`. No CLI command was
+- **Pilot assessment profile (Scan).** A library module with a fixed scoping checklist and a repeatable
+  report layout for a first pilot, built from synthetic fixtures. It marks anything it cannot check as
+  unassessed. No command calls it yet.
+- **Pinned components.** Framework `2db6f7b`, Scan `4f390e8`, Web `9f01a08`. No CLI command was
   removed or renamed, and HTTP contract v1 is unchanged.
 - **Embedded scanner page** (not in `v0.2.0`): `not-compared` checks are labelled, an earlier `ok`
   is explained, a security and trust section is added, and import and heading accessibility are

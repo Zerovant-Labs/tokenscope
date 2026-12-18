@@ -4794,7 +4794,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-scan"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=f191f085b86a3e98aa63648876216bf39015d8f8#f191f085b86a3e98aa63648876216bf39015d8f8"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=4f390e8278cc74220326b0ded1abf38a07fb609d#4f390e8278cc74220326b0ded1abf38a07fb609d"
 dependencies = [
  "bs58",
  "flate2",

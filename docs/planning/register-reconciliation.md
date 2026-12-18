@@ -49,7 +49,7 @@ What remains here: **E19** stays dependent on O22, whose review is an owner-appr
 
 ## G. Recurring maintenance: 1
 
-- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `2db6f7b`, Scan `f191f08`) is in review.
+- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `2db6f7b`, Scan `f191f08`) is merged; M04-16 (Scan `4f390e8`) is in review.
 
 ## Real versus fake, once
 

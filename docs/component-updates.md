@@ -120,6 +120,7 @@ restores them.
 | [M04-13](#m04-13) (TS-R2-7CB93BB6-P01) | `8566c88` | `ada0347` | unchanged, `9f01a08` | `9500a912…6543` | M04-12 pins above |
 | [M04-14](#m04-14) (TS-R2-7CB93BB6-P01) | `e38ccc2` | `b7d38d9` | unchanged, `9f01a08` | `aac9c26b…768a` | M04-13 pins above |
 | [M04-15](#m04-15) (TS-R2-7CB93BB6-P01) | `2db6f7b` | `f191f08` | unchanged, `9f01a08` | `2b94f7eb…2021` | M04-14 pins above |
+| [M04-16](#m04-16) (TS-R2-7CB93BB6-P01) | `2db6f7b` (unchanged) | `4f390e8` | unchanged, `9f01a08` | `a94af7df…bf72` | M04-15 pins above |
 
 ### M04-2
 
@@ -659,3 +660,18 @@ Framework and Scan together. Web is **not** re-pinned. One adoption commit, appl
 **Why Web does not change.** `web.html` is byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`, through Web `b001798`.
 
 **Export boundary.** Updating a pin never approves a revision. The owner's delegate approved exactly Framework `2db6f7b` and Scan `f191f08` for evaluation export, with Web `9f01a08` retained ([M04-15 receipt](decisions/m04-15-evaluation-export-approval.md)), and [`evaluation-sources.toml`](../integration/evaluation-sources.toml) names them. No release is built, no visibility changes and `v0.2.0` is unaffected.
+
+### M04-16
+
+Scan only. Framework stays at `2db6f7b` and Web is not re-pinned. One adoption commit, applied with `scripts/adopt-components.py`.
+
+| Input | Value |
+| --- | --- |
+| Scan | `4f390e8278cc74220326b0ded1abf38a07fb609d` ([PR 30](https://github.com/Zerovant-Labs/tokenscope-scan/pull/30)). The previous pin is `f191f08`. |
+| Cargo.lock | SHA-256 `a94af7dfb166c91ddc7834681d2f4ce20f18150652b7f6d99becf1ba960ebf72`. Only the Scan source line moves. No package was added or removed. |
+
+**Why this changes.** Scan PR 30 adds a pilot assessment profile (`tokenscope_scan::pilot`, profile `pilot-v1`): a fixed scoping checklist and a repeatable report layout for a first pilot, with an explicit "unassessed" result for anything Scan cannot check, built from synthetic fixtures. No `tokenscope` command calls it yet, so the CLI's behavior and output are unchanged.
+
+**Checked here.** The metadata verifier passes and the locked CLI and TUI build. **Not checked here:** the Scan test suite was not rerun; its producer CI is the evidence (Scan PR 30 `verify`). The private Verify run for this PR repeats the fixture build, the full tests and the corpus replay.
+
+**Export boundary.** The owner's delegate approved exactly Scan `4f390e8` with Framework `2db6f7b` and Web `9f01a08` retained ([M04-16 receipt](decisions/m04-16-evaluation-export-approval.md)). No release is built, no visibility changes and `v0.2.0` is unaffected.
