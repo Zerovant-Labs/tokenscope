@@ -84,23 +84,36 @@ def main():
             problems.append(f"{key[1]}: Ready for implementation with unmet {blocking}")
         if s == "Blocked by another task" and not unmet:
             problems.append(f"{key[1]}: Blocked by another task with every prerequisite Completed")
-    # The register of remaining tasks must list exactly the tasks that are neither completed nor deferred research.
-    register, current = {}, None
+    # The register must place every task that is not completed in exactly one group, and the groups must match the dispositions.
+    groups = {"External blockers": {}, "Deferred research": {}, "Recurring maintenance": {}}
+    group = repo_name = None
     for line in (ROOT / "docs/planning/external-evidence.md").read_text().splitlines():
         if line.startswith("## "):
-            current = line[3:].strip()
-        m = re.match(r"- \*\*([A-Z][A-Za-z0-9]*)\*\*: ", line)
-        if m and current:
-            register.setdefault((current, m.group(1)), 0)
-            register[(current, m.group(1))] += 1
-    remaining = {k for k, v in status.items() if v not in ("Completed", "Deferred research")}
-    for key in sorted(remaining - set(register)):
-        problems.append(f"{key[1]} ({key[0]}) is {status[key]} but is not in docs/planning/external-evidence.md")
-    for key in sorted(set(register) - remaining):
-        problems.append(f"{key[1]} ({key[0]}) is in external-evidence.md but is {status.get(key, 'not a task')}")
-    for key, n in register.items():
-        if n > 1:
-            problems.append(f"{key[1]} ({key[0]}) is listed {n} times in external-evidence.md")
+            group, repo_name = line[3:].strip(), None
+        elif line.startswith("### "):
+            repo_name = line[4:].strip()
+        m = re.match(r"- \*\*(?:([a-z-]+):)?([A-Z][A-Za-z0-9]*)\*\*: ", line)
+        if m and group in groups:
+            key = (m.group(1) or ("tokenscope" if group == "Recurring maintenance" else repo_name), m.group(2))
+            groups[group][key] = groups[group].get(key, 0) + 1
+    expected = {
+        "External blockers": {k for k, v in status.items() if v not in ("Completed", "Deferred research", "Recurring maintenance")},
+        "Deferred research": {k for k, v in status.items() if v == "Deferred research"},
+        "Recurring maintenance": {k for k, v in status.items() if v == "Recurring maintenance"},
+    }
+    seen = {}
+    for name, listed in groups.items():
+        for key in sorted(expected[name] - set(listed)):
+            problems.append(f"{key[1]} ({key[0]}) is {status[key]} but is not under '{name}' in docs/planning/external-evidence.md")
+        for key in sorted(set(listed) - expected[name]):
+            problems.append(f"{key[1]} ({key[0]}) is under '{name}' in external-evidence.md but is {status.get(key, 'not a task')}")
+        for key, n in listed.items():
+            if n > 1:
+                problems.append(f"{key[1]} ({key[0]}) is listed {n} times under '{name}'")
+            seen.setdefault(key, []).append(name)
+    for key, names in seen.items():
+        if len(names) > 1:
+            problems.append(f"{key[1]} ({key[0]}) is in more than one group: {', '.join(names)}")
     print(f"{len(by)} tasks, {len(status)} rows reconciled; " + ", ".join(f"{n} {k}" for k, n in sorted(tally.items(), key=lambda x: -x[1])))
     for p in problems:
         print("  -", p)

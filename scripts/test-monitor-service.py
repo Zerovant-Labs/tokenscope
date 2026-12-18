@@ -150,6 +150,59 @@ reset()
 _, _, m = run(2, token="wrong")
 assert TOKEN not in json.dumps(m.streaks)
 assert set(mon.SUPPORTED) >= {"provider-unreachable", "readiness-failing"}
+# Resource alerts: off until a threshold is set above zero; they read this machine, not the provider's answers.
+import os
+import tempfile
+
+
+def resource_run(passes, pid=None, temp=None, clock=None, **changes):
+    reset()
+    m = mon.Monitor(base, TOKEN, digest, dict(limits, **changes), interval=30, pid=pid, temp_path=temp, clock=clock or (lambda: 0.0))
+    out = []
+    for _ in range(passes):
+        out = m.pass_once()
+    return [x["alert"] for x in out], out
+
+
+assert mon.cpu_seconds("0:01.50") == 1.5 and mon.cpu_seconds("01:02:03") == 3723 and mon.cpu_seconds("1-00:00:10") == 86410
+print("ok   cputime formats")
+size = mon.read_process(os.getpid())
+assert size and size[0] > 0 and size[1] >= 0, size
+check("resources are off by default", resource_run(4, pid=os.getpid(), temp="/")[0], [])
+check("memory above the limit waits 90 s", resource_run(2, pid=os.getpid(), memory_bytes=1)[0], [])
+ids, full = resource_run(3, pid=os.getpid(), memory_bytes=1)
+check("memory above the limit fires after 90 s", ids, ["provider-memory-high"]); assert full[0]["severity"] == "medium"
+check("memory below the limit", resource_run(4, pid=os.getpid(), memory_bytes=1 << 40)[0], [])
+check("a missing provider process is the monitor being blind", resource_run(3, pid=2 ** 22 + 12345, memory_bytes=1)[0], ["probe-itself-failing"])
+check("a missing process waits 90 s", resource_run(2, pid=2 ** 22 + 12345, memory_bytes=1)[0], [])
+ids, full = resource_run(3, temp=tempfile.gettempdir(), temp_free_min_ratio=1.1)
+check("temp space below the ratio fires", ids, ["temp-space-low"]); assert full[0]["severity"] == "medium"
+check("temp space with enough free", resource_run(4, temp=tempfile.gettempdir(), temp_free_min_ratio=0.0000001)[0], [])
+check("an unreadable temp path is the monitor being blind", resource_run(3, temp="/no/such/dir/anywhere", temp_free_min_ratio=0.1)[0], ["probe-itself-failing"])
+
+# CPU: cumulative CPU seconds between passes over elapsed wall time, with a fake reader and clock.
+reading = {"cpu": 0.0, "t": 0.0}
+real_read = mon.read_process
+mon.read_process = lambda pid: (1024, reading["cpu"])
+try:
+    def cpu_passes(per_pass_cpu, passes, limit=50.0):
+        per = per_pass_cpu if isinstance(per_pass_cpu, list) else [per_pass_cpu] * passes
+        reading.update(cpu=0.0, t=0.0)
+        reset()
+        m = mon.Monitor(base, TOKEN, digest, dict(limits, cpu_percent=limit), interval=30, pid=1, clock=lambda: reading["t"])
+        out = []
+        for i in range(passes):
+            out = m.pass_once()
+            reading["cpu"] += per[i]
+            reading["t"] += 30
+        return [x["alert"] for x in out]
+    check("CPU needs a baseline pass and four sustained passes (120 s)", cpu_passes(30, 4), [])
+    check("sustained CPU of one full core fires after 120 s", cpu_passes(30, 5), ["provider-cpu-high"])
+    check("CPU under the limit", cpu_passes(3, 8), [])
+    check("one busy pass between quiet ones does not fire", cpu_passes([0, 30, 0, 30, 0, 30, 0], 7), [])
+finally:
+    mon.read_process = real_read
+check("resource alerts are listed as supported", [a for a in ("provider-cpu-high", "provider-memory-high", "temp-space-low") if a in mon.SUPPORTED], ["provider-cpu-high", "provider-memory-high", "temp-space-low"])
 print("monitor tests passed")
 
 # The deployment templates must not hold a token and may only use flags the monitor really has.

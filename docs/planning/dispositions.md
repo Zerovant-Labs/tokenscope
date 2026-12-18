@@ -177,7 +177,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q21 | Completed | — | — |
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
-| Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
+| Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`) and extended at #44 and #45 (`8566c88`): 507 step verdicts (TP 52, FP 0, FN 0, TN 455) and 273 finding pairs (TP 52, FP 0, FN 0, TN 221) on macOS arm64, all 52 state deltas matching; Linux pass or fail observed in hosted CI (runs 50224441060 and 50230965775, which rebuilt and verified all 11 ELFs), counts are macOS only; limits: labels share specification and author with the code, expectations frozen before the engine ran, 12 of 13 invariants have a real positive, ATOM is unmeasurable because the SVM rolls back failed steps, FREEZE, CPI and HOOK rest on one defect idea and support no independence claim, escrow model only |
 | Q25 | Deferred research | A07 | — |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
@@ -211,7 +211,7 @@ file holds its current disposition. Update both counts and rows together.
 | S03 | Blocked (reviewed) | — | no customer-defined economic model |
 | S04 | Completed | — | — |
 | S05 | Completed | — | — |
-| S06 | Completed | — | accepted by the owner within its implemented scope: Framework #42 (1360a51) and #43 (e87f33e); approvals above 1 are evaluated as distinct co-recorded actors, ownership follows authority changes; limits: no signed approval ledger, approvals across steps not accumulated, issuer-policy conformity compares extension names only; agent review, no independent human review |
+| S06 | Completed | — | accepted by the owner within its implemented scope: Framework #42 (1360a51), #43 (e87f33e), #44 (6766d72) and #45 (8566c88); approvals accumulate across steps per proposed transition until it executes, the executing actor counts, pending approvals are voided when the target's authority changes, and an under-approved execution is not applicable when the trace holds no approval record and a violation once it reports any; limits: approvals are observed records without a signature or approval ledger, policy and policy-version changes are not observable, issuer-policy conformity compares extension names only; agent review, no independent human review |
 | S08 | Completed | — | — |
 | S12 | Deferred research | A07, X23 | — |
 | S13 | Blocked by another task | A07 | tokenscope-framework:A07 |
@@ -226,7 +226,7 @@ file holds its current disposition. Update both counts and rows together.
 | V13 | Completed | — | — |
 | V14 | Completed | — | — |
 | V15 | Completed | — | accepted by the owner |
-| V20 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`), synthetic labels written by one author from the invariants' own spec, not independent; Linux not observed |
+| V20 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`) and extended at #44 and #45 (`8566c88`): 507 step verdicts (TP 52, FP 0, FN 0, TN 455) and 273 finding pairs (TP 52, FP 0, FN 0, TN 221) on macOS arm64, all 52 state deltas matching; Linux pass or fail observed in hosted CI (runs 50224441060 and 50230965775, which rebuilt and verified all 11 ELFs), counts are macOS only; limits: labels share specification and author with the code, expectations frozen before the engine ran, 12 of 13 invariants have a real positive, ATOM is unmeasurable because the SVM rolls back failed steps, FREEZE, CPI and HOOK rest on one defect idea and support no independence claim, escrow model only |
 | V22 | Completed | — | — |
 | D03 | Completed | — | — |
 | D05 | Completed | — | — |
@@ -239,8 +239,8 @@ file holds its current disposition. Update both counts and rows together.
 | --- | --- | --- | --- |
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
-| S10 | Completed | — | accepted by the owner within its synthetic-fixture scope: Scan #22 (c35571f) compares source to binary (match, mismatch or unverifiable), checks the Framework revision against the lockfile, and verifies Ed25519 release signatures against a trusted key; limits: no real publisher, real rebuild or real attestation, no key rotation or revocation, reviewer not set, no independent review |
-| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Independent human review is required before any commercial assurance claim. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
+| S10 | Completed | — | accepted by the owner within its synthetic-fixture scope: Scan #22 (c35571f), #24 (0ec9e29) and #25 (ada0347); compares source to binary (match, mismatch or unverifiable), checks the Framework revision against the lockfile, verifies Ed25519 release signatures against a trusted key, and applies a publisher trust lifecycle (key periods and overlap, rotation, key and release revocation with revoked keys outranking everything, supersession, expiry, fail-closed empty trust, versioned trust state); limits: all keys and releases are synthetic, so no real publisher, rebuild, attestation or revocation channel is demonstrated, backdating by a retired but unrevoked key is a documented risk, reviewer not set, no independent review |
+| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Independent human review is required before any commercial assurance claim. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed Scan #24 and #25 (ada0347) later fixed a slot regression (a lagging node could replace a newer baseline), bounded state (256 subscriptions, 10,000 events, 64 MiB) and added synthetic delivery with per-consumer cursors; these are synthetic and local, the acceptance scope is unchanged, and the old monitor state files cannot be read by the earlier version. |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |
@@ -276,12 +276,12 @@ file holds its current disposition. Update both counts and rows together.
 | WEB22 | Completed | — | — |
 | WEB23 | Completed | — | — |
 | W01 | Completed | — | — |
-| W02 | Partial | O08, O09, O15, O16, O17 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
-| O08 | Partial | A06 | merged (#25); no reviewed identity provider |
-| O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
-| O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
+| W02 | Partial | O08, O09, O15, O16, O17 | accepted for internal synthetic development through Web #35 (dc8e4a9; the customer service is outside the distributed product and Web remains pinned at 9f01a08 because web.html is unchanged); it stays the gate that needs O08, O09, O15, O16 and O17 at production standard, which they are not |
+| O08 | Partial | A06 | accepted for internal synthetic use through Web #35 (dc8e4a9): an OIDC boundary (RS256 and ES256, nonce, linked accounts only, no organization or role claims read, missing assurance denied, staff need MFA), step-up for export, delete, membership, reviewer and subscription actions and for staff, with audited refusals; account recovery, MFA, revocation and staff and customer separation are tested with synthetic tokens; the criterion's reviewed identity provider is not met: there is no real provider, provisioning or key discovery, and no human review |
+| O09 | Partial | O08, A06 | accepted for internal synthetic use through Web #35 (dc8e4a9): negative tests for cross-tenant access cover the monitoring collections and a restored service, on top of the AI-generated isolation evidence accepted at b5eeca5; limits: no human isolation review, and no route-by-route inventory reconciling the evidence with the latest routes, so 'every resource' is shown by tests, not by an inventory |
+| O15 | Partial | O09 | accepted for internal synthetic use through Web #35 (dc8e4a9): scoped, expiring downloads, revocation, integrity checks and per-file artifact key versioning with audited rotation, with access denial tested; the criterion's protection in transit is not met (no TLS, loopback only) and keys live in process memory with no key service, so stored files are unreadable after a restart (Web contract.md); no human review |
 | O16 | Partial | O15, O23 (activation) | synthetic scope accepted at 983cec3 and the 30-day default retention after closure at Web #32 (f62e4e4); contractual retention, backup handling terms and the customer process wait for the reviewed terms (gate B) |
-| O17 | Completed | O09 (synthetic), O16 (synthetic) | accepted by the owner within its synthetic scope: actor, action, engagement, time and disposition recorded with identifiers only (Web #34 c1625cd, 96 service tests rerun by Master); limits: audit key rotation, an anchored recovery ledger, TLS and operator-held keys on separate storage are not in place, and defaults keep the key beside the log |
-| O19 | Partial | O16 | synthetic restore tested (Web #33 d8c9240, missing-ledger case fail-closed); artifact keys live in process memory so stored files are unreadable after a restart, and there is no off-host backup; internal recovery targets only |
+| O17 | Completed | O09 (synthetic), O16 (synthetic) | accepted by the owner within its synthetic scope: actor, action, engagement, time and disposition recorded with identifiers only (Web #34 c1625cd and #35 dc8e4a9: audit key ids with sealed rotation epochs, an anchored ledger, bounded growth behind a sealed checkpoint); Web's service suite was rerun by Master (96 of 96 at c1625cd, 109 of 109 at dc8e4a9); limits: the default keeps the audit key beside the log, so the controls help only when the operator uses separate storage; no TLS or key service; no human review |
+| O19 | Partial | O16 | accepted for internal synthetic use through Web #35 (dc8e4a9): restore tested (Web #33 fail-closed when the old ledger is missing, an interrupted-restore marker, a restored-service isolation test), with internal recovery targets of one hour and one minute that are not commitments; the criterion's approved artifacts are not recoverable after a restart because artifact keys live in process memory, there is no off-host backup, and production objectives are undecided |
 | V16 | Completed | — | — |
 | D07 | Completed | — | — |
