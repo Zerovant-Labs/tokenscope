@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0-rc.1] - 2026-12-18, internal evaluation candidate (not published)
+
+A release candidate for internal evaluation. It is not published, not signed with a production key and not independently verified. Its signatures are development signatures. Candidate-specific owner exceptions for the clean-machine and release-evidence requirements (R19, V11, R20) apply to this candidate only and are recorded in [`docs/release-notes-0.3.0-rc.1.md`](docs/release-notes-0.3.0-rc.1.md).
+
 - **Release signing.** `scripts/sign-release.py` signs and verifies a release directory offline.
 - **Provider workers.** Scans and batches run in bounded worker processes and stop when the client
   disconnects or at a deadline (`504`). Token-protected `/api/ready` and `/api/metrics`.

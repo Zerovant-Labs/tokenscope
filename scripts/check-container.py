@@ -35,7 +35,7 @@ def request(container, method, path, body=b"", extra_headers=""):
 
 def check(image):
     version = docker("run", "--rm", "--network=none", image, "--version").decode().strip()
-    assert version == "tokenscope 0.2.0", version
+    assert version == "tokenscope 0.3.0-rc.1", version
     docker("run", "--rm", "--network=none", image, "--help")
     container = docker(
         "run", "--detach", "--network=none", "--read-only", "--tmpfs=/tmp",
@@ -52,7 +52,7 @@ def check(image):
                 time.sleep(0.25)
         else:
             raise AssertionError("container never became healthy")
-        assert json.loads(data) == {"ok": True, "service": "tokenscope", "version": "0.2.0"}
+        assert json.loads(data) == {"ok": True, "service": "tokenscope", "version": "0.3.0-rc.1"}
         expected = (ROOT / "integration/web/web.html").read_bytes()
         for path in ("/", "/index.html"):
             status, headers, data = request(container, "GET", path)
