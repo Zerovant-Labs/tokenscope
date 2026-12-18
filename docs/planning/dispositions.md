@@ -6,12 +6,12 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 208 |
+| Completed | 213 |
 | Engineering accepted | 18 |
 | Owner-approved exception | 4 |
 | Partial | 1 |
 | Blocked by another task | 3 |
-| Deferred research | 6 |
+| Deferred research | 1 |
 | Awaiting acceptance | 0 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
@@ -173,7 +173,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q13 | Completed | — | — |
 | Q14 | Completed | — | accepted by the owner |
 | Q15 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; negative finding accepted as a legitimate outcome: no producer attaches coverage to a trace; decision: coverage stays a harness-level observation, documented in Framework docs/architecture.md (PR 50) |
-| Q16 | Deferred research | — | — |
+| Q16 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered and no original requirement is claimed satisfied; Framework PR 52: greedy coverage ranking of 15 fixed Memo inputs picked 4 covering 1,670 locations against 1,261 for the first 4 in generation order and 1,674 for all 15; unavailable or truncated coverage keeps generation order and says so; measures location coverage on one program, not defect detection |
 | Q17 | Completed | — | — |
 | Q18 | Completed | — | — |
 | Q19 | Completed | — | — |
@@ -182,7 +182,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
 | Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`) and extended at #44 and #45 (`8566c88`): 507 step verdicts (TP 52, FP 0, FN 0, TN 455) and 273 finding pairs (TP 52, FP 0, FN 0, TN 221) on macOS arm64, all 52 state deltas matching; Linux pass or fail observed in hosted CI (runs 50224441060 and 50230965775, which rebuilt and verified all 11 ELFs), counts are macOS only; limits: labels share specification and author with the code, expectations frozen before the engine ran, 12 of 13 invariants have a real positive, ATOM is unmeasurable because the SVM rolls back failed steps, FREEZE, CPI and HOOK rest on one defect idea and support no independence claim, escrow model only |
-| Q25 | Deferred research | — | — |
+| Q25 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered and no original requirement is claimed satisfied; Framework PR 52: seeded, guided and stateful strategies compared with equal budgets (72 scenarios each) against labels from the fixture rule; every labeled deviation was detected by all three, with 51, 7 and 18 labeled deviations respectively and 8, 13 and 11 invariants reached; fixtures/evaluation/strategy-comparison.tsv; it does not rank the strategies for finding unknown defects and covers the owned escrows only |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
 | X03 | Completed | — | — |
@@ -205,8 +205,8 @@ file holds its current disposition. Update both counts and rows together.
 | X20 | Completed | — | — |
 | X21 | Completed | — | — |
 | X22 | Completed | — | — |
-| X23 | Deferred research | — | — |
-| X24 | Deferred research | X23 | — |
+| X23 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered and no original requirement is claimed satisfied; Framework PR 51: a ConfidentialTransferMint builder and decoders for the mint and account public configuration; absent is decided from the extension list and undecodable data is an error, never absent. The confidential account fixture is synthetic because configuring an account needs a zero-knowledge proof, which stays out of scope |
+| X24 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered and no original requirement is claimed satisfied; Framework PR 51, observed on the pinned runtime: a confidential transfer fee configuration without both the transfer fee and confidential transfer mint extensions, and confidential mint-burn without the confidential transfer mint, are rejected with code 51; valid combinations initialize with placeholder keys and no behavior claim; permissioned burn is still rejected with code 12 |
 | X25 | Completed | — | — |
 | X26 | Completed | — | — |
 | X27 | Completed | — | — |
@@ -217,7 +217,7 @@ file holds its current disposition. Update both counts and rows together.
 | S05 | Completed | — | — |
 | S06 | Completed | — | accepted by the owner within its implemented scope: Framework #42 (1360a51), #43 (e87f33e), #44 (6766d72) and #45 (8566c88); approvals accumulate across steps per proposed transition until it executes, the executing actor counts, pending approvals are voided when the target's authority changes, and an under-approved execution is not applicable when the trace holds no approval record and a violation once it reports any; limits: approvals are observed records without a signature or approval ledger, policy and policy-version changes are not observable, issuer-policy conformity compares extension names only; agent review, no independent human review |
 | S08 | Completed | — | — |
-| S12 | Deferred research | X23 | — |
+| S12 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered and no original requirement is claimed satisfied; Framework PR 51: a balance_unobservable flow kind; the seven amount invariants treat such a flow as not applicable with a recorded reason, so it is never held; also fixed a generic check that read a missing balance flow as zero. The escrow snapshot model does not model confidential vaults |
 | S13 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; Framework PR 49 and 50 add docs/specifications/runtime-keyed-assurance.md and the library function assurance_scope; no output format changes (decision); E12 is accepted |
 | S14 | Completed | — | — |
 | F01 | Completed | — | — |

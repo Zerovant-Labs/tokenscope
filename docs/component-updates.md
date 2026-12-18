@@ -119,6 +119,7 @@ restores them.
 | [M04-12](#m04-12) (TS-R2-7CB93BB6-P01) | `e87f33e` | `3c47bf9` | unchanged, `9f01a08` | `8aee926a…186f` | M04-11 pins above |
 | [M04-13](#m04-13) (TS-R2-7CB93BB6-P01) | `8566c88` | `ada0347` | unchanged, `9f01a08` | `9500a912…6543` | M04-12 pins above |
 | [M04-14](#m04-14) (TS-R2-7CB93BB6-P01) | `e38ccc2` | `b7d38d9` | unchanged, `9f01a08` | `aac9c26b…768a` | M04-13 pins above |
+| [M04-15](#m04-15) (TS-R2-7CB93BB6-P01) | `1ed08f6` | `58cc387` | unchanged, `9f01a08` | `3665c015…aefb` | M04-14 pins above |
 
 ### M04-2
 
@@ -637,3 +638,22 @@ Framework and Scan together, as the recurring M04 adoption. Web is **not** re-pi
 **Why Web does not change.** Web `3f1a5ca` (PR 37) leaves `web.html` byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`; only the customer service's `contract.md` changed.
 
 **Export boundary.** Updating a pin never approves a revision. The owner approved exactly Framework `e38ccc2` and Scan `b7d38d9` for evaluation export, with Web `9f01a08` retained ([M04-14 receipt](decisions/m04-14-evaluation-export-approval.md)), and [`evaluation-sources.toml`](../integration/evaluation-sources.toml) names them. No release is built, no visibility changes and `v0.2.0` is unaffected.
+
+### M04-15
+
+Framework and Scan together. Web is **not** re-pinned. One adoption commit, applied with `scripts/adopt-components.py`.
+
+| Input | Value |
+| --- | --- |
+| Framework and fixtures | `1ed08f66f2602bcedde8600a9dfbbe378224f9b6` ([PR 51](https://github.com/Zerovant-Labs/tokenscope-framework/pull/51) and [PR 52](https://github.com/Zerovant-Labs/tokenscope-framework/pull/52)). The previous pin is `e38ccc2`. |
+| Scan | `58cc3876f29d575e8cd983aa038c5e5d77588871` ([PR 28](https://github.com/Zerovant-Labs/tokenscope-scan/pull/28), which pins the same Framework revision and changes no Scan source). The previous pin is `b7d38d9`. |
+| Fixtures manifest | Unchanged: the adoption tool found no change to the vendored fixture manifests. |
+| Cargo.lock | SHA-256 `3665c015570c110ff64371399e58888e7be9075c13d15a450d818da84d45aefb`. Only the Framework and Scan sources move. No `e38ccc2` or `b7d38d9` reference remains, and each Framework crate appears once. No package was added or removed. |
+
+**Why these change.** Framework PR 51 adds confidential-transfer configuration decoding (X23), rejection of invalid confidential fee and mint-burn combinations on the pinned runtime (X24), and a `balance_unobservable` flow kind so the amount invariants treat an unobservable token amount as not applicable and never as held (S12). It also fixes a generic check that read a missing balance flow as zero. PR 52 adds only tests, a strategy-comparison table and a guide section (Q25, Q16). The product's commands do not call the new surfaces; the changed invariants are used by the runs the product already makes.
+
+**Checked here.** The metadata verifier passes, and the locked CLI and TUI build against a single Framework identity and a single Scan identity. **Not checked here:** the Framework and Scan test suites were not rerun; their producer CI is the evidence (Framework PR 51 and 52 CI, Scan PR 28 `verify`). The private Verify run for this PR repeats the fixture build, the full tests and the corpus replay.
+
+**Why Web does not change.** `web.html` is byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`, through Web `b001798`.
+
+**Export boundary.** Updating a pin never approves a revision. The owner's delegate approved exactly Framework `1ed08f6` and Scan `58cc387` for evaluation export, with Web `9f01a08` retained ([M04-15 receipt](decisions/m04-15-evaluation-export-approval.md)), and [`evaluation-sources.toml`](../integration/evaluation-sources.toml) names them. No release is built, no visibility changes and `v0.2.0` is unaffected.

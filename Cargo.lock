@@ -4690,7 +4690,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "tokenscope-adapter"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "serde",
  "serde_json",
@@ -4730,7 +4730,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-core"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "thiserror 2.0.21",
  "tokenscope-adapter",
@@ -4742,7 +4742,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-executor"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "log",
  "mollusk-svm",
@@ -4764,7 +4764,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-invariants"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "tokenscope-model",
 ]
@@ -4772,7 +4772,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-model"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "serde",
  "serde_json",
@@ -4783,7 +4783,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-report"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "serde",
  "serde_json",
@@ -4794,7 +4794,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-scan"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=b7d38d99c1884bf770fb031e1e1b9ff14392cf48#b7d38d99c1884bf770fb031e1e1b9ff14392cf48"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=58cc3876f29d575e8cd983aa038c5e5d77588871#58cc3876f29d575e8cd983aa038c5e5d77588871"
 dependencies = [
  "bs58",
  "flate2",
@@ -4813,7 +4813,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-scenarios"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "tokenscope-model",
 ]
@@ -4821,7 +4821,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-shrinker"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=e38ccc28c20ba9753cbc331b6188c43c307a4f5b#e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=1ed08f66f2602bcedde8600a9dfbbe378224f9b6#1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 dependencies = [
  "thiserror 2.0.21",
  "tokenscope-model",

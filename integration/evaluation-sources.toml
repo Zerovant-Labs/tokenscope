@@ -1,16 +1,16 @@
 # Exact public source revisions approved for the evaluation export. The exporter
 # requires each to equal the integration manifest pin. There are no ranges or
 # wildcards. Updating a pin never approves a revision: see
-# docs/decisions/m04-14-evaluation-export-approval.md (and m04-13, m04-12) for the owner decisions and
+# docs/decisions/m04-15-evaluation-export-approval.md (and m04-14, m04-13, m04-12) for the owner decisions and
 # the previously approved revisions to restore on revert. Only the composition pinned by the
 # integration manifest at this commit is listed; other approved revisions are in that receipt.
 policy_version = 1
 
 [framework]
-rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b"
+rev = "1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
 
 [scan]
-rev = "b7d38d99c1884bf770fb031e1e1b9ff14392cf48"
+rev = "58cc3876f29d575e8cd983aa038c5e5d77588871"
 
 [web]
 rev = "9f01a08fb41b25b8c12d8fb7aef749731d2f2faa"
