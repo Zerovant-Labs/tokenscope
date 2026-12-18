@@ -6,8 +6,8 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 202 |
-| Partial | 20 |
+| Completed | 204 |
+| Partial | 18 |
 | Blocked by another task | 7 |
 | Deferred research | 9 |
 | Awaiting acceptance | 1 |
@@ -81,10 +81,10 @@ file holds its current disposition. Update both counts and rows together.
 | TUI17 | Completed | — | — |
 | TUI18 | Completed | — | — |
 | O01 | Completed | — | — |
-| O02 | Partial | O23 (activation) | accepted for internal synthetic use; intake validator added; accepting a real engagement waits for gate B |
+| O02 | Completed | O23 (activation) | criterion met: agreed intake fields and review criteria are defined with synthetic examples (intake validator, lifecycle checks); owner accepted 2026-12-18. Accepting a real engagement is customer activation and waits for O23 gate B, which this criterion does not require |
 | O03 | Completed | — | accepted after correction |
 | O04 | Completed | — | accepted after correction |
-| O05 | Partial | O23 (activation) | accepted for internal synthetic use; receipt validator added; delivering a real report waits for gate B |
+| O05 | Completed | O23 (activation) | criterion met: reviewer sign-off, authorized recipient, integrity verification and access-controlled delivery are defined, with receipt and withdrawal validators and a synthetic lifecycle; owner accepted 2026-12-18. Delivering a real report is customer activation and waits for O23 gate B, which this criterion does not require |
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |

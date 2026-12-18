@@ -18,8 +18,6 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **S09**: review. A human-led source review with a stated scope; none has been done. Customer-authorized source also needs legal (gate B).
 - **S16**: customer. A real engagement: signed scope, approved report, customer remediation and an evidence-based retest.
 - **S17**: legal and customer. Professional review (gate B), then customer-specific governance with a real customer.
-- **O02**: legal and customer. Gate B before a real intake is accepted.
-- **O05**: legal and customer. Gate B before a real report is delivered.
 - **O18**: platform and owner. A hosted monitoring system, a notification channel and an uptime target, all unapproved. The local baseline is approved.
 - **O21**: identity. R15's signed release; the periodic review is current.
 - **O22**: review. An independent platform review, after V19 and the Web production gaps.
@@ -68,3 +66,5 @@ Each needs a separate owner decision before a worker can receive a research brie
 ## Recurring maintenance
 
 - **M04**: component adoption. Each Framework, Scan or Web change that alters the product's build inputs is its own batch, done with `scripts/adopt-components.py`, a recorded dependency review and a private Verify run.
+
+Completed with activation outstanding: O02 and O05 meet their criteria (accepted 2026-12-18). Accepting a real intake or delivering a real report is customer activation and waits for O23 gate B.
