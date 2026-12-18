@@ -9,6 +9,7 @@ Seven record kinds, each a JSON file:
   support   O25  a private support request record   (docs/operations/customer-support.md)
   notice    S17  a customer incident or advisory notice   (docs/operations/customer-playbooks.md)
   change    S17  a person's judgement of a monitoring change   (docs/operations/customer-playbooks.md)
+  withdrawal O05  a report withdrawal or supersession   (docs/security/report-approval.md)
   retest    S16  a remediation and evidence-based retest record   (docs/security/remediation-retest.md)
   mailbox   O25  the private support mailbox configuration   (docs/operations/support-mailbox.md)
 
@@ -322,6 +323,36 @@ def retest(rec):
     return p
 
 
+def withdrawal(rec):
+    """O05: a report is withdrawn or superseded by a reviewer who is not the assessor; recipients are told; nothing more is delivered."""
+    p = []
+    ref = need(rec, "engagement_reference", p)
+    if ref and not REF.match(ref):
+        p.append("engagement_reference must be opaque like ENG-XXXX")
+    if not isinstance(rec.get("report_version"), int) or rec["report_version"] < 1:
+        p.append("report_version must be a positive integer")
+    if not HEX64.match(str(rec.get("manifest_sha256", ""))):
+        p.append("manifest_sha256 must be the SHA-256 of the withdrawn report's manifest")
+    if rec.get("action") not in ("withdrawn", "superseded"):
+        p.append("action must be withdrawn or superseded")
+    if rec.get("action") == "superseded" and not (isinstance(rec.get("superseded_by_version"), int) and rec["superseded_by_version"] > rec.get("report_version", 0)):
+        p.append("a superseded report names a later superseded_by_version")
+    need(rec, "reason", p)
+    if rec.get("approved_by_person") is not True:
+        p.append("a person approves the withdrawal")
+    if rec.get("recipients_notified") is not True:
+        p.append("recipients are told the report is withdrawn or superseded, through the agreed channel")
+    if rec.get("further_delivery") is not False:
+        p.append("further_delivery must be false: a withdrawn report is not delivered again")
+    assessor, reviewer = rec.get("assessor_role"), need(rec, "reviewer_role", p)
+    if assessor and assessor == reviewer:
+        p.append("the reviewer is not the assessor")
+    if PROMISE.search(str(rec.get("reason", ""))):
+        p.append("no response-time, service-level, certification or safety promise")
+    activation(rec, p)
+    return p
+
+
 def mailbox(rec):
     """O25: the configuration the owner must create. A record may say the mailbox is not created; it may never invent one."""
     p = []
@@ -368,7 +399,7 @@ def mailbox(rec):
 
 
 KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice, "support": support,
-         "change": change, "retest": retest, "mailbox": mailbox}
+         "change": change, "retest": retest, "mailbox": mailbox, "withdrawal": withdrawal}
 
 EXAMPLES = {
     "intake": {
@@ -408,6 +439,11 @@ EXAMPLES = {
         "fix_evidence": "The saved scenario was replayed against the new revision; the invariant held at every step (synthetic).",
         "limitations": "One scenario was replayed; other paths were not retested.",
         "assessor_role": "assessor", "reviewer_role": "reviewer", "real_customer": False},
+    "withdrawal": {
+        "engagement_reference": "ENG-SYN-0006", "report_version": 1, "manifest_sha256": "1" * 64, "action": "withdrawn",
+        "reason": "The report described a program revision the customer later said was not the one in scope (synthetic).",
+        "approved_by_person": True, "recipients_notified": True, "further_delivery": False,
+        "assessor_role": "assessor", "reviewer_role": "reviewer", "real_customer": False},
     "mailbox": {
         "status": "not-created", "under_zerovant_labs_control": True, "separate_from_vulnerability_reporting": True,
         "support_level": "best-effort-no-sla", "real_customer_correspondence": False},
@@ -433,7 +469,7 @@ def main(argv):
         print(json.dumps(EXAMPLES[argv[2]], indent=2))
         return 0
     if len(argv) != 3 or argv[1] not in KINDS:
-        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice|support|change|retest|mailbox} FILE.json", file=sys.stderr)
+        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice|support|change|retest|withdrawal|mailbox} FILE.json", file=sys.stderr)
         return 2
     try:
         rec = json.load(open(argv[2]))

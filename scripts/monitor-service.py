@@ -290,6 +290,81 @@ class Monitor:
                   "medium" if delta.get("401") else "low")
         self.streak("shed", m["shed_total"] > prev["shed_total"])
 
+NOTIFY_DEFAULTS = {
+    "repeat_seconds": 900.0,  # a still-firing alert is repeated at most this often
+    "cooldown_seconds": 300.0,  # a re-fire this soon after recovery is recorded but not announced
+    "recover_passes": 2,  # consecutive clear passes before an alert counts as recovered
+    "history_max_bytes": 1048576,  # the history file rotates to <name>.1 beyond this
+}
+
+
+class Notifier:
+    """Turns each pass's firing alerts into local events: fired, still-firing, recovered, and suppressed duplicates.
+
+    Delivery is a line on stdout and in files you choose. There is no external channel and none can be configured:
+    the evaluator is local by design. Alerts are keyed by alert id. `now` is seconds on any steady clock.
+    """
+
+    def __init__(self, settings=None):
+        self.cfg = {**NOTIFY_DEFAULTS, **(settings or {})}
+        self.state = {}
+
+    def process(self, fire, now):
+        """Return events: [{event, alert, notify, ...}]. `notify` says whether a person should be told."""
+        c, events, firing = self.cfg, [], {a["alert"]: a for a in fire}
+        for alert_id, a in firing.items():
+            st = self.state.setdefault(alert_id, {"active": False, "notified": False, "since": now, "last_emit": None,
+                                                  "duplicates": 0, "clear": 0, "recovered_at": None})
+            st["clear"] = 0
+            base = {"alert": alert_id, "severity": a["severity"], "detail": a["detail"]}
+            if "escalated" in a:
+                base["escalated"] = a["escalated"]
+            if not st["active"]:
+                st.update(active=True, since=now, duplicates=0, notified=False)
+                if st["recovered_at"] is not None and now - st["recovered_at"] < c["cooldown_seconds"]:
+                    events.append({"event": "suppressed-cooldown", "notify": False, **base})
+                    continue
+                st.update(notified=True, last_emit=now)
+                events.append({"event": "fired", "notify": True, **base})
+            elif not st["notified"] and now - st["recovered_at"] >= c["cooldown_seconds"]:
+                st.update(notified=True, last_emit=now)  # it outlasted the cooldown: announce it once
+                events.append({"event": "fired", "notify": True, "after_cooldown": True, **base})
+            elif st["notified"] and now - st["last_emit"] >= c["repeat_seconds"]:
+                st["last_emit"] = now
+                events.append({"event": "still-firing", "notify": True, "duplicates_suppressed": st["duplicates"], **base})
+                st["duplicates"] = 0
+            else:
+                st["duplicates"] += 1
+        for alert_id, st in self.state.items():
+            if st["active"] and alert_id not in firing:
+                st["clear"] += 1
+                if st["clear"] >= c["recover_passes"]:
+                    st.update(active=False, recovered_at=now)
+                    events.append({"event": "recovered", "alert": alert_id, "notify": st["notified"],
+                                   "duration_seconds": round(now - st["since"], 1)})
+        return events
+
+
+def append_history(path, record, max_bytes):
+    """Append one JSON line; keep one rotated generation so the file cannot grow without bound."""
+    path = Path(path)
+    if path.exists() and path.stat().st_size >= max_bytes:
+        path.replace(path.with_name(path.name + ".1"))
+    with open(path, "a") as out:
+        out.write(json.dumps(record) + "\n")
+
+
+def load_config(path):
+    """Read a monitoring config; refuse anything that would deliver outside this machine."""
+    cfg = json.loads(Path(path).read_text())
+    if cfg.get("external_delivery") is not False:
+        raise ValueError("external_delivery must be false: this monitor never sends a notification off-host")
+    for group, known in (("thresholds", DEFAULTS), ("notifications", NOTIFY_DEFAULTS)):
+        for name in cfg.get(group, {}):
+            if name not in known:
+                raise ValueError(f"unknown {group} setting {name!r}")
+    return cfg
+
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -302,9 +377,21 @@ def main(argv=None):
     p.add_argument("--no-page-check", action="store_true")
     p.add_argument("--provider-pid", type=int, help="process id of the provider on this machine, for the CPU and memory alerts")
     p.add_argument("--temp-path", help="directory whose filesystem the temp-space alert watches")
+    p.add_argument("--config", help="monitoring config (JSON); deploy/operations/monitoring.json holds the provisional local thresholds")
+    p.add_argument("--history", help="append every event, including suppressed duplicates and recoveries, to this JSONL file")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="override a local default")
     a = p.parse_args(argv)
     limits = dict(DEFAULTS)
+    notify = {}
+    if a.config:
+        try:
+            cfg = load_config(a.config)
+        except (OSError, ValueError) as error:
+            print(f"bad --config: {error}", file=sys.stderr)
+            return 2
+        for name, value in cfg.get("thresholds", {}).items():
+            limits[name] = type(DEFAULTS[name])(value)
+        notify = cfg.get("notifications", {})
     for item in a.set:
         name, _, value = item.partition("=")
         if name not in limits or not value:
@@ -320,18 +407,23 @@ def main(argv=None):
     mon = Monitor(a.url, token, digest, limits, interval=a.interval, once=a.once, pid=a.provider_pid, temp_path=a.temp_path)
     passes = 2 if a.once else a.passes
     firing_last = []
+    notifier = Notifier(notify)
+    history_max = int(notifier.cfg["history_max_bytes"])
     n = 0
     try:
         while True:
             n += 1
             firing_last = mon.pass_once()
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            for f in firing_last:
-                line = json.dumps({"time": stamp, **f})
-                print(line, flush=True)
-                if a.alert_log:
-                    with open(a.alert_log, "a") as log:
-                        log.write(line + "\n")
+            for event in notifier.process(firing_last, time.monotonic()):
+                line = json.dumps({"time": stamp, **event})
+                if a.history:
+                    append_history(a.history, {"time": stamp, **event}, history_max)
+                if event["notify"]:
+                    print(line, flush=True)
+                    if a.alert_log:
+                        with open(a.alert_log, "a") as log:
+                            log.write(line + "\n")
             if passes and n >= passes:
                 break
             time.sleep(0.2 if a.once else a.interval)
@@ -339,6 +431,8 @@ def main(argv=None):
         pass
     summary = {"status": "alert firing" if firing_last else "no alert firing", **mon.summary()}
     print(json.dumps(summary), flush=True)
+    if a.history:
+        append_history(a.history, {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": "run-summary", "notify": False, **summary}, history_max)
     if a.alert_log:
         with open(a.alert_log, "a") as log:
             log.write(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **summary}) + "\n")

@@ -174,6 +174,8 @@ nothing off the host and needs the bearer token in an environment variable (neve
 ```
 TOKENSCOPE_SERVE_TOKEN=... python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --once
 python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --interval 30 --alert-log alerts.jsonl
+python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --interval 30 --config deploy/operations/monitoring.json \
+  --provider-pid <pid> --temp-path /tmp --alert-log alerts.jsonl --history monitor-history.jsonl
 ```
 
 | Alert | Approved threshold (30 s probes) | Severity |
@@ -196,7 +198,22 @@ are in seconds and become passes at `--interval`. CPU, memory and temporary-spac
 setting (`cpu_percent`, `memory_bytes`, `temp_free_min_ratio`) is raised above zero with `--set`. They read the local process table and filesystem, so they say nothing about a container or
 another host; a process or path the monitor cannot read raises `probe-itself-failing`, never a pass. To choose a baseline, run the monitor with a threshold of `1` for a day under typical use, read the values in the alert log, and
 have the owner approve the number. Until then they stay off. It still cannot see container restarts or the proxy log, and the RPC probe (R5)
-stays a separate manual or external check. `scripts/test-monitor-service.py` covers each alert against a
+stays a separate manual or external check. ### Local resource monitoring, deduplication and history (O18)
+
+`deploy/operations/monitoring.json` turns the CPU, memory and temporary-space alerts on with **provisional** thresholds
+derived from [the one-host measurements](workload-limits.md#measured-on-one-host): memory 64 MiB (about 9 times the 7 MiB
+provider peak), CPU 80% of one core for 120 s (5 times the 16% burst), and 10% free temporary space. The temporary-space value
+is **not** derived, because that was never measured; the file says so. They are a starting point to revise after real recorded
+results, not a service level. `--set NAME=VALUE` overrides any of them.
+
+Notifications are deduplicated per alert id. An alert is announced once when it fires, repeated at most every 15 minutes while it
+continues (with a count of suppressed duplicates), and announced as recovered after two clear passes. A re-fire within five
+minutes of a recovery is recorded but not announced, and an alert that was never announced has no recovery notice. Only announced
+events go to stdout and `--alert-log`; `--history` records every event, including suppressed ones and a per-run summary, and
+rotates to one `.1` generation at 1 MiB. The config must say `external_delivery: false` or the monitor refuses to start. Nothing
+is emailed or posted.
+
+`scripts/test-monitor-service.py` covers each alert against a
 stub provider. A single run against the current debug build with and without the token behaved as above.
 Each run ends with a summary of passes, passes where `/health` answered and passes with an alert. That describes
 the run only and is not an uptime measurement over time. No uptime target exists, no schedule runs it, and nothing notifies a person. O18 stays partial for

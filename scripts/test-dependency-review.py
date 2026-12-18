@@ -69,5 +69,21 @@ class Review(unittest.TestCase):
         self.assertEqual(review.documented_expiry(text), review.enforced_expiry((HERE / "audit.py").read_text()))
 
 
+class SameDay(unittest.TestCase):
+    def test_equal_dates_use_the_last_digest_in_document_order(self):
+        doc = DOC.replace("| 2026-12-18 | Lock change review, lock digest `8aee926a…186f`. The audit passed. | By 2027-03-15 |",
+                          "| 2026-12-18 | First review, lock digest `ffffffff…0000`. | By 2027-03-15 |\n"
+                          "| 2026-12-18 | Second review, lock digest `9500a912…6543`. | By 2027-03-15 |")
+        problems, warnings = review.check(doc, AUDIT, "9500a912", D(2026, 12, 19), True)
+        self.assertEqual((problems, warnings), ([], []))
+        problems, _ = review.check(doc, AUDIT, "ffffffff", D(2026, 12, 19), True)
+        self.assertTrue(any("changed since" in p for p in problems))
+
+    def test_a_later_entry_without_a_digest_does_not_hide_the_digest(self):
+        doc = DOC + "\n"
+        doc = doc.replace("| 2026-12-18 |", "| 2026-12-19 | Reused; no lock change. | x |\n| 2026-12-18 |")
+        self.assertEqual(review.check(doc, AUDIT, "8aee926a", D(2026, 12, 20), True), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()

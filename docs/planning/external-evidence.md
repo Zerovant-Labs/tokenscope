@@ -28,7 +28,7 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **O26**: customer. Waits for V21.
 - **O27**: customer. Waits for S16, V21 and O25.
 - **V11**: platform and review. The same independent clean-machine evidence as R19, on the final release revision.
-- **V19**: platform and review. An independent production-readiness review of Web's isolation, encryption and retention.
+- **V19**: platform and review. An independent production-readiness review of Web's isolation, encryption and retention, on a production profile with a production certificate, a persistent key service and an off-host backup.
 - **V21**: customer. A real consenting pilot, after S07, O05 and gate B.
 - **V24**: review. An independent review after O22.
 
@@ -46,10 +46,10 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **WEB19**: platform. Production evidence for the accepted internal use.
 - **WEB20**: platform. Production evidence and the hosted alerting decision (O18).
 - **W02**: platform. The readiness gate needs O08, O09, O15, O16 and O17 at production standard.
-- **O08**: identity and review. A reviewed identity provider with real provisioning and key discovery, and a human review. The OIDC boundary and step-up are implemented and tested synthetically.
-- **O15**: platform. TLS in transit and a persistent artifact key service (keys are in process memory); then a human review.
+- **O08**: identity and review. A reviewed identity provider with real provisioning and key discovery, and a human review. The OIDC boundary and step-up are implemented and tested synthetically, including again in the Web #36 sandbox; that adds no real provider.
+- **O15**: platform. TLS with a production certificate on a real platform (TLS 1.2 and 1.3 and separated keys were demonstrated in the Web #36 sandbox, accepted as an internal capability) and a persistent artifact key service (keys are in process memory); then a human review.
 - **O16**: legal. Contractual retention, backup terms and the customer process, after gate B; the 30-day default is in place.
-- **O19**: platform. A persistent artifact key service, an off-host backup and production recovery objectives, none decided.
+- **O19**: platform. A persistent artifact key service, an off-host backup and production recovery objectives, none decided. Encrypted backup restoration and rejection of corrupted backups were demonstrated in the Web #36 sandbox and are accepted as internal capabilities.
 
 ## Deferred research
 

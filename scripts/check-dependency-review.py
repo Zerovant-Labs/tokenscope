@@ -55,7 +55,12 @@ def check(text, audit_source, lock_prefix, today, strict):
         problems.append(f"the exception expiry in the document ({doc}) differs from scripts/audit.py ({code})")
     elif today >= code:
         problems.append(f"the exceptions expired on {code}; the audit now runs without them, so a review is required")
-    recorded = next((digest for _, digest in sorted(found, reverse=True) if digest), None)
+    # The newest digest-bearing entry. On equal dates the last one in document order wins, not the larger digest string.
+    recorded = None
+    best = None
+    for when, digest in found:
+        if digest and (best is None or when >= best):
+            best, recorded = when, digest
     if recorded is None:
         warnings.append("no review entry records a lock digest")
     elif lock_prefix != recorded:
