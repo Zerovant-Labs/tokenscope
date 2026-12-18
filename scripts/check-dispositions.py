@@ -18,7 +18,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KNOWN = {"Completed", "Partial", "Blocked by another task", "Deferred research", "Awaiting acceptance",
          "Excepted for 0.2.0", "Ready for implementation", "Blocked by owner decision", "Blocked (reviewed)",
-         "Recurring maintenance"}
+         "Recurring maintenance", "Engineering accepted", "Owner-approved exception"}
+# "Engineering accepted": the engineering deliverables exist and the owner accepted them for internal use; an external requirement
+# (a real customer, a professional review, a production platform or signing identity) is still outstanding and is named in the row.
+# "Owner-approved exception": the owner waived a discretionary independent-review requirement for internal acceptance. No review
+# was performed and the row says so. Neither status means the original criterion was met, and neither counts as Completed.
 # A prerequisite named "(activation)" gates customer activation only (O23 gate B); one named "(synthetic)" is accepted
 # for internal synthetic use, which is enough to implement with synthetic data. Neither blocks implementation.
 ACTIVATION = re.compile(r"\s*\((activation|synthetic)\)")
@@ -35,7 +39,7 @@ def load():
             repo = line[3:].strip()
             continue
         if repo is None:
-            m = re.match(r"\| ([A-Za-z0-9 ().]+?) \| (\d+) \|$", line)
+            m = re.match(r"\| ([A-Za-z0-9 ().-]+?) \| (\d+) \|$", line)
             if m and m.group(1) in KNOWN:
                 counts[m.group(1)] = int(m.group(2))
             continue
@@ -79,6 +83,8 @@ def main():
         elif listed_raw in ("—", "") and unmet and not (status[key] == "Completed" and re.search(r"(?i)waived|excepted", rows[key][0][2])):
             problems.append(f"{key[1]}: row lists none, but {unmet} are not Completed")
         s = status[key]
+        if s in ("Engineering accepted", "Owner-approved exception") and len(rows[key][0][2].strip()) < 40:
+            problems.append(f"{key[1]}: {s} needs its basis and the remaining external requirement stated in the row")
         blocking = [u for u in unmet if u not in activation_only]
         if s == "Ready for implementation" and blocking:
             problems.append(f"{key[1]}: Ready for implementation with unmet {blocking}")

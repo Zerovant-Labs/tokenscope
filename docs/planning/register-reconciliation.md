@@ -1,65 +1,54 @@
 # Register reconciliation
 
-Planning revision TS-R2-7CB93BB6-P01, 2026-12-18, after the [final owner decision](../decisions/final-owner-decision-2026-12-18.md). All 246 tasks are checked against their original acceptance criteria in [`registry.json`](registry.json); statuses are in [dispositions](dispositions.md) and the evidence still needed is in [external evidence](external-evidence.md). `scripts/check-dispositions.py` keeps those three consistent. Nothing here marks a missing review, customer, deployment or independent verification as done.
+Planning revision TS-R2-7CB93BB6-P01, 2026-12-18, under the owner's [final authorization](../decisions/final-owner-decision-2026-12-18.md) and standing authority. All 246 tasks are placed in exactly one of seven groups, A to G. Statuses are in [dispositions](dispositions.md), the external requirements are in [external evidence](external-evidence.md), and `scripts/check-dispositions.py` keeps them consistent. Original acceptance criteria are unchanged. Nothing here claims that an external reviewer, customer, legal or professional party did work that never happened.
 
-## Formally completed: 204 of 246
+## Progress, reported separately
 
-Every task whose criterion is met. Added in this reconciliation: **O02** and **O05**, whose criteria (define intake fields and review criteria; define sign-off, recipient, integrity and delivery, with synthetic examples) are met. A real intake or delivery is customer activation behind O23 gate B, which neither criterion requires.
+- **Formally completed (A): 204 of 246, 82.9%.** The original criterion is met.
+- **Completed or engineering accepted (A and B): 222 of 246, 90.2%.**
+- **Internal engineering completion (A, B and C): 229 of 246, 93.1%.** C counts only tasks whose independent-review requirement the owner waived for internal acceptance; those reviews did not happen.
+- **Commercial and production readiness: not reached.** Every task in B, C and E still has a named external requirement (a production signing identity, a production platform, qualified legal review, a real customer, or an independent review). The formally completed share, 82.9%, is the ceiling for readiness claims, and it is not itself a production-readiness figure. D is empty, so no implementation gap hides behind these numbers.
 
-## Engineering accepted, external activation outstanding: 17
+## A. Formally completed: 204
 
-Each shows what is accepted and the exact remaining prerequisite.
-- **R15**: signing, verification and provenance tooling accepted. Needs a maintainer public key in `integration/release-signers` and an actual release signed offline. No production identity is generated.
-- **R20**: policy and tooling accepted. Needs C04 and C06 receipts for the next release. The `v0.2.0` waiver stays for `5a3b421` only.
-- **O21**: review and expiry governance accepted. Needs R15's signed release.
-- **O18**: protected readiness, metrics, local resource alerts, deduplication, recovery and history accepted. Needs a running Prometheus and Alertmanager and a provisioned private mailbox (see the gaps below for the repository files still to write).
-- **O25**: procedure, ownership and synthetic workflow accepted. Needs the dedicated mailbox provisioned under a controlled domain. None exists.
-- **S17**: synthetic playbooks, notices and records accepted. Customer-specific use needs gate B.
-- **A06**: customer metadata service accepted for internal use. Production use needs gate B.
-- **W02**: provider tests, lifecycle, access denial and mock UI accepted. Needs O08, O15 and O16 at production standard.
-- **O08**: OIDC boundary, step-up, recovery, MFA, revocation and staff and customer separation accepted with synthetic tokens. Needs a real identity provider (Keycloak) deployed and reviewed.
-- **O15**: scoped expiring downloads, revocation, integrity, key versioning and TLS 1.2 and 1.3 in the sandbox accepted. Needs a production certificate and platform and a persistent key service.
-- **O16**: 30-day default retention accepted. Needs reviewed contractual terms (gate B).
-- **O19**: restore, corrupted-backup rejection and internal recovery targets accepted. Needs an off-host backup and a persistent key service.
-- **WEB16, WEB17, WEB18, WEB19, WEB20**: customer workspace accepted for internal synthetic use (Web #37). Need W02 at production standard and gate B.
+Every task whose criterion is met, including O02 and O05, whose criteria define intake, sign-off, recipients and delivery with synthetic examples. A real intake or delivery is customer activation behind O23 gate B.
 
-## Genuine remaining implementation gaps
+## B. Engineering completed and internally accepted: 18
 
-Approved for implementation in isolated, free, self-hosted environments with synthetic data. State of each after Web #38 (`b4c639b`, service suite 148 of 148, `web.html` and `apps/` unchanged, no browser suite run):
-- **O18**: Prometheus rules, an Alertmanager configuration with delivery disabled and a TLS guide are merged (PR 124, `579ff2d`). `promtool` 3.17.0 (Homebrew) passes the rules (8 found) and the Prometheus configuration. `amtool` 0.35.1 (the official release, checksum verified against its published list) passes `alertmanager.yml`: one route, one inhibit rule, one receiver with no integration. Prometheus and Alertmanager themselves have not been started.
-- **O08**: Keycloak OpenID Connect integration exercised against an in-process fake realm only (discovery, key refresh at most once a minute, assurance mapping). **Real Keycloak not exercised; no login flow.**
-- **O15 and O19**: an OpenBao-style key service (KV keys, Transit-wrapped artifact keys that reload after a restart, refusal on outage, rotation rollback) and an encrypted S3-compatible backup sink (SigV4 checked against a published vector; corrupted, truncated and foreign-key backups rejected) first exercised against fakes, then against real services on loopback (see Web #40 below). Records are still held in memory (see Web #39 below).
-- **O15**: TLS 1.2 minimum and 1.3 negotiated, and TLS 1.1 refused, exercised for real in a Node handshake for Web's service. Master's proxy configuration is in PR 124 and is not exercised: no certificate exists.
-- RPO one hour is enforced as a backup-interval limit in Web's production profile. RTO four hours and 99.5% availability are recorded targets; neither has been measured.
+Each is status "Engineering accepted"; its row names the evidence and the external requirement.
+- **R15, O21**: the release pipeline ran end to end with a disposable development key. Signature verified, a tampered SBOM refused, 469 components. Needs a maintainer public key and a production-signed release.
+- **O18**: a real Prometheus, Alertmanager and node_exporter ran on loopback against the real provider; `ProviderUnreachable` fired and resolved; `promtool` and `amtool` pass. Needs hosted instances and a provisioned mailbox.
+- **O08**: real Keycloak 26.8.3 on loopback passed discovery, PKCE with nonce, step-up, linked accounts, audience, replay, expiry and key rotation (Web #41). Not shown: TLS to Keycloak, a production realm, brute-force limits, a reviewed provider, and revocation of tokens already issued.
+- **O15, O19**: real OpenBao and MinIO runs, recovery of records, accounts and files from MinIO with OpenBao keys, and a real TLS 1.2 and 1.3 handshake (Web #38 to #40). Need a production certificate and platform, a production key service and an off-host backup.
+- **O16, O25, S17, A06, W02, WEB16 to WEB20**: accepted for internal and synthetic use. Need gate B, a provisioned mailbox, and W02 at production standard.
+- **S16, S03**: accepted with the synthetic lifecycle and the generic economic-model declaration. Need a real customer engagement and a customer-defined economic model.
 
-**Web #39** (`ca6f435`, service suite 153 of 153, `web.html` and `apps/` unchanged, no browser suite run): on a plain restart every record, account and session is lost; the audit trail and encrypted files stay on disk but nothing names them. Continuous persistence of records was **not** done, because it changes every write path and needs crash consistency, and the one-hour RPO is met by hourly backups. Instead, restoring records, accounts, files and the audit trail together is tested, and `recoverFromSink` with `CUSTOMER_API_RECOVER=latest` restores the newest sink backup into an empty directory, replays withdrawals from the surviving ledger, or waits on every account when there is no ledger. It also fixed a real gap: files restored from a backup had no wrapped keys and would have been unreadable at the next restart. Damaged, wrong-key, missing and key-service-down backups are rejected.
+## C. Owner-approved exceptions: 7
 
-**Web #40** (`b001798`, service suite 153 of 153, `web.html` and `apps/` unchanged): real runs on 127.0.0.1 with random throwaway tokens and credentials and temporary directories, all stopped and deleted afterwards. **Real, passed:** OpenBao 2.7.4 dev-mode KV key provider; OpenBao Transit wrap and unwrap with wrapped file keys read again by a fresh store; the S3 sink against MinIO `RELEASE.2025-10-15` (SigV4 signing, write-once, list, read-back, trim, a bad signature refused with 403, a missing bucket 404); an altered backup in MinIO rejected and not restored; and recovery of records, accounts and files from MinIO with the files read again through OpenBao keys. The real run found one genuine adapter bug that the fake had hidden: real OpenBao creates a missing Transit key on encrypt, so a misspelled key name would have wrapped silently under a new key. The adapter now verifies the key and the service refuses to start without it, and the fake matches the real server. `npm run test:real` in `services/customer-api` repeats the real runs on demand; it is not in CI and skips when the binaries are absent. **Still fake: Keycloak** (not in Homebrew; no container runtime).
+- **S09, O22, V19, V24**: independent or human-led review waived for internal acceptance. No review was performed, and production assurance still needs one.
+- **R19, V11, R20**: the `v0.2.0` exceptions for candidate `5a3b421` only. The next release needs independent clean-machine evidence and C04 and C06 receipts, which are external.
 
-What is real is a loopback dev-mode key service and a loopback object store on one machine, with throwaway credentials. That is not an off-host backup, not a production key service, not a production certificate and not a reviewed identity provider, so no task status moves.
+## D. Genuine remaining implementation: none
 
-Still open as implementation: a real Keycloak run once a runtime or the distribution is available. Continuous record persistence is a design choice, not a gap, while hourly backups meet the objective.
+Every approved implementation item has run: the monitoring chain, the real key service, object store and identity provider, and the release pipeline. Continuous record persistence is a design choice, since hourly backups meet the one-hour objective. A later change to any behavior reopens its own task and is not a new milestone.
 
-## Human or professional review required
+## E. External customer or professional activation: 5
 
-- **O23** gate B: qualified legal and privacy review.
-- **S09**: a human-led source review; none has been performed.
-- **O22, V19, V24**: independent platform and production-readiness security review, which needs a platform to review first.
-- **R19, V11**: an independent human clean-machine installation for the next release. The `v0.2.0` exceptions are preserved.
-- Independent review of identity, encryption and accessibility (no manual screen-reader pass has been done).
+- **O23**: gate A is final; gate B needs qualified legal and privacy review before real customer activation.
+- **S07**: needs an authorized, consenting participant and a reviewer.
+- **V21, O26, O27**: need a consenting pilot and commercial acceptance.
 
-## Customer-dependent
+## F. Research and future development: 11
 
-- **S03**: needs a customer-defined economic model.
-- **S07**: needs an authorized participant, consent and a reviewer.
-- **S16**: needs a signed scope, a real report and an evidence-based retest with a customer.
-- **V21, O26, O27**: need a consenting pilot, and commercial acceptance, after S07 and gate B.
+- **A07, S13**: replacement proposals adopted by the owner's delegate and implemented by Framework (`evidence-classes.md`, `runtime-keyed-assurance.md` and a report-level `assurance_scope`). They are not recovered original requirements and are not marked complete. The original briefs do not exist anywhere in the repository history; only placeholders do.
+- **Q15**: the adopted proposal's premise was wrong (no producer attaches coverage to a trace). Decision: coverage stays a harness-level observation, now documented that way. **Q16** waits, because its premise needs coverage wired through the engine.
+- **E18**: adopted, in progress at Framework. **E19**: waits for O22's review basis. **Q25, X23, X24, S12**: low-confidence proposals, not started.
+- **C07**: deferred by the owner; no visibility change.
 
-## Deferred research
+## G. Recurring maintenance: 1
 
-A07, E18, E19, Q15, Q16, Q25, X23, X24, S12 and S13. Activation is authorized and dependency order is kept (A07 before Q16, Q25, X23, S12 and S13; X23 before X24 and S12; Q15 before Q16; O22 before E19). The original brief text is not in the repository, so no worker can start. Missing once: the brief for each of the ten.
+- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged.
 
-## Recurring maintenance and deliberate deferral
+## Real versus fake, once
 
-- **M04**: recurring component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) was merged in PR 122 as `7e072d5`.
-- **C07**: deliberately deferred; no visibility change.
+Real on loopback with throwaway credentials, one machine: OpenBao 2.7.4, MinIO, Keycloak 26.8.3, Prometheus 3.17, Alertmanager 0.35.1, node_exporter, a TLS 1.2 and 1.3 handshake. Never real: an off-host backup, a production key service, a production certificate, a reviewed identity provider, a mailbox, a production signing identity.
