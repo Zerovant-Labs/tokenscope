@@ -1,0 +1,56 @@
+# Alert rules for the customer-record service (Web). Metric names are the service's own
+# (services/customer-api/monitoring.md in tokenscope-web). Provisional thresholds, internal use only.
+groups:
+  - name: tokenscope-web
+    rules:
+      - alert: WebUnreachable
+        expr: up{job="tokenscope-web"} == 0
+        for: 90s
+        labels: {severity: critical}
+        annotations:
+          summary: The customer-record service did not answer its metrics scrape.
+      - alert: WebNotReady
+        expr: tokenscope_audit_writable == 0 or tokenscope_records_quarantined == 1
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: The service reports the audit trail unwritable or records quarantined. Read /v1/health/ready for the failing check.
+      - alert: WebRecordWritesFailing
+        expr: increase(tokenscope_record_store_write_failures_total[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: Record writes failed in the last 10 minutes (callers received 503).
+      - alert: WebBackupStale
+        # RPO 1 h; alert after 1.5 h without a successful backup. Gauges read 0 before the first backup,
+        # which happens at start, so this also fires for a service that never backed up.
+        expr: time() - tokenscope_backup_last_success_timestamp_seconds > 5400
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: No successful {{ $labels.kind }} backup for over 90 minutes.
+      - alert: WebBackupFailing
+        expr: increase(tokenscope_backup_failures_total[2h]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: A {{ $labels.kind }} backup failed in the last 2 hours.
+      - alert: WebAuthFailuresRising
+        expr: increase(tokenscope_auth_failures_total[10m]) > 50
+        labels: {severity: warning}
+        annotations:
+          summary: More than 50 authentication failures in 10 minutes.
+      - alert: WebServerErrors
+        expr: sum(increase(tokenscope_requests_total{status_class="5xx"}[10m])) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: The service returned 5xx responses in the last 10 minutes.
+      - alert: WebWriteLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le) (rate(tokenscope_record_store_write_seconds_bucket[10m]))) > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: 95th percentile record write time above 1 s for 10 minutes.
+      - alert: WebRestarted
+        expr: changes(tokenscope_process_start_time_seconds[15m]) > 0
+        labels: {severity: info}
+        annotations:
+          summary: The service restarted in the last 15 minutes.
