@@ -37,5 +37,14 @@ class Flags(unittest.TestCase):
         self.assertEqual(len(outs), 1)
 
 
+    def test_leaks_ignore_only_the_platform_tools_tree(self):
+        home, root = Path("/home/runner"), Path("/home/runner/work/tokenscope-integration/tokenscope-integration/product")
+        ok = b"x /home/runner/work/platform-tools/platform-tools/out/rust/library/core/src/a.rs y"
+        self.assertEqual(rf.leaks(ok, home, root), [])
+        self.assertEqual(rf.leaks(b"/home/runner/.cargo/registry/src/x", home, root), ["/home/runner"])
+        self.assertIn(str(root), rf.leaks(ok + b" " + root.as_posix().encode() + b"/src/main.rs", home, root))
+        self.assertEqual(rf.leaks(ok + b" /home/runner/work/other", home, root), ["/home/runner"])
+
+
 if __name__ == "__main__":
     unittest.main()

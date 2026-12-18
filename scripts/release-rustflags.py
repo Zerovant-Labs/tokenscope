@@ -10,7 +10,9 @@ Remapped (more specific prefixes come last, because rustc uses the last match):
   the Rust standard library sources      -> /rustc
   the repository being built             -> /src
 The same source built at any path, by any user, on Linux or macOS, then embeds the same paths. Nothing here reads a secret.
-Use --check BINARY to fail if a binary still contains this machine's home directory or build root.
+Use --check BINARY to fail if a binary still contains this machine's home directory or build root. Paths of the Solana
+platform-tools build tree (<home>/work/platform-tools/..., compiled into the Solana runtime libraries on a hosted runner) are third-party
+and are not counted; every other use of the home directory is.
 """
 
 import argparse
@@ -41,13 +43,29 @@ def flags(root=ROOT, home=None, cargo_home=None, sysroot=None):
     return " ".join(f"--remap-path-prefix={src}={dst}" for src, dst in maps)
 
 
+THIRD_PARTY = "/work/platform-tools/"
+
+
+def leaks(data, home, root):
+    """Occurrences of the home directory or the build root in `data`, ignoring the third-party platform-tools tree."""
+    found = []
+    for prefix in (str(root), str(home)):
+        needle = prefix.encode()
+        start = 0
+        while (i := data.find(needle, start)) != -1:
+            start = i + len(needle)
+            if not data[start:start + len(THIRD_PARTY)] == THIRD_PARTY.encode():
+                found.append(prefix)
+                break
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", type=Path, metavar="BINARY")
     a = ap.parse_args()
     if a.check:
-        data = a.check.read_bytes()
-        bad = [p for p in (str(Path.home()), str(ROOT)) if p.encode() in data]
+        bad = leaks(a.check.read_bytes(), Path.home(), ROOT)
         for p in bad:
             print(f"FAIL {a.check.name} embeds {p}")
         return 1 if bad else 0
