@@ -34,3 +34,7 @@ The owner granted standing authority for routine technical, architectural and op
 - **Release.** The next release candidate may be prepared with disposable development signing keys; a development signature is never presented as a production one. A production signing identity and publication are separate release actions. `v0.2.0` is preserved.
 - **Research.** Where original briefs are genuinely unavailable, replacement proposals are written and labeled as replacements, never as recovered requirements. The briefs are unavailable (only placeholders exist in the history).
 - **Efficiency.** One PR per work package, no repeated verification of unchanged inputs, and no administrative PRs without a concrete need.
+
+## Research authorization (same day)
+
+The owner accepted the replacement proposals in Framework's `docs/research/replacement-proposals.md` as the revised research scope, recorded as **owner-approved replacement objectives**; the original briefs are historically missing and no original requirement is claimed recovered. A07, S13, E18 and Q15 (Framework PR 49 and 50) are accepted as completed replacement objectives, and negative findings are legitimate outcomes. X23, X24 and S12 (package 1) and Q25 and Q16 (package 2) are authorized for implementation in dependency order, with no proof generation, no confidential amount recovery and no unsupported assurance claims. E19 stays dependent on O22. No production signing identity, release, deployment or real customer activation is authorized.

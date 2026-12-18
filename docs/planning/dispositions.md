@@ -6,12 +6,12 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 204 |
+| Completed | 208 |
 | Engineering accepted | 18 |
 | Owner-approved exception | 4 |
 | Partial | 1 |
-| Blocked by another task | 4 |
-| Deferred research | 9 |
+| Blocked by another task | 3 |
+| Deferred research | 6 |
 | Awaiting acceptance | 0 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
@@ -140,7 +140,7 @@ file holds its current disposition. Update both counts and rows together.
 | A02 | Completed | — | — |
 | A03 | Completed | — | — |
 | A04 | Completed | — | — |
-| A07 | Deferred research | — | — |
+| A07 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; Framework PR 49 adds docs/specifications/evidence-classes.md (one evidence-class table, five named wording conflicts, entry criteria for matrix rows) |
 | E01 | Completed | — | — |
 | E02 | Completed | — | — |
 | E03 | Completed | — | — |
@@ -156,7 +156,7 @@ file holds its current disposition. Update both counts and rows together.
 | E14 | Completed | — | — |
 | E15 | Completed | — | — |
 | E17 | Completed | — | — |
-| E18 | Deferred research | — | — |
+| E18 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; negative finding accepted as a legitimate outcome: the premise that an importer hides a mismatch did not hold; Framework PR 50 adds a regression matrix and docs/specifications/cross-runtime-import.md with no importer change |
 | E20 | Completed | — | — |
 | Q01 | Completed | — | — |
 | Q02 | Completed | — | — |
@@ -172,8 +172,8 @@ file holds its current disposition. Update both counts and rows together.
 | Q12 | Completed | — | — |
 | Q13 | Completed | — | — |
 | Q14 | Completed | — | accepted by the owner |
-| Q15 | Deferred research | — | — |
-| Q16 | Deferred research | A07, Q15 | — |
+| Q15 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; negative finding accepted as a legitimate outcome: no producer attaches coverage to a trace; decision: coverage stays a harness-level observation, documented in Framework docs/architecture.md (PR 50) |
+| Q16 | Deferred research | — | — |
 | Q17 | Completed | — | — |
 | Q18 | Completed | — | — |
 | Q19 | Completed | — | — |
@@ -182,7 +182,7 @@ file holds its current disposition. Update both counts and rows together.
 | Q22 | Completed | — | — |
 | Q23 | Completed | — | — |
 | Q24 | Completed | — | accepted; local accuracy measured at Framework #41 (`d94fe37`) and extended at #44 and #45 (`8566c88`): 507 step verdicts (TP 52, FP 0, FN 0, TN 455) and 273 finding pairs (TP 52, FP 0, FN 0, TN 221) on macOS arm64, all 52 state deltas matching; Linux pass or fail observed in hosted CI (runs 50224441060 and 50230965775, which rebuilt and verified all 11 ELFs), counts are macOS only; limits: labels share specification and author with the code, expectations frozen before the engine ran, 12 of 13 invariants have a real positive, ATOM is unmeasurable because the SVM rolls back failed steps, FREEZE, CPI and HOOK rest on one defect idea and support no independence claim, escrow model only |
-| Q25 | Deferred research | A07 | — |
+| Q25 | Deferred research | — | — |
 | X01 | Completed | — | — |
 | X02 | Completed | — | — |
 | X03 | Completed | — | — |
@@ -205,7 +205,7 @@ file holds its current disposition. Update both counts and rows together.
 | X20 | Completed | — | — |
 | X21 | Completed | — | — |
 | X22 | Completed | — | — |
-| X23 | Deferred research | A07 | — |
+| X23 | Deferred research | — | — |
 | X24 | Deferred research | X23 | — |
 | X25 | Completed | — | — |
 | X26 | Completed | — | — |
@@ -217,8 +217,8 @@ file holds its current disposition. Update both counts and rows together.
 | S05 | Completed | — | — |
 | S06 | Completed | — | accepted by the owner within its implemented scope: Framework #42 (1360a51), #43 (e87f33e), #44 (6766d72) and #45 (8566c88); approvals accumulate across steps per proposed transition until it executes, the executing actor counts, pending approvals are voided when the target's authority changes, and an under-approved execution is not applicable when the trace holds no approval record and a violation once it reports any; limits: approvals are observed records without a signature or approval ledger, policy and policy-version changes are not observable, issuer-policy conformity compares extension names only; agent review, no independent human review |
 | S08 | Completed | — | — |
-| S12 | Deferred research | A07, X23 | — |
-| S13 | Blocked by another task | A07 | tokenscope-framework:A07 |
+| S12 | Deferred research | X23 | — |
+| S13 | Completed | — | completed as an owner-approved replacement objective (2026-12-18): the original brief was never recovered (only a placeholder exists in the history) and no original requirement is claimed satisfied; Framework PR 49 and 50 add docs/specifications/runtime-keyed-assurance.md and the library function assurance_scope; no output format changes (decision); E12 is accepted |
 | S14 | Completed | — | — |
 | F01 | Completed | — | — |
 | F02 | Completed | — | — |
