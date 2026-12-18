@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 24 partial, 9 blocked by another task, 9 deferred research, 2 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 25 partial, 8 blocked by another task, 9 deferred research, 2 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1916,6 +1916,24 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data and internal env
   Web's default for its synthetic service, a handoff for Web. S17 still waits for O20's exercise, and V21 for S07 and
   a real consenting pilot, which is activation. Their O23 prerequisite is now an activation gate only.
 
+
+## Owner decisions, S17 and the express exercise
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Owner decisions.** The absence of a backup responder is accepted as a temporary risk for internal operations only
+  (it is not acceptable for any customer service). S11's acceptance stands, and an independent human review is required before
+  any commercial assurance claim. S09 needs a human-led review before final acceptance. O18 stays local with the approved
+  thresholds, no uptime guarantee and no external notification. O23 gate A is approved and gate B (professional review) is pending.
+- **S17.** The parts that do not depend on the O20 exercise are built for internal synthetic use:
+  [customer playbooks](operations/customer-playbooks.md) for governance, monitoring and incident communication, all advisory
+  with a person approving, and a `notice` record check in `scripts/check-engagement-records.py`. S17 stays partial: the exercise
+  has not been held, and customer use waits for gate B.
+- **O20 exercise.** `scripts/incident-exercise.py --express` is the shortest interactive path: Enter takes the suggested response,
+  inject 6 takes a typed answer, and three questions at the end produce `record-final.md`, which the checker validates. It
+  requires a terminal and refuses scripted input, so no participation or outcome is produced for the owner. Testing it through a
+  pseudo-terminal exercised the mechanics, was discarded and is not an exercise. The test also fixed a record-checker false
+  positive on the phrase "independent observer" inside "Not exercised". The exercise is still not held.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 

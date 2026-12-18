@@ -7,8 +7,8 @@ file holds its current disposition. Update both counts and rows together.
 | Disposition | Count |
 | --- | --- |
 | Completed | 195 |
-| Partial | 24 |
-| Blocked by another task | 9 |
+| Partial | 25 |
+| Blocked by another task | 8 |
 | Deferred research | 9 |
 | Awaiting acceptance | 2 |
 | Excepted for 0.2.0 | 3 |
@@ -58,10 +58,10 @@ file holds its current disposition. Update both counts and rows together.
 | E10 | Completed | — | — |
 | E19 | Deferred research | O11, O22 | — |
 | S07 | Blocked (reviewed) | — | Needs an authorized participant, consent and a reviewer. None exists. |
-| S09 | Partial | O23 (activation) | procedure and record validator; no review performed; customer-authorized source waits for gate B |
+| S09 | Partial | O23 (activation) | procedure and record validator; a human-led review is required before final acceptance; none performed; customer-authorized source waits for gate B |
 | S15 | Completed | — | — |
 | S16 | Partial | O05 | workflow prepared; no engagement run |
-| S17 | Blocked by another task | O20, O23 (activation) | tokenscope:O20 (exercise not held); customer-specific use waits for gate B |
+| S17 | Partial | O20, O23 (activation) | internal synthetic playbooks and a notice validator exist; the O20 exercise and professional review block customer use |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
 | TUI03 | Completed | — | — |
@@ -240,7 +240,7 @@ file holds its current disposition. Update both counts and rows together.
 | E16 | Completed | — | — |
 | X28 | Completed | — | evidence confirmed after SC02 |
 | S10 | Partial | — | no publisher attestation or source-to-binary rebuild |
-| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
+| S11 | Completed | — | accepted by the owner within its implemented read-only monitoring scope (Scan #20, devnet evidence in Scan #21, Web's agent review); no independent human review. Independent human review is required before any commercial assurance claim. Hosted monitoring, delivery, scheduling, automatic retest and production readiness are not accepted. The Web follow-up (sequence tracking, "Not compared" wording) is accepted at Web #31 (`406d52e`) and closed |
 | SC01 | Completed | — | — |
 | SC02 | Completed | — | accepted by the owner; adopted in M04-8 |
 | SC03 | Completed | — | evidence confirmed after SC02 |

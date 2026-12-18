@@ -10,6 +10,12 @@ that scripts/check-exercise-record.py rejects until a person completes them.
   python3 scripts/incident-exercise.py --binary target/debug/tokenscope --workdir DIR
   python3 scripts/incident-exercise.py --binary target/debug/tokenscope --workdir DIR --rehearse
 
+`--express` is the shortest path for the real responder: at each inject, press Enter to take the suggested response
+and move on (the tool then checks containment), or type your own commands and `next`. Inject 6 needs a typed
+answer. At the end it asks the three things only you can say, writes `record-final.md`, runs the record checker and
+shows the result. It needs a real terminal: a non-rehearsal run refuses piped or scripted input, so participation
+cannot be faked.
+
 `--rehearse` plays a scripted responder to prove the mechanics. Its output is labelled REHEARSAL and can
 never count as the exercise: no responder takes part.
 
@@ -89,6 +95,7 @@ class Session:
         self.provider = None
         self.monitor = None
         self.held = []
+        self.express = False
         self.old_token = None
         self.checks = []
         self.notes = 0
@@ -277,12 +284,25 @@ class Session:
             if fault:
                 self.cause(n)
             self.current = n
+            if self.express and not self.rehearse:
+                self.command("hint")
             if self.rehearse:
                 self.scripted(n)
                 continue
             while True:
                 try:
-                    out = self.command(input("responder> "))
+                    line = input("responder (Enter = suggested response)> " if self.express else "responder> ")
+                    if self.express and line.strip() == "":
+                        if n == 6:
+                            print("Inject 6 needs your answer: type `note TEXT` (who you tell, what you record, what stays private).")
+                            continue
+                        line = "auto"
+                        self.command("auto")
+                        out = "next"
+                    else:
+                        out = self.command(line)
+                        if self.express and n == 6 and line.strip().startswith("note ") and line.strip()[5:].strip():
+                            out = "next"
                 except EOFError:
                     out = "quit"
                 if out == "quit":
@@ -314,7 +334,31 @@ Alerts seen: {', '.join(sorted(set(self.alert_ids()))) or 'none'}. Timeline: tim
 (synthetic; remove tokens before keeping anything).
 """)
         self.log("end", f"record draft written to {draft}; it is not valid until a person completes it")
+        if self.express and not self.rehearse and not stopped_early:
+            self.ask_record(draft)
         return 0
+
+    def ask_record(self, draft):
+        """Ask the responder for the three things only a person can say, then check the record."""
+        print("\nThree questions only you can answer. Be specific; nothing is filled in for you.", flush=True)
+        who = input("1. Who took part, by role? (say whether you were alone) > ").strip()
+        fixes = input("2. Which runbook steps were wrong, missing or unclear? (or type none found) > ").strip()
+        gaps_default = ("the hosted service; a backup responder (none exists, an accepted temporary risk for internal "
+                        "operations only); an independent observer")
+        gaps = input(f"3. What was not exercised? [Enter accepts: {gaps_default}] > ").strip() or gaps_default
+        if not (who and fixes):
+            print("A record needs your answers to 1 and 2. Nothing written; the draft stays invalid.")
+            return
+        text = draft.read_text()
+        for field, value in (("Participants", who), ("Corrections made", fixes), ("Not exercised", gaps)):
+            text = "\n".join(f"- {field}: {value}" if l.startswith(f"- {field}:") else l for l in text.splitlines()) + "\n"
+        final = self.dir / "record-final.md"
+        final.write_text(text)
+        result = subprocess.run([sys.executable, str(HERE / "check-exercise-record.py"), str(final)], capture_output=True, text=True)
+        print(result.stdout.strip())
+        if result.returncode == 0:
+            print(f"\nValid. Review {final}, then paste it under 'Recorded outcome' in docs/operations/incident-exercise.md. "
+                  "Nothing is committed for you.")
 
 
 def main():
@@ -322,12 +366,18 @@ def main():
     p.add_argument("--binary", default="target/debug/tokenscope")
     p.add_argument("--workdir", default="exercise")
     p.add_argument("--rehearse", action="store_true")
+    p.add_argument("--express", action="store_true", help="Enter takes the suggested response; asks for the record at the end")
     p.add_argument("--brief", action="store_true", help="print the decisions only the responder can make, then exit")
     a = p.parse_args()
     if a.brief:
         print(DECISIONS)
         return 0
+    if not a.rehearse and not sys.stdin.isatty():
+        print("This needs a responder at a terminal. Piped or scripted input is refused so participation cannot be faked;"
+              " use --rehearse to test the mechanics.", file=sys.stderr)
+        return 2
     s = Session(a.binary, a.workdir, a.rehearse)
+    s.express = a.express
     try:
         return s.run()
     finally:

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Validate engagement records against the approved O23 operating policy. Synthetic data only here.
 
-Three record kinds, one per task, each a JSON file:
+Four record kinds, each a JSON file:
 
   intake    O02  an engagement intake record   (docs/security/engagement-intake.md)
   receipt   O05  a report approval and delivery receipt   (docs/security/report-approval.md)
   review    S09  a human-led source review record   (docs/security/source-review.md)
+  notice    S17  a customer incident or advisory notice   (docs/operations/customer-playbooks.md)
 
     python3 scripts/check-engagement-records.py KIND FILE.json     exit 0 valid, 1 invalid
     python3 scripts/check-engagement-records.py --example KIND     print a synthetic example
@@ -177,7 +178,42 @@ def review(rec):
     return p
 
 
-KINDS = {"intake": intake, "receipt": receipt, "review": review}
+TRIGGERS = {"report-integrity", "evidence-exposure", "artifact-tampering", "program-change", "finding-disclosure", "other-reviewed"}
+SECRET = re.compile(r"(?i)(bearer\s+[A-Za-z0-9._~+/=-]{12,}|(token|secret|api[_-]?key|password)\s*[:=]\s*\S{8,}|BEGIN [A-Z ]*PRIVATE KEY)")
+PROMISE = re.compile(r"(?i)(within \d+\s*(minutes?|hours?|days?)|guarantee|certif|is safe|are safe|fully secure|no vulnerabilit)")
+
+
+def notice(rec):
+    p = []
+    ref = need(rec, "engagement_reference", p)
+    if ref and not REF.match(ref):
+        p.append("engagement_reference must be opaque like ENG-XXXX")
+    if rec.get("trigger") not in TRIGGERS:
+        p.append("trigger must be one of: " + ", ".join(sorted(TRIGGERS)))
+    if rec.get("approved_by_person") is not True:
+        p.append("a person approves every customer notice")
+    if rec.get("channel") not in ("private-agreed",):
+        p.append("channel must be the agreed private channel")
+    if rec.get("advisory") is not True:
+        p.append("a notice advises; it must not take an action for the customer")
+    if rec.get("automatic_retest") is not False:
+        p.append("automatic_retest must be false: a retest needs written authorization and human approval")
+    need(rec, "sent_by_role", p)
+    need(rec, "recipient_role", p)
+    for key in ("what_happened", "affected", "contained", "customer_may_consider"):
+        need(rec, key, p)
+    text = " ".join(str(rec.get(k, "")) for k in ("what_happened", "affected", "contained", "customer_may_consider", "next_update"))
+    if SECRET.search(text):
+        p.append("the notice appears to contain a secret; remove it")
+    if PROMISE.search(text):
+        p.append("no response-time, service-level, certification or safety promise")
+    if rec.get("next_update") and rec.get("next_update_can_be_kept") is not True:
+        p.append("give a next update time only if it can be kept")
+    activation(rec, p)
+    return p
+
+
+KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice}
 
 EXAMPLES = {
     "intake": {
@@ -204,6 +240,15 @@ EXAMPLES = {
         "findings": [{"area": "account validation", "file": "src/lib.rs", "line": 10,
                       "evidence": "synthetic: owner check absent on the vault account", "disposition": "recorded"}],
         "limits": ["synthetic example; no review was performed"], "real_customer": False},
+    "notice": {
+        "engagement_reference": "ENG-SYN-0001", "trigger": "program-change", "approved_by_person": True,
+        "channel": "private-agreed", "advisory": True, "automatic_retest": False,
+        "sent_by_role": "response owner", "recipient_role": "customer security lead",
+        "what_happened": "The monitor recorded a new program binary digest for the watched program (synthetic).",
+        "affected": "The report for the earlier revision is now stale.",
+        "contained": "Nothing is affected on our side; no material was exposed.",
+        "customer_may_consider": "Confirming the upgrade was intended and authorizing a retest of the new revision.",
+        "real_customer": False},
 }
 
 
@@ -212,7 +257,7 @@ def main(argv):
         print(json.dumps(EXAMPLES[argv[2]], indent=2))
         return 0
     if len(argv) != 3 or argv[1] not in KINDS:
-        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review} FILE.json", file=sys.stderr)
+        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice} FILE.json", file=sys.stderr)
         return 2
     try:
         rec = json.load(open(argv[2]))

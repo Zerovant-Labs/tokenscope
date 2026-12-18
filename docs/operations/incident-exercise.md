@@ -52,6 +52,22 @@ faster than an alert threshold has not failed. It ends by writing `record-draft.
 5. Whether to name a backup responder or record that none exists as an accepted risk.
 6. Whether the completed record is committed. Nothing is committed for you.
 
+### The shortest way to run it
+
+```
+python3 scripts/incident-exercise.py --binary target/debug/tokenscope --workdir ./exercise --express
+```
+
+About ten minutes at a terminal. At each of injects 1 to 5, press Enter to take the suggested response (the tool shows the
+runbook hint first, then checks containment itself), or type your own commands and `next`. At inject 6, type
+`note TEXT` with who you would tell, what you would record and what stays private. At the end the tool asks three things only you can
+say: who took part, which runbook steps were wrong or unclear, and what was not exercised (Enter accepts: the hosted
+service, a backup responder, an independent observer). It then writes `record-final.md` and runs the record checker. It
+needs a real terminal and refuses piped input, so it cannot be completed for you, and it commits nothing.
+
+The owner accepted the absence of a backup responder on 2026-12-18 as a temporary risk for internal operations only; the
+record says so under "Not exercised".
+
 `--rehearse` plays a scripted responder to check the mechanics. Its draft is marked as a rehearsal, the validator
 rejects it, and it never counts. A rehearsal on 2026-12-18 against the debug build fired `provider-saturated`,
 `provider-unreachable` and `probe-itself-failing`, and the execution check returned `400` with execution on and

@@ -50,7 +50,9 @@ def check(text, whole=False):
     date = re.search(r"(?im)^\s*[-*]?\s*\**Date\**\s*[:|]\s*(\S+)", body)
     if date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date.group(1).strip("*")):
         problems.append("Date must be YYYY-MM-DD")
-    if re.search(r"(?i)independent", body):
+    # What was NOT exercised may name an independent observer without claiming one took part.
+    claim_text = re.sub(r"(?im)^\s*[-*]?\s*\**Not exercised\**\s*[:|].*$", "", body)
+    if re.search(r"(?i)independent", claim_text):
         part = re.search(r"(?im)^\s*[-*]?\s*\**Participants\**\s*[:|]\s*(.+)$", body)
         if not part or not re.search(r"(?i)independent observer", part.group(1)):
             problems.append("claims independence but Participants does not list an independent observer by role")
