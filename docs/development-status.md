@@ -1873,6 +1873,26 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
 - **O23.** Drafts for a qualified reviewer are prepared outside every repository. Nothing is reviewed or approved, and O23
   stays open.
 
+## O18 thresholds approved and the guided incident exercise
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **O18.** The owner approved all recommended starting thresholds in the
+  [decision packet](planning/owner-decision-packet-o23-o18-o20.md). They are now in
+  [`alerts.yaml`](../deploy/operations/alerts.yaml) and in `scripts/monitor-service.py`, which also reports each
+  alert's severity. Unreachable is High at 90 s; saturation is Medium at 60 s and marked escalated past 150 s;
+  readiness and a blind monitor are Medium at 90 s; denials are Medium with a `401` and Low otherwise; a first restart
+  is Low and a second within an hour Medium; a page digest mismatch is High. Monitoring stays local, with no uptime
+  guarantee, external notification or deployment, so **O18 stays partial** until the hosted requirements are met. CPU,
+  memory and temporary-space alerts still have no number. Tests cover each threshold; a single run against the
+  debug build showed no alert on a healthy provider.
+- **O20.** The owner approved the exercise plan. `scripts/incident-exercise.py` now guides all six scenarios with
+  `hint`, `auto` and automatic containment checks, and lists the decisions only the owner makes (`--brief`). A scripted
+  rehearsal passed its 8 counted checks, and a piped run of the interactive path worked. **Neither counts as the
+  exercise:** no responder took part, the record draft of a rehearsal is rejected by the validator, and O20 stays
+  partial and D09 awaiting acceptance until the owner runs it and completes the record.
+- **O23.** Drafts stay private and pending professional review.
+
 ## O09 evidence for PR #27, and O19, W02, WEB16
 
 Recorded on 2026-12-17 under TS-R2-7CB93BB6-P01.

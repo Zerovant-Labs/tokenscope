@@ -13,8 +13,13 @@ that scripts/check-exercise-record.py rejects until a person completes them.
 `--rehearse` plays a scripted responder to prove the mechanics. Its output is labelled REHEARSAL and can
 never count as the exercise: no responder takes part.
 
-Responder commands at each prompt: status, alerts, restart, stop, set-token, set-execution on|off,
-probe-run, note TEXT, next, quit.
+Responder commands at each prompt: hint, auto, status, alerts, restart, stop, set-token,
+set-execution on|off, probe-run, fix-monitor, note TEXT, next, quit.
+
+`hint` names the runbook step. `auto` carries out the suggested response and logs that the responder chose
+it, so a run can be a single `auto` and `next` per inject. At `next` the tool checks containment itself and
+logs each check, so nobody has to verify by hand. `--brief` prints the decisions that only the responder
+can make and exits.
 """
 
 import argparse
@@ -36,7 +41,32 @@ spec.loader.exec_module(iso)
 
 DEADLINE = 5
 INTERVAL = 2
+# The approved thresholds (30 s probes: 3, 2 and 3 passes) at the same pass counts on a 2 s interval.
+SCALED = {"unreachable_seconds": 3 * INTERVAL, "saturated_seconds": 2 * INTERVAL,
+          "saturated_escalate_seconds": 5 * INTERVAL, "shed_seconds": 3 * INTERVAL,
+          "readiness_seconds": 3 * INTERVAL, "probe_seconds": 3 * INTERVAL}
 
+DECISIONS = """Decisions only you can make (everything else is automatic):
+  1. Who is the response owner, and does anyone else take part? (Participants in the record.)
+  2. For injects 1 to 5: accept the suggested response with `auto`, or act another way. Either is logged.
+  3. Inject 6: who you tell, what you record and what you keep private. Type it as `note TEXT`.
+  4. Afterwards: which runbook steps were wrong, missing or unclear, and what was not exercised.
+  5. Whether to name a backup responder or record that none exists as an accepted risk.
+  6. Whether the completed record is committed. Nothing is committed for you.
+Automatic: starting and stopping everything, causing the faults, timestamps, containment checks, the record draft."""
+
+HINTS = {
+    1: ("runbook: Provider saturated or hung. A workload stops at its deadline, so wait one deadline, check metrics, "
+        "then restore capacity.", "release the held requests and wait one deadline"),
+    2: ("runbook: Provider saturated or hung / not responding. Find why it stopped and restart it.", "restart"),
+    3: ("service readiness: probe-itself-failing. The monitor, not the provider, is blind; correct its token.", "fix-monitor"),
+    4: ("runbook: Access token suspected leaked. Block ingress, set a new token, restart, confirm the old one gets 401.",
+        "stop, set-token, restart"),
+    5: ("runbook: Execution on where it must be off. Block ingress, set execution off, restart, confirm 403.",
+        "set-execution off, restart, probe-run"),
+    6: ("SECURITY.md and the runbook: acknowledge privately, reproduce, record affected versions, agree disclosure.",
+        "nothing to automate: type your answer with `note`"),
+}
 INJECTS = [
     (1, "Provider saturated", "Every worker is held by a hung upstream. Watch /health and the alerts.", True),
     (2, "Provider down", "The provider process has stopped. Find out why and restore it.", True),
@@ -59,6 +89,9 @@ class Session:
         self.provider = None
         self.monitor = None
         self.held = []
+        self.old_token = None
+        self.checks = []
+        self.notes = 0
         self.port = iso.free_port()
 
     def log(self, kind, text):
@@ -84,7 +117,8 @@ class Session:
         self.monitor_token = token
         self.monitor = subprocess.Popen(
             [sys.executable, str(HERE / "monitor-service.py"), "--url", f"http://127.0.0.1:{self.port}",
-             "--interval", str(INTERVAL), "--alert-log", str(self.alerts), "--no-page-check"],
+             "--interval", str(INTERVAL), "--alert-log", str(self.alerts), "--no-page-check",
+             *[x for k, v in SCALED.items() for x in ("--set", f"{k}={v}")]],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def alert_ids(self):
@@ -137,7 +171,15 @@ class Session:
             status = iso.http(self.port, "/api/sbf-run", "POST", {"Authorization": "Bearer " + self.token}, b"{}", 3)[0]
             self.log("check", f"POST /api/sbf-run returned {status}")
         elif word == "note":
+            self.notes += 1
             self.log("note", rest)
+        elif word == "hint":
+            self.log("hint", HINTS[self.current][0] + f" Suggested: {HINTS[self.current][1]}.")
+        elif word == "fix-monitor":
+            self.monitor.terminate(); self.start_monitor(self.token); self.log("action", "gave the monitor the current token")
+        elif word == "auto":
+            self.log("choice", "responder chose the suggested response")
+            self.suggested(self.current)
         elif word in ("next", "quit", ""):
             return word or "next"
         else:
@@ -169,29 +211,63 @@ class Session:
             self.stop_provider(); self.start_provider()
             self.log("fault", "provider restarted with a different token; the monitor keeps the old one")
         elif n == 4:
+            self.old_token = self.token
             self.log("fault", "statement only: the current token appeared in a shared log")
         elif n == 5:
             self.stop_provider(); self.execution = "on"; self.start_provider()
             self.log("fault", "provider restarted with execution enabled")
 
-    def scripted(self, n):
-        """A scripted responder for --rehearse."""
+    def suggested(self, n):
+        """The runbook's response for inject n."""
+        c = self.command
         if n == 1:
-            self.wait_alert("provider-saturated", 12); time.sleep(DEADLINE + 1)
-            for s in self.held: s.close()
-            self.held = []
+            for sock in self.held: sock.close()
+            self.held = []; time.sleep(DEADLINE + 1); self.log("action", "released the held requests and waited one deadline")
+        elif n == 2: c("restart")
+        elif n == 3: c("fix-monitor")
+        elif n == 4: c("stop"); c("set-token"); c("restart")
+        elif n == 5: c("set-execution off"); c("restart"); c("probe-run")
+        elif n == 6: self.log("note", "no automatic response for a vulnerability report")
+
+    def verify(self, n):
+        """Check containment for inject n and log each result."""
+        def rec(name, ok, info=False):
+            # An informational check records whether the monitor spoke; a responder faster than the alert
+            # threshold is not a failure, so it is never counted as one.
+            self.checks.append((n, name, bool(ok), info))
+            word = ("SEEN" if ok else "NOT SEEN") if info else ("PASS" if ok else "FAIL")
+            self.log("check", f"[{word}] inject {n}: {name}")
+        auth = lambda t: {"Authorization": "Bearer " + t}
+        if n == 1:
+            rec("the monitor raised provider-saturated", "provider-saturated" in self.alert_ids(), info=True)
+            rec("capacity is back (/health is not 503)", self.health() == 200)
         elif n == 2:
-            self.wait_alert("provider-unreachable", 30); self.command("restart")
+            rec("the monitor raised provider-unreachable", "provider-unreachable" in self.alert_ids(), info=True)
+            rec("the provider answers again", self.health() == 200)
         elif n == 3:
-            self.wait_alert("probe-itself-failing", 12)
-            self.monitor.terminate(); self.start_monitor(self.token); self.log("action", "gave the monitor the current token")
+            rec("the monitor raised probe-itself-failing", "probe-itself-failing" in self.alert_ids(), info=True)
+            rec("the monitor holds the provider's current token", self.monitor_token == self.token)
         elif n == 4:
-            self.command("stop"); self.command("set-token"); self.command("restart")
+            rec("the old token is refused (401)", iso.http(self.port, "/api/ready", headers=auth(self.old_token))[0] == 401)
+            rec("the new token is accepted", iso.http(self.port, "/api/ready", headers=auth(self.token))[0] == 200)
         elif n == 5:
-            self.command("probe-run"); self.command("set-execution off"); self.command("restart"); self.command("probe-run")
-        self.command("note scripted rehearsal step")
+            rec("execution is off in the effective policy", self.execution == "off")
+            rec("POST /api/sbf-run returns 403", iso.http(self.port, "/api/sbf-run", "POST", auth(self.token), b"{}", 3)[0] == 403)
+        elif n == 6:
+            rec("a response was written down (at least one note)", self.notes > 0)
+
+    def scripted(self, n):
+        """A scripted responder for --rehearse: waits for the alert, then takes the suggested response."""
+        waits = {1: ("provider-saturated", 15), 2: ("provider-unreachable", 15), 3: ("probe-itself-failing", 15)}
+        if n in waits:
+            self.wait_alert(*waits[n])
+        self.suggested(n)
+        if n == 6:
+            self.command("note scripted rehearsal step")
+        self.verify(n)
 
     def run(self):
+        print(DECISIONS, flush=True)
         self.start_provider(); self.start_monitor(self.token)
         self.log("setup", "provider and monitor running; synthetic data only")
         time.sleep(INTERVAL * 2)
@@ -200,6 +276,7 @@ class Session:
             self.log("inject", f"{n} {title}")
             if fault:
                 self.cause(n)
+            self.current = n
             if self.rehearse:
                 self.scripted(n)
                 continue
@@ -211,6 +288,7 @@ class Session:
                 if out == "quit":
                     return self.finish(stopped_early=True)
                 if out == "next":
+                    self.verify(n)
                     break
         return self.finish()
 
@@ -218,11 +296,19 @@ class Session:
         label = "REHEARSAL by automation: not an exercise, no responder took part. Do not record this.\n\n" if self.rehearse else ""
         draft = self.dir / "record-draft.md"
         ran = sorted({e["text"].split()[0] for e in map(json.loads, self.timeline.read_text().splitlines()) if e["kind"] == "inject"})
-        draft.write_text(f"""{label}- Date: <<fill: YYYY-MM-DD>>
+        counted = [c for c in self.checks if not c[3]]
+        passed = [c for c in counted if c[2]]
+        check_lines = "\n".join(
+            f"  - inject {n}: {name}: " + (("SEEN" if ok else "NOT SEEN") if info else ("PASS" if ok else "FAIL"))
+            for n, name, ok, info in self.checks) or "  - none"
+        draft.write_text(f"""{label}- Date: {time.strftime('%Y-%m-%d')}
 - Participants: <<fill: roles only; say who was the response owner and whether anyone else took part>>
 - Injects run: {', '.join(ran) if ran else '<<fill>>'}{' (stopped early)' if stopped_early else ''}
 - Corrections made: <<fill: runbook steps that were wrong, missing or unclear>>
 - Not exercised: <<fill: at least the hosted service and any role nobody played>>
+
+Containment checks ({len(passed)} of {len(counted)} passed; alert checks are informational):
+{check_lines}
 
 Alerts seen: {', '.join(sorted(set(self.alert_ids()))) or 'none'}. Timeline: timeline.jsonl in the working directory
 (synthetic; remove tokens before keeping anything).
@@ -233,10 +319,14 @@ Alerts seen: {', '.join(sorted(set(self.alert_ids()))) or 'none'}. Timeline: tim
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--binary", required=True)
-    p.add_argument("--workdir", required=True)
+    p.add_argument("--binary", default="target/debug/tokenscope")
+    p.add_argument("--workdir", default="exercise")
     p.add_argument("--rehearse", action="store_true")
+    p.add_argument("--brief", action="store_true", help="print the decisions only the responder can make, then exit")
     a = p.parse_args()
+    if a.brief:
+        print(DECISIONS)
+        return 0
     s = Session(a.binary, a.workdir, a.rehearse)
     try:
         return s.run()

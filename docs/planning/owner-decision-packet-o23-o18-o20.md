@@ -1,7 +1,10 @@
 # Owner decision packet: O23, O18 and O20
 
-Planning revision TS-R2-7CB93BB6-P01, prepared 2026-12-18. **This packet grants no acceptance and sets no
-threshold.** Every number below is a recommendation for you to approve, change or reject. It reuses the
+Planning revision TS-R2-7CB93BB6-P01, prepared 2026-12-18. **Decided 2026-12-18:** the owner approved every
+recommended O18 starting threshold below, with monitoring kept local, no uptime guarantee, no external notification
+and no deployment, and approved the O20 exercise plan. O18 stays partial for hosted use. Nothing else here is
+approved; O23 is undecided. The packet otherwise grants no acceptance and sets no
+threshold. Every number below is a recommendation for you to approve, change or reject. It reuses the
 documents it links and adds no new claim about the product. Nothing is deployed, no customer exists and
 hosted execution is disabled.
 

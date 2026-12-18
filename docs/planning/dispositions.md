@@ -92,8 +92,8 @@ file holds its current disposition. Update both counts and rows together.
 | O12 | Completed | — | accepted by the owner within the documented Linux and container test scope; the worker's network and filesystem are not isolated and hosted execution stays disabled |
 | O13 | Completed | — | — |
 | O14 | Completed | — | accepted by the owner |
-| O18 | Partial | — | readiness, metrics, a local alert evaluator and a per-run availability summary; no hosted alerting, approved thresholds, uptime target or channel |
-| O20 | Partial | — | runbook, technical drill, exercise plan and a record checker; no exercise with responders |
+| O18 | Partial | — | starting thresholds approved 2026-12-18 and implemented in the local monitor; monitoring stays local with no uptime guarantee, external notification or deployment; hosted alerting, channel and uptime target remain |
+| O20 | Partial | — | exercise plan approved 2026-12-18 and executable with a guided tool; automated rehearsals do not count; no exercise with a responder has been held |
 | O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Blocked by owner decision | — | reopened by the owner; no professional review or terms text |

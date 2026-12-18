@@ -1,13 +1,14 @@
 # Alert definitions for the TokenScope HTTP provider.
-# The production thresholds, durations and severities are owner decisions and are left null
-# because none has been measured or approved. No hosted alert is configured and no notification
-# channel exists. A LOCAL evaluator, scripts/monitor-service.py, implements the alerts marked
-# `local_check: true` with local defaults that are not owner-approved. It writes to stdout and an
-# optional local file only.
+# The owner approved the starting thresholds and severities below on 2026-12-18 (owner decision packet,
+# section 2) as a baseline to review after the first month. `configured: false` still holds: no hosted
+# alert, notification channel, uptime target or deployment exists, and monitoring stays local.
+# scripts/monitor-service.py evaluates the alerts marked `local_check: true` with these values.
 # Runbook: docs/operations/service-readiness.md#incident-runbook
 version: 1
 planning_revision: TS-R2-7CB93BB6-P01
 status: local-evaluator-implemented
+thresholds_approved: 2026-12-18
+uptime_target: none          # no hosted service and no customer; best effort, no response-time commitment
 configured: false          # hosted alerting
 local_evaluator: scripts/monitor-service.py
 
@@ -16,8 +17,8 @@ alerts:
     local_check: true
     signal: liveness probe gets a refused connection or a timeout
     source: external probe
-    for: null
-    severity: null
+    for: 90s   # 3 consecutive failed probes at 30 s
+    severity: high
     first_response: runbook, provider not responding
 
   - id: provider-saturated
@@ -26,17 +27,17 @@ alerts:
     source: external probe
     note: the process is up; do not report it as down
     capacity_limit: 8 workers
-    for: null
-    severity: null
+    for: 60s   # every worker busy for 2 passes, or any shed request on 3 consecutive passes
+    severity: medium
     first_response: runbook, saturated
-
+    escalate_after: 150s   # past one deadline; marks the alert escalated, severity unchanged
   - id: readiness-failing
     local_check: true
     signal: GET /api/ready returns 503 on consecutive passes
     source: protected readiness (needs TOKENSCOPE_SERVE_TOKEN)
     note: reports which of capacity and worker failed; does not probe RPC
-    for: null
-    severity: null
+    for: 90s
+    severity: medium
     first_response: runbook, saturated
 
   - id: rpc-failing
@@ -52,28 +53,29 @@ alerts:
     signal: 401, 403 or 429 responses above a normal rate
     source: responses_by_status from /api/metrics (local check) or the reverse proxy access log
     breakdown: [401, 403 origin, 403 execution, 429]
-    threshold: null
-    for: null
-    severity: null
+    threshold: 20 new 401/403/429 per 30 s pass
+    for: 1 pass
+    severity: medium for 401, low otherwise
     first_response: runbook, denials rising
 
   - id: execution-state-unexpected
     signal: the effective policy shows execution on where the deployment spec says off
     source: startup banner or deployment inspection
-    severity: null
+    severity: high
     first_response: runbook, execution enabled where it must not be
-    note: block ingress first
+    note: block ingress first; not evaluated by the local monitor (banner or deployment inspection)
 
   - id: provider-restarting
     local_check: true            # inferred from uptime_seconds going backwards
     signal: container restarts above a normal rate
     source: platform
-    threshold: null
-    for: null
-    severity: null
+    threshold: one uptime reset is low; two within an hour is medium
+    for: 1 pass
+    severity: low or medium
     first_response: runbook, provider not responding
 
   - id: cpu-high
+    approval: not set; set after one measured baseline on the real platform
     signal: container CPU above a limit
     source: platform
     threshold: null
@@ -81,6 +83,7 @@ alerts:
     severity: null
 
   - id: memory-high
+    approval: not set; set after one measured baseline on the real platform
     signal: container memory above a limit
     source: platform
     threshold: null
@@ -88,6 +91,7 @@ alerts:
     severity: null
 
   - id: temp-space-high
+    approval: not set; set after one measured baseline on the real platform
     signal: private temporary filesystem usage above a limit
     source: platform
     threshold: null
@@ -99,16 +103,16 @@ alerts:
     local_check: true
     signal: SHA-256 of GET / differs from bundle_sha256 in the integration manifest
     source: external probe
-    severity: null
+    severity: high
     first_response: stop traffic, redeploy the pinned image
 
   - id: probe-itself-failing
     local_check: true
     signal: the monitoring probes stop reporting
     source: monitoring system
-    severity: null
+    severity: medium
     note: silence must not read as health
-
+    for: 90s
 implemented_signals:            # from GET /api/metrics; no alert is configured
   - deadline_stops_total
   - shed_total
