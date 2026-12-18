@@ -1,0 +1,25 @@
+# Alertmanager for internal operation. NOTIFICATION DELIVERY IS DISABLED: the default receiver has no integration, so
+# nothing leaves this machine. The owner approved private organizational email; the mailbox does not exist yet.
+# To enable: provision the mailbox, put the SMTP password in a file outside the repository (never in this file), uncomment the
+# email receiver below and point `route.receiver` at it. Do not claim a channel exists until it has been provisioned and tested.
+route:
+  receiver: local-only
+  group_by: [alertname, alert_id]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 15m
+receivers:
+  - name: local-only   # no integrations: alerts are visible in the Alertmanager UI and nowhere else
+inhibit_rules:
+  - source_matchers: [alert_id="provider-unreachable"]
+    target_matchers: [alert_id=~"provider-saturated|denials-rising"]
+    equal: []
+# receivers:
+#   - name: org-email
+#     email_configs:
+#       - to: "<private organizational address>"
+#         from: "<sender on the controlled domain>"
+#         smarthost: "<smtp host>:587"
+#         auth_username: "<user>"
+#         auth_password_file: "/etc/alertmanager/smtp-password"
+#         require_tls: true
