@@ -25,11 +25,14 @@ Each shows what is accepted and the exact remaining prerequisite.
 
 ## Genuine remaining implementation gaps
 
-Approved for implementation in isolated, free, self-hosted environments. None of this exists in the repository yet.
-- O18: Prometheus alert rules and an Alertmanager configuration for the existing alert ids, with the email receiver disabled until a mailbox exists.
-- O08: a Keycloak OpenID Connect integration and configuration for Web, exercised in a local development realm with synthetic users.
-- O15 and O19: an OpenBao-compatible key-service adapter and an encrypted S3-compatible backup target for Web, so artifact keys and backups survive a restart.
-- O15: a documented TLS 1.2 minimum, 1.3 preferred termination configuration for the HTTP provider.
+Approved for implementation in isolated, free, self-hosted environments with synthetic data. State of each after Web #38 (`b4c639b`, service suite 148 of 148, `web.html` and `apps/` unchanged, no browser suite run):
+- **O18**: Prometheus rules, an Alertmanager configuration with delivery disabled and a TLS guide are in PR 124. `promtool`, Prometheus and Alertmanager were not run: no container daemon runs on this machine.
+- **O08**: Keycloak OpenID Connect integration exercised against an in-process fake realm only (discovery, key refresh at most once a minute, assurance mapping). **Real Keycloak not exercised; no login flow.**
+- **O15 and O19**: an OpenBao-style key service (KV keys, Transit-wrapped artifact keys that reload after a restart, refusal on outage, rotation rollback) and an encrypted S3-compatible backup sink (SigV4 checked against a published vector; corrupted, truncated and foreign-key backups rejected) exercised against fakes only. **Real OpenBao and real MinIO or S3 not exercised.** Records are still in memory, so this restores readable files, not records.
+- **O15**: TLS 1.2 minimum and 1.3 negotiated, and TLS 1.1 refused, exercised for real in a Node handshake for Web's service. Master's proxy configuration is in PR 124 and is not exercised: no certificate exists.
+- RPO one hour is enforced as a backup-interval limit in Web's production profile. RTO four hours and 99.5% availability are recorded targets; neither has been measured.
+
+Still open as implementation: durable storage of Web's records, and running the Keycloak, OpenBao and S3-compatible integrations against real self-hosted instances once a container runtime or the binaries are available.
 
 ## Human or professional review required
 
