@@ -1,0 +1,25 @@
+name: cargo-audit
+description: >
+  The pinned cargo-audit executable as its own immutable tool cache, keyed by its version only, so an
+  unrelated Cargo.lock change cannot invalidate it. The version is checked after every restore.
+inputs:
+  version:
+    default: "0.23.0"
+runs:
+  using: composite
+  steps:
+    - name: Restore the cargo-audit cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/cargo-audit
+        key: tool-cargo-audit-${{ runner.os }}-${{ inputs.version }}-v1
+    - name: Install cargo-audit
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -eu
+        if ! (command -v cargo-audit >/dev/null && cargo audit --version | grep -qF " ${VERSION}"); then
+          cargo install cargo-audit --version "$VERSION" --locked
+        fi
+        cargo audit --version

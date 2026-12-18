@@ -1,0 +1,45 @@
+name: Solana build tools
+description: >
+  cargo-build-sbf and the Solana platform-tools, as one immutable tool cache keyed only by the pinned
+  versions and the archive checksum, never by Cargo.lock. The checksum is verified on every download,
+  and a restored tree is accepted only when its recorded checksum equals the pin. Caches hold public
+  tools only.
+inputs:
+  cargo-build-sbf-version:
+    default: "4.5.0"
+  platform-tools-version:
+    default: "v1.58"
+  platform-tools-sha256:
+    default: 7b82eb420b5aebd1e5590db0ae25c523eca06724d4238ae02139690535636c37
+runs:
+  using: composite
+  steps:
+    - name: Restore the Solana tool cache
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/bin/cargo-build-sbf
+          ~/.cache/solana/${{ inputs.platform-tools-version }}/platform-tools
+        key: tool-solana-${{ runner.os }}-sbf${{ inputs.cargo-build-sbf-version }}-pt${{ inputs.platform-tools-version }}-${{ inputs.platform-tools-sha256 }}-v1
+    - name: Install cargo-build-sbf and platform-tools (checksum verified)
+      shell: bash
+      env:
+        SBF_VERSION: ${{ inputs.cargo-build-sbf-version }}
+        PT_VERSION: ${{ inputs.platform-tools-version }}
+        PT_SHA256: ${{ inputs.platform-tools-sha256 }}
+      run: |
+        set -eu
+        if ! (command -v cargo-build-sbf >/dev/null && cargo-build-sbf --version | grep -qF " ${SBF_VERSION}"); then
+          cargo install cargo-build-sbf --version "$SBF_VERSION" --locked
+        fi
+        dir="$HOME/.cache/solana/$PT_VERSION/platform-tools"
+        if [ ! -x "$dir/rust/bin/rustc" ] || [ "$(cat "$dir/.archive.sha256" 2>/dev/null)" != "$PT_SHA256" ]; then
+          rm -rf "$dir"
+          curl -fsSL -o "$RUNNER_TEMP/pt.tar.bz2" "https://github.com/anza-xyz/platform-tools/releases/download/$PT_VERSION/platform-tools-linux-x86_64.tar.bz2"
+          echo "$PT_SHA256  $RUNNER_TEMP/pt.tar.bz2" | sha256sum -c -
+          mkdir -p "$dir"
+          tar xjf "$RUNNER_TEMP/pt.tar.bz2" -C "$dir"
+          echo "$PT_SHA256" > "$dir/.archive.sha256"
+          rm -f "$RUNNER_TEMP/pt.tar.bz2"
+        fi
