@@ -1,0 +1,30 @@
+{
+  "product_revision": "aedfb11e1f463fa327731bddb7366fda4c2172a2",
+  "pins": {
+    "framework": "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7",
+    "scan": "4f390e8278cc74220326b0ded1abf38a07fb609d",
+    "web": "9f01a08fb41b25b8c12d8fb7aef749731d2f2faa"
+  },
+  "cargo_lock_sha256": "e7bf51de714b563dd425567d59c83f65e4aebb8b2cf18dc767cb4b244bb0ef93",
+  "passed": [
+    "fmt",
+    "clippy",
+    "clippy-fault-injection",
+    "fixtures",
+    "web-rebuild",
+    "tests",
+    "release-check",
+    "package-evidence",
+    "doctor",
+    "terminal",
+    "cargo-audit",
+    "live-demo",
+    "sc02-scan-case",
+    "invariant-audit"
+  ],
+  "credentials_during_verification": "none (token revoked first)",
+  "inputs_digest": "55ea56cc46cd4222549502c0b83f47b35036a8a2a9f5b60de0233ccf38eeb9d5",
+  "verified_at": "2026-12-18T18:15:00.301747+00:00",
+  "reused": false,
+  "fresh": false
+}
