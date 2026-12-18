@@ -33,3 +33,11 @@ server {
 
 ## Check it
 After a real certificate exists, from another machine: `openssl s_client -connect <host>:443 -tls1_1` must fail, `-tls1_2` and `-tls1_3` must succeed, and the monitor must still read `/api/ready` through the proxy. Record the result, the date and the tool versions. Until then this is a configuration, not evidence.
+
+## Customer-record service (staging profile)
+
+The same rules apply to the Web customer-record service, which listens on loopback port 41901 and has no native TLS. The proxy fragment is [`deploy/operations/staging/nginx-web.conf`](../../deploy/operations/staging/nginx-web.conf). It differs from the provider fragment in one way: `/v1/metrics` and `/v1/health/ready` are not exposed through the proxy (they return 404). Prometheus scrapes the loopback port directly with the monitoring token ([`web-staging.yml`](../../deploy/operations/prometheus/web-staging.yml)), and the alert rules are in [`web-rules.yml`](../../deploy/operations/prometheus/web-rules.yml). The metric names come from the service's own contract (`services/customer-api/monitoring.md` in the Web repository); the rules use only those names.
+
+**Checked on 2026-12-18 on one machine, with nginx 1.31.11 and a throwaway self-signed certificate, in front of a stub backend, not the real service:** `nginx -t` passes; the proxy completes TLS 1.2 (ECDHE-RSA-AES256-GCM-SHA384) and TLS 1.3; a TLS 1.1 handshake is refused by the server with a protocol-version alert; `/` reaches the backend; `/v1/metrics` and `/v1/health/ready` return 404 through the proxy; plain HTTP on the TLS port is rejected with 400. `promtool check config` and `check rules` pass for the staging scrape file and its 9 rules.
+
+**Not checked:** a real certificate (none exists), a real domain, a browser, HSTS on a real name, the real service behind the proxy under load, Prometheus actually scraping a running Web service, or any alert firing. The alert thresholds are provisional internal values. The provider and Web staging profiles still need a production host before any of this is a deployment.

@@ -1,0 +1,20 @@
+# Staging scrape of the customer-record service, loopback only. Use with prometheus.yml's settings
+# (merge the scrape job there or run a second Prometheus). The monitoring token is read from a file
+# outside the repository; it is never written here.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+rule_files:
+  - web-rules.yml
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+scrape_configs:
+  - job_name: tokenscope-web
+    metrics_path: /v1/metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/tokenscope/web-metrics-token   # owner-only, same value as CUSTOMER_API_METRICS_TOKEN_FILE
+    static_configs:
+      - targets: ["127.0.0.1:41901"]   # the service port; scrape it directly, not through the TLS proxy
