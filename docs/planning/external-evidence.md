@@ -1,21 +1,19 @@
 # Remaining tasks and the real evidence each needs
 
-Planning revision TS-R2-7CB93BB6-P01, as of 2026-12-18. Every task in [dispositions](dispositions.md) that is not completed and not deferred research
-appears below with the **real, external evidence** that would finish it. `scripts/check-dispositions.py` fails if this list and the dispositions disagree.
-Agent-run checks, synthetic data and owner approval are not substitutes for the evidence named here. Nine deferred research tasks need a separate
-owner decision before a worker can receive a brief and are not listed.
-
+Planning revision TS-R2-7CB93BB6-P01, as of 2026-12-18. Every task in [dispositions](dispositions.md) that is not completed appears below in exactly one of three groups: **external blockers** (real evidence that would finish it), **deferred research** (needs an owner decision before any work) or **recurring maintenance** (never finishes). `scripts/check-dispositions.py` fails if this list and the dispositions disagree.
+Agent-run checks, synthetic data and owner approval are not substitutes for the evidence named here. 
 Evidence kinds: **review** (a qualified person other than the author), **legal** (qualified legal or privacy review, O23 gate B), **customer** (a real,
 consenting, authorized participant), **identity** (a real key, account or provider the owner creates), **platform** (a real hosted or clean-machine run),
 **owner** (a decision only the owner can make).
 
-## tokenscope
+## External blockers
+
+### tokenscope
 
 - **R15**: identity. A maintainer public key in `integration/release-signers` and an actual signed release made offline. No production signing identity has been generated; the tooling is ready.
 - **R19**: platform and review. A clean-machine installation by an independent person on Linux x86-64 and macOS arm64, using the [qualification procedure](../security/clean-machine-qualification.md). Excepted for `5a3b421` only.
 - **R20**: owner. C04 and C06 receipts for a later release. Waived for `5a3b421` only.
 - **C07**: owner. An explicit decision to proceed; readiness and rollback are recorded.
-- **M04**: none. Recurring maintenance; each adoption is its own batch.
 - **S07**: customer. An authorized, consenting participant with a source and a human reviewer. None exists.
 - **S09**: review. A human-led source review with a stated scope; none has been done. Customer-authorized source also needs legal (gate B).
 - **S16**: customer. A real engagement: signed scope, approved report, customer remediation and an evidence-based retest.
@@ -34,12 +32,12 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **V21**: customer. A real consenting pilot, after S07, O05 and gate B.
 - **V24**: review. An independent review after O22.
 
-## tokenscope-framework
+### tokenscope-framework
 
 - **S03**: customer. A customer-defined economic model; none exists.
 - **S13**: owner. Reserved item A07 needs an owner review before any brief.
 
-## tokenscope-web
+### tokenscope-web
 
 - **A06**: legal. Gate B before production use of the control-plane schema.
 - **WEB16**: platform. A production identity provider, TLS and operational evidence before production use; internal synthetic use is accepted.
@@ -48,8 +46,26 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **WEB19**: platform. Production evidence for the accepted internal use.
 - **WEB20**: platform. Production evidence and the hosted alerting decision (O18).
 - **W02**: platform. The readiness gate needs O08, O09, O15, O16 and O17 at production standard.
-- **O08**: identity and review. A reviewed identity provider; the synthetic implementation has none.
-- **O09**: review. An independent human isolation review; the accepted evidence is AI-generated.
-- **O15**: platform. TLS in transit and a persistent artifact key service; keys are in process memory today.
+- **O08**: identity and review. A reviewed identity provider with real provisioning and key discovery, and a human review. The OIDC boundary and step-up are implemented and tested synthetically.
+- **O09**: review. An independent human isolation review and a route-by-route inventory against the latest routes (an engineering task for Web); the accepted evidence is AI-generated.
+- **O15**: platform. TLS in transit and a persistent artifact key service (keys are in process memory); then a human review.
 - **O16**: legal. Contractual retention, backup terms and the customer process, after gate B; the 30-day default is in place.
 - **O19**: platform. A persistent artifact key service, an off-host backup and production recovery objectives, none decided.
+
+## Deferred research
+
+Each needs a separate owner decision before a worker can receive a research brief. None is an engineering gap, and none has external evidence outstanding.
+
+- **tokenscope:E19**: owner. Reserved item; retained with its ID and priority.
+- **tokenscope-framework:A07**: owner. Reserved item for owner review; S13 waits on it.
+- **tokenscope-framework:E18**: owner. Deferred research.
+- **tokenscope-framework:Q15**: owner. Deferred research.
+- **tokenscope-framework:Q16**: owner. Deferred research; depends on A07.
+- **tokenscope-framework:Q25**: owner. Deferred research; depends on A07.
+- **tokenscope-framework:X23**: owner. Deferred research; depends on A07.
+- **tokenscope-framework:X24**: owner. Deferred research.
+- **tokenscope-framework:S12**: owner. Deferred research; depends on A07.
+
+## Recurring maintenance
+
+- **M04**: component adoption. Each Framework, Scan or Web change that alters the product's build inputs is its own batch, done with `scripts/adopt-components.py`, a recorded dependency review and a private Verify run.

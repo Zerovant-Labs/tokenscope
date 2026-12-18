@@ -27,6 +27,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -46,6 +48,14 @@ DEFAULTS = {
     "restart_window_seconds": 3600,  # two restarts inside this are Medium; one is Low
     "saturated_ratio": 1.0,  # active_workers / worker_limit at or above this is saturation
     "timeout_seconds": 5.0,
+    # Resource alerts. Each is OFF at 0 because no baseline was measured on a real platform, so no threshold is approved.
+    # They read the provider process (--provider-pid) and a temporary directory (--temp-path) on this machine only.
+    "cpu_percent": 0.0,  # CPU of one core, averaged between passes; 0 disables
+    "cpu_seconds": 120,
+    "memory_bytes": 0,  # resident memory of the provider process; 0 disables
+    "memory_seconds": 90,
+    "temp_free_min_ratio": 0.0,  # free fraction of the temp filesystem below which it alerts; 0 disables
+    "temp_seconds": 90,
 }
 
 SEVERITY = {
@@ -54,6 +64,9 @@ SEVERITY = {
     "readiness-failing": "medium",
     "page-digest-mismatch": "high",
     "probe-itself-failing": "medium",
+    "provider-cpu-high": "medium",
+    "provider-memory-high": "medium",
+    "temp-space-low": "medium",
 }
 
 # Alert ids come from deploy/operations/alerts.yaml. `source` marks which this script can observe.
@@ -65,7 +78,30 @@ SUPPORTED = (
     "provider-restarting",
     "page-digest-mismatch",
     "probe-itself-failing",
+    "provider-cpu-high",
+    "provider-memory-high",
+    "temp-space-low",
 )
+
+
+def cpu_seconds(text):
+    """Parse ps cputime: [[dd-]hh:]mm:ss[.cc] (Linux gives whole seconds, macOS hundredths)."""
+    days, _, rest = text.strip().rpartition("-")
+    parts = [float(x) for x in rest.split(":")]
+    total = 0.0
+    for value in parts:
+        total = total * 60 + value
+    return total + (int(days) * 86400 if days else 0)
+
+
+def read_process(pid):
+    """Resident bytes and cumulative CPU seconds of one process, or None if it cannot be read."""
+    try:
+        done = subprocess.run(["ps", "-o", "rss=,cputime=", "-p", str(int(pid))], capture_output=True, text=True, timeout=5)
+        rss, cpu = done.stdout.split()
+        return int(rss) * 1024, cpu_seconds(cpu)
+    except (ValueError, OSError, subprocess.SubprocessError):
+        return None
 
 
 def pinned_page_digest():
@@ -98,8 +134,9 @@ def parse(body):
 
 
 class Monitor:
-    def __init__(self, base, token, digest, limits, interval=30.0, once=False):
+    def __init__(self, base, token, digest, limits, interval=30.0, once=False, pid=None, temp_path=None, clock=time.monotonic):
         self.base, self.token, self.digest, self.limits = base.rstrip("/"), token, digest, limits
+        self.pid, self.temp_path, self.clock, self.cpu_last = pid, temp_path, clock, None
         self.interval, self.once = interval, once
         self.restarts = []  # pass numbers of observed restarts
         self.streaks = {}
@@ -146,6 +183,7 @@ class Monitor:
         count = self.streak("unreachable", unreachable)
         if count >= self.need(self.limits["unreachable_seconds"]):
             alert("provider-unreachable", f"no answer from /health ({body}) for {count} passes")
+        self.resources(alert)  # independent of whether the provider answers: a hung process still has a size
         if unreachable:
             self.streak("probe", True)
             self.streak("busy", False)
@@ -195,6 +233,40 @@ class Monitor:
             alert("provider-saturated", "; ".join(reasons), escalated=escalated)
         return fire
 
+    def resources(self, alert):
+        """CPU, memory and temporary space of this machine. Each is off until its threshold is set above zero."""
+        lim = self.limits
+        if self.pid is not None and (lim["cpu_percent"] > 0 or lim["memory_bytes"] > 0):
+            sample = read_process(self.pid)
+            blind = self.streak("resource-blind", sample is None)
+            if sample is None:
+                if blind >= self.need(lim["probe_seconds"]):
+                    alert("probe-itself-failing", f"provider process {self.pid} cannot be read for {blind} passes (not running, or not permitted)")
+            else:
+                rss, cpu = sample
+                if lim["memory_bytes"] > 0:
+                    count = self.streak("memory", rss >= lim["memory_bytes"])
+                    if count >= self.need(lim["memory_seconds"]):
+                        alert("provider-memory-high", f"resident memory {rss} bytes is at or above {int(lim['memory_bytes'])} for {count} passes")
+                if lim["cpu_percent"] > 0:
+                    now = self.clock()
+                    if self.cpu_last is not None and now > self.cpu_last[0] and cpu >= self.cpu_last[1]:
+                        used = (cpu - self.cpu_last[1]) / (now - self.cpu_last[0]) * 100
+                        count = self.streak("cpu", used >= lim["cpu_percent"])
+                        if count >= self.need(lim["cpu_seconds"]):
+                            alert("provider-cpu-high", f"CPU {used:.0f}% of one core is at or above {lim['cpu_percent']:g}% for {count} passes")
+                    self.cpu_last = (now, cpu)
+        if self.temp_path and lim["temp_free_min_ratio"] > 0:
+            try:
+                usage = shutil.disk_usage(self.temp_path)
+                low = usage.free / usage.total < lim["temp_free_min_ratio"]
+                count = self.streak("temp", low)
+                if low and count >= self.need(lim["temp_seconds"]):
+                    alert("temp-space-low", f"{usage.free / usage.total:.1%} free under {self.temp_path}, below {lim['temp_free_min_ratio']:.1%}, for {count} passes")
+            except OSError as error:
+                if self.streak("temp-blind", True) >= self.need(lim["probe_seconds"]):
+                    alert("probe-itself-failing", f"temporary space {self.temp_path} cannot be read ({error.strerror})")
+
     def read_metrics(self, m, alert, busy):
         limit = max(int(m.get("worker_limit", 0)), 1)
         if m.get("active_workers", 0) / limit >= self.limits["saturated_ratio"]:
@@ -228,6 +300,8 @@ def main(argv=None):
     p.add_argument("--passes", type=int, default=0, help="stop after N passes (0 = run until interrupted)")
     p.add_argument("--alert-log", help="append each firing alert as a JSON line to this file")
     p.add_argument("--no-page-check", action="store_true")
+    p.add_argument("--provider-pid", type=int, help="process id of the provider on this machine, for the CPU and memory alerts")
+    p.add_argument("--temp-path", help="directory whose filesystem the temp-space alert watches")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="override a local default")
     a = p.parse_args(argv)
     limits = dict(DEFAULTS)
@@ -243,7 +317,7 @@ def main(argv=None):
             return 2
     token = os.environ.get(a.token_env) or None
     digest = None if a.no_page_check else pinned_page_digest()
-    mon = Monitor(a.url, token, digest, limits, interval=a.interval, once=a.once)
+    mon = Monitor(a.url, token, digest, limits, interval=a.interval, once=a.once, pid=a.provider_pid, temp_path=a.temp_path)
     passes = 2 if a.once else a.passes
     firing_last = []
     n = 0

@@ -154,6 +154,10 @@ enabling them is irreversible for every build attested.
 [GitHub documentation](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
 The CI job would need `id-token: write` and `attestations: write`. Nothing is enabled.
 
+### Before any release
+
+Run `python3 scripts/check-dependency-review.py --strict`. It fails when the dependency review is more than 90 days old or `Cargo.lock` changed since the last recorded review, and a release waits for a recorded review. Verify the signed release directory with `scripts/sign-release.py verify` and the expected values, and qualify the archive on a clean machine ([procedure](security/clean-machine-qualification.md)).
+
 ### Version
 
 `0.2.0` is the owner's selected version. The existing `v0.1.0` tag stays where it is.

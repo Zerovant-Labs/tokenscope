@@ -90,8 +90,8 @@ errors by cluster, execution state, build information and uptime.
 
 [`alerts.yaml`](../../deploy/operations/alerts.yaml) names each alert, its signal, its first response and, since
 2026-12-18, the owner-approved starting threshold and severity (see
-[Local alert evaluator](#local-alert-evaluator)). CPU, memory and temporary-space alerts stay unset until a baseline
-is measured on the real platform. **No hosted alert is configured and no channel exists.**
+[Local alert evaluator](#local-alert-evaluator)). CPU, memory and temporary-space alerts are implemented for the local monitor and **disabled**
+until a baseline is measured on the real platform and a threshold is approved. **No hosted alert is configured and no channel exists.**
 
 Uptime means the share of time the readiness probes pass, measured from outside
 the service. No probe runs, no uptime has been measured, and no availability
@@ -189,9 +189,13 @@ python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --interval 30 --a
 The owner approved these starting values on 2026-12-18 as a baseline to review after the first month of recorded
 results. Approval does not add an uptime guarantee, an external notification or a deployment: monitoring stays
 local, and O18 stays partial for hosted use. Override a duration for a trial with `--set NAME=VALUE`; durations
-are in seconds and become passes at `--interval`. CPU, memory and temporary-space alerts have no number yet.
+are in seconds and become passes at `--interval`. CPU, memory and temporary-space alerts have no approved number, so they are off.
 `execution-state-unexpected` (High) is checked from the startup banner or deployment inspection, not by the monitor.
-It cannot see CPU, memory, temporary space, container restarts or the proxy log, and the RPC probe (R5)
+**Resource alerts.** With `--provider-pid` and `--temp-path` the monitor can also watch the provider process and a temporary directory on its own machine:
+`provider-cpu-high` (one core, averaged between passes), `provider-memory-high` (resident bytes) and `temp-space-low` (free fraction), each Medium and each off until its
+setting (`cpu_percent`, `memory_bytes`, `temp_free_min_ratio`) is raised above zero with `--set`. They read the local process table and filesystem, so they say nothing about a container or
+another host; a process or path the monitor cannot read raises `probe-itself-failing`, never a pass. To choose a baseline, run the monitor with a threshold of `1` for a day under typical use, read the values in the alert log, and
+have the owner approve the number. Until then they stay off. It still cannot see container restarts or the proxy log, and the RPC probe (R5)
 stays a separate manual or external check. `scripts/test-monitor-service.py` covers each alert against a
 stub provider. A single run against the current debug build with and without the token behaved as above.
 Each run ends with a summary of passes, passes where `/health` answered and passes with an alert. That describes

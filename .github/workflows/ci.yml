@@ -113,7 +113,7 @@ jobs:
         run: python3 scripts/bootstrap-components.py
       - run: python3 scripts/test-sign-release.py
       - run: python3 scripts/test-monitor-service.py && python3 scripts/test-exercise-record.py
-      - run: python3 scripts/test-qualify-install.py && python3 scripts/test-engagement-records.py && python3 scripts/test-evidence-bundle.py && python3 scripts/test-assemble-package.py && python3 scripts/check-dispositions.py
+      - run: python3 scripts/test-qualify-install.py && python3 scripts/test-engagement-records.py && python3 scripts/test-evidence-bundle.py && python3 scripts/test-assemble-package.py && python3 scripts/test-adopt-components.py && python3 scripts/test-dependency-review.py && python3 scripts/check-dependency-review.py && python3 scripts/check-dispositions.py
       - run: cargo test --workspace --locked
       - name: Release build, command/exit-code check
         run: |

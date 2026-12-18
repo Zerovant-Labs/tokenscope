@@ -74,30 +74,41 @@ alerts:
     severity: low or medium
     first_response: runbook, provider not responding
 
-  - id: cpu-high
+  # The three resource alerts are IMPLEMENTED in scripts/monitor-service.py and DISABLED by default. No threshold is approved,
+  # because no baseline was measured on a real platform. They read the provider process (--provider-pid) and a temporary
+  # directory (--temp-path) on the machine that runs the monitor. A threshold of 0 keeps an alert off. Setting one is
+  # an owner decision after a measured baseline; the settings are --set cpu_percent=N, memory_bytes=N and temp_free_min_ratio=R.
+  - id: provider-cpu-high
+    local_check: true
     approval: not set; set after one measured baseline on the real platform
-    signal: container CPU above a limit
-    source: platform
+    signal: CPU of the provider process, as a percentage of one core averaged between passes
+    source: local process table (ps), not a container
     threshold: null
     for: null
-    severity: null
+    severity: medium once enabled
+    setting: cpu_percent (off at 0), cpu_seconds
+    note: ps gives whole seconds of CPU on Linux, so use an interval of 10 seconds or more
 
-  - id: memory-high
+  - id: provider-memory-high
+    local_check: true
     approval: not set; set after one measured baseline on the real platform
-    signal: container memory above a limit
-    source: platform
+    signal: resident memory of the provider process above a limit
+    source: local process table (ps), not a container
     threshold: null
     for: null
-    severity: null
+    severity: medium once enabled
+    setting: memory_bytes (off at 0), memory_seconds
 
-  - id: temp-space-high
+  - id: temp-space-low
+    local_check: true
     approval: not set; set after one measured baseline on the real platform
-    signal: private temporary filesystem usage above a limit
-    source: platform
+    signal: free fraction of the filesystem holding a temporary directory below a limit
+    source: local filesystem
     threshold: null
     for: null
-    severity: null
-    note: relevant only where the execution route is served
+    severity: medium once enabled
+    setting: temp_free_min_ratio (off at 0), temp_seconds
+    note: relevant only where the execution route is served. A process or path the monitor cannot read raises probe-itself-failing, never a pass
 
   - id: page-digest-mismatch
     local_check: true
