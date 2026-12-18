@@ -257,6 +257,7 @@ change and before a release. Responsible role: product maintainer.
 | Review | Basis | Next |
 | --- | --- | --- |
 | 2026-12-17 | The hosted audit of the current lock at the `0.2.0` candidate, [run 50036049687](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50036049687): 516 packages, both conditional exceptions applied, four unmaintained warnings. Reused; the lock is unchanged. | By 2027-03-15, when both exceptions expire |
+| 2026-12-18 | Lock change review for M04-12 (Framework `e87f33e`, Scan `3c47bf9`), lock digest `8aee926a…186f`. The hosted audit job of [run 50228704564](https://github.com/Zerovant-Labs/tokenscope/actions/runs/50228704564) on the PR head `95ddc23`: 516 packages, 1659 advisories loaded, both conditional exceptions applied, no vulnerability, and the same four unmaintained warnings (`bincode` 1.3.3, `derivative` 2.2.0, `libsecp256k1` 0.7.2, `paste` 1.0.15). The log also prints four yanked-package warnings; they come from `cargo install cargo-audit --locked` and describe cargo-audit's own lock, not this repository's (serde is 1.0.230 here). The advisory database revision is not in the log, so it is not recorded. `cargo-audit` 0.23.0. No new dependency beyond Scan's `ring`, already in the build. | By 2027-03-15, when both exceptions expire |
 
 Enforcement: CI runs the audit on every change to code or dependencies and weekly. On 2027-03-15
 the guard stops applying both exceptions, so a missed review fails the build. For each review record

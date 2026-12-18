@@ -1,5 +1,7 @@
 # Independent verification checklist (R19, V11)
 
+The reusable procedure for later candidates is [clean-machine qualification](clean-machine-qualification.md); this page is the record for `5a3b421`.
+
 Planning revision TS-R2-7CB93BB6-P01. **For `5a3b421` only, the owner
 [excepted](../release-approval-0.2.0.md#exception-independent-verification-r19-v11) this requirement;
 it applies to every later release.** Run it once per platform, Linux x86-64 and macOS arm64, on

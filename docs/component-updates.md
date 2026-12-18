@@ -570,9 +570,9 @@ byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`. The custome
 **Evidence.** The producers' hosted CI for each merge. Here: the locked build of the CLI and TUI, and the manifest metadata check, pass. The product tests that need the
 Framework samples were not run locally; the hosted and private jobs run them. **Not re-verified:** Framework's and Scan's own tests.
 
-**Export boundary.** Updating a pin never approves a revision. [`evaluation-sources.toml`](../integration/evaluation-sources.toml)
-still names Framework `c263de2` and Scan `66b3105` and has not changed, so the post-migration export check will report that
-these pins have no export approval until the owner approves exact revisions. No approval is implied, no release is built, no
+**Export boundary.** Updating a pin never approves a revision. The owner later approved exactly Framework `e87f33e` and Scan `3c47bf9` (and Scan `0ec9e29`,
+not pinned here) for evaluation export ([M04-12 receipt](decisions/m04-12-evaluation-export-approval.md)), and
+[`evaluation-sources.toml`](../integration/evaluation-sources.toml) now names the pinned composition. No release is built, no
 visibility changes and `v0.2.0` is unaffected.
 
 **Rollback.** Revert the adoption to restore Framework `c263de2`, Scan `66b3105` and the earlier lock digest `65ee3c85…b8ea`.

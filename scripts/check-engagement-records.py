@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Validate engagement records against the approved O23 operating policy. Synthetic data only here.
 
-Four record kinds, each a JSON file:
+Seven record kinds, each a JSON file:
 
   intake    O02  an engagement intake record   (docs/security/engagement-intake.md)
   receipt   O05  a report approval and delivery receipt   (docs/security/report-approval.md)
   review    S09  a human-led source review record   (docs/security/source-review.md)
   support   O25  a private support request record   (docs/operations/customer-support.md)
   notice    S17  a customer incident or advisory notice   (docs/operations/customer-playbooks.md)
+  change    S17  a person's judgement of a monitoring change   (docs/operations/customer-playbooks.md)
+  retest    S16  a remediation and evidence-based retest record   (docs/security/remediation-retest.md)
+  mailbox   O25  the private support mailbox configuration   (docs/operations/support-mailbox.md)
 
     python3 scripts/check-engagement-records.py KIND FILE.json     exit 0 valid, 1 invalid
     python3 scripts/check-engagement-records.py --example KIND     print a synthetic example
@@ -248,7 +251,124 @@ def support(rec):
     return p
 
 
-KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice, "support": support}
+SIGNALS = {"binary-digest-changed", "upgrade-authority-changed", "config-digest-changed", "report-stale", "not-compared", "event-sequence-gap"}
+JUDGEMENTS = {"no-action", "ask-customer", "recommend-retest"}
+
+
+def change(rec):
+    """S17 governance step 3: a reviewer other than the assessor judges each monitoring change, for the customer's advice."""
+    p = []
+    ref = need(rec, "engagement_reference", p)
+    if ref and not REF.match(ref):
+        p.append("engagement_reference must be opaque like ENG-XXXX")
+    if rec.get("signal") not in SIGNALS:
+        p.append("signal must be one of: " + ", ".join(sorted(SIGNALS)))
+    if rec.get("judgement") not in JUDGEMENTS:
+        p.append("judgement must be one of: " + ", ".join(sorted(JUDGEMENTS)))
+    need(rec, "reason", p)
+    assessor, reviewer = need(rec, "assessor_role", p), need(rec, "reviewer_role", p)
+    if assessor and reviewer and assessor == reviewer:
+        p.append("the reviewer is not the assessor")
+    if rec.get("automatic_retest") is not False:
+        p.append("automatic_retest must be false: a retest needs written authorization and human approval")
+    if rec.get("signal") == "not-compared" and rec.get("treated_as_unchanged") is not False:
+        p.append("an observation that could not be compared is not treated as unchanged (treated_as_unchanged must be false)")
+    if rec.get("judgement") == "recommend-retest" and rec.get("retest_started") is not False:
+        p.append("recommending a retest does not start one (retest_started must be false)")
+    if PROMISE.search(str(rec.get("reason", ""))):
+        p.append("no response-time, service-level, certification or safety promise")
+    activation(rec, p)
+    return p
+
+
+OUTCOMES = {"fixed", "not-fixed", "not-compared"}
+
+
+def retest(rec):
+    """S16: a retest names the pinned revision and the evidence before and after; unknown is never reported as fixed."""
+    p = []
+    ref = need(rec, "engagement_reference", p)
+    if ref and not REF.match(ref):
+        p.append("engagement_reference must be opaque like ENG-XXXX")
+    need(rec, "finding_id", p)
+    if rec.get("retest_authorized_in_writing") is not True:
+        p.append("a retest needs the customer's written authorization")
+    if rec.get("approved_by_person") is not True:
+        p.append("a person approves the retest")
+    for key in ("original_revision", "retest_revision"):
+        if not HEX40.match(str(rec.get(key, ""))):
+            p.append(f"{key} must be a 40-character commit")
+    if rec.get("original_revision") and rec.get("original_revision") == rec.get("retest_revision"):
+        p.append("the retest revision is the same as the original: no remediation was tested")
+    for key in ("before_evidence_manifest_sha256", "after_evidence_manifest_sha256"):
+        if not HEX64.match(str(rec.get(key, ""))):
+            p.append(f"{key} must be a SHA-256 of an evidence manifest (see scripts/check-evidence-bundle.py)")
+    if rec.get("before_evidence_manifest_sha256") and rec.get("before_evidence_manifest_sha256") == rec.get("after_evidence_manifest_sha256"):
+        p.append("before and after evidence are identical: nothing was re-run")
+    outcome = rec.get("outcome")
+    if outcome not in OUTCOMES:
+        p.append("outcome must be one of: " + ", ".join(sorted(OUTCOMES)))
+    if outcome == "fixed" and not rec.get("fix_evidence"):
+        p.append("a fixed finding needs fix_evidence: what was re-run and what it showed")
+    if outcome == "fixed" and rec.get("retest_complete") is not True:
+        p.append("a fixed finding needs a complete retest (retest_complete true); a partial retest is not-compared")
+    need(rec, "limitations", p)
+    assessor, reviewer = need(rec, "assessor_role", p), need(rec, "reviewer_role", p)
+    if assessor and reviewer and assessor == reviewer:
+        p.append("the reviewer is not the assessor")
+    if PROMISE.search(" ".join(str(rec.get(k, "")) for k in ("fix_evidence", "limitations"))):
+        p.append("no response-time, service-level, certification or safety promise")
+    activation(rec, p)
+    return p
+
+
+def mailbox(rec):
+    """O25: the configuration the owner must create. A record may say the mailbox is not created; it may never invent one."""
+    p = []
+    activation(rec, p)
+    status = rec.get("status")
+    if status not in ("not-created", "created"):
+        p.append("status must be not-created or created")
+        return p
+    if rec.get("under_zerovant_labs_control") is not True:
+        p.append("the mailbox must be under Zerovant Labs' control")
+    if rec.get("separate_from_vulnerability_reporting") is not True:
+        p.append("vulnerability reporting stays separate (SECURITY.md)")
+    if rec.get("support_level") != "best-effort-no-sla":
+        p.append("support is best-effort with no service level")
+    if rec.get("real_customer_correspondence") is not False:
+        p.append("no real customer correspondence before O23 gate B (real_customer_correspondence must be false)")
+    if status == "not-created":
+        if rec.get("address"):
+            p.append("an address is recorded for a mailbox marked not-created; do not invent one")
+        return p
+    address = rec.get("address", "")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", str(address)):
+        p.append("a created mailbox needs its real address")
+    if str(address).lower().endswith(("@gmail.com", "@outlook.com", "@yahoo.com", "@hotmail.com", "@icloud.com", "@proton.me")):
+        p.append("the mailbox is a dedicated one under the organization's own domain, not a personal account")
+    for key, why in (("admin_mfa", "administrators use multi-factor authentication"), ("no_forwarding_to_personal", "no automatic forwarding to a personal account"),
+                     ("tls_in_transit", "TLS in transit"), ("sender_authentication", "SPF, DKIM and DMARC pass for the domain"),
+                     ("access_limited_to_response_owner", "access limited to the response owner")):
+        if rec.get(key) is not True:
+            p.append(f"{key}: {why}")
+    days = rec.get("retention_days")
+    if not isinstance(days, int) or (days > MAX_RETENTION_DAYS and not rec.get("retention_override_ref")):
+        p.append("retention_days is at most 30 unless retention_override_ref names a recorded reason")
+    auto = str(rec.get("auto_reply_text", ""))
+    if not auto:
+        p.append("an auto-reply is required, saying support is best-effort and not to send secrets")
+    elif PROMISE.search(auto) or "best-effort" not in auto.lower() and "best effort" not in auto.lower():
+        p.append("the auto-reply must say best effort and make no response-time or service-level promise")
+    elif not re.search(r"(?i)secret|password|private key|token", auto):
+        p.append("the auto-reply must tell senders not to include secrets")
+    need(rec, "created_by_role", p)
+    need(rec, "verified_by_role", p)
+    return p
+
+
+KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice, "support": support,
+         "change": change, "retest": retest, "mailbox": mailbox}
 
 EXAMPLES = {
     "intake": {
@@ -275,6 +395,22 @@ EXAMPLES = {
         "findings": [{"area": "account validation", "file": "src/lib.rs", "line": 10,
                       "evidence": "synthetic: owner check absent on the vault account", "disposition": "recorded"}],
         "limits": ["synthetic example; no review was performed"], "real_customer": False},
+    "change": {
+        "engagement_reference": "ENG-SYN-0004", "signal": "binary-digest-changed", "judgement": "recommend-retest",
+        "reason": "The program binary digest differs from the reviewed one, so the earlier report no longer describes the deployed program.",
+        "assessor_role": "assessor", "reviewer_role": "reviewer", "automatic_retest": False, "retest_started": False,
+        "real_customer": False},
+    "retest": {
+        "engagement_reference": "ENG-SYN-0005", "finding_id": "F-SYN-001", "retest_authorized_in_writing": True,
+        "approved_by_person": True, "original_revision": "1" * 40, "retest_revision": "2" * 40,
+        "before_evidence_manifest_sha256": "a" * 64, "after_evidence_manifest_sha256": "b" * 64,
+        "outcome": "fixed", "retest_complete": True,
+        "fix_evidence": "The saved scenario was replayed against the new revision; the invariant held at every step (synthetic).",
+        "limitations": "One scenario was replayed; other paths were not retested.",
+        "assessor_role": "assessor", "reviewer_role": "reviewer", "real_customer": False},
+    "mailbox": {
+        "status": "not-created", "under_zerovant_labs_control": True, "separate_from_vulnerability_reporting": True,
+        "support_level": "best-effort-no-sla", "real_customer_correspondence": False},
     "support": {
         "engagement_reference": "ENG-SYN-0003", "classification": "report-question", "channel": "private-agreed",
         "owner_role": "response owner", "summary": "The customer asks which program revision the report covers (synthetic).",
@@ -297,7 +433,7 @@ def main(argv):
         print(json.dumps(EXAMPLES[argv[2]], indent=2))
         return 0
     if len(argv) != 3 or argv[1] not in KINDS:
-        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice|support} FILE.json", file=sys.stderr)
+        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice|support|change|retest|mailbox} FILE.json", file=sys.stderr)
         return 2
     try:
         rec = json.load(open(argv[2]))

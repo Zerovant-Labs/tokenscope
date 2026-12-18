@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 200 completed, 22 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 201 completed, 21 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1916,6 +1916,34 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data and internal env
   Web's default for its synthetic service, a handoff for Web. S17 still waits for O20's exercise, and V21 for S07 and
   a real consenting pilot, which is activation. Their O23 prerequisite is now an activation gate only.
 
+
+## Export approval; release verification; operational completion; remaining-evidence register
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; no release, deployment, visibility change or real customer.
+
+- **Export approval (M04-12).** The owner approved exact revisions for evaluation export: Framework `e87f33e`, Scan `3c47bf9` and Scan `0ec9e29`, with Web `9f01a08` retained.
+  `evaluation-sources.toml` now lists only the composition pinned at this commit (Framework `e87f33e`, Scan `3c47bf9`, Web `9f01a08`). Scan `0ec9e29` is approved but
+  not pinned, so it is in the [receipt](decisions/m04-12-evaluation-export-approval.md) only. A scoped diff review found no credential, local path, symlink, submodule or licence file change; the only
+  manifest change is Scan's direct `ring` dependency, already in the build. No later revision is approved.
+- **Peers since #117.** Scan merged #24 (`0ec9e29`: S10 key lifecycle and an S11 slot-regression fix). Web merged #33 (`d8c9240`, fail-closed ledger-less restore) and #34
+  (`c1625cd`, O17 hardening); `web.html` is unchanged, so the Web pin stays. Master reran Web's 96 service tests on `main`: all pass. Framework #44 (`6766d72`) merged and changes
+  fixtures; Framework's follow-up (#45) is in review, so the final Framework and Scan revisions are adopted together in a later M04-13, not here.
+- **R15, O21, R19, V11 readiness.** `sign-release.py verify` now also refuses a tampered or replaced signature, a manifest taken from another release, provenance that names
+  another artifact or has a wrong digest, a modified build tree, a disagreeing sidecar, a missing provenance, and values that differ from ones the verifier obtained separately
+  (revision, lock digest, archive digest); with `--repo` it refuses provenance whose component pins differ from a checkout (stale). The record carries no time, so staleness is a mismatch, never an age.
+  `scripts/qualify-install.py` runs the checklist's steps 1 to 8 on a clean machine and writes an unattributed draft receipt; a run by an agent or maintainer is recorded as a
+  check and never satisfies R19 or V11. [Clean-machine qualification](security/clean-machine-qualification.md) is the reusable procedure for Linux x86-64 and macOS arm64. Tests use throwaway keys and a
+  stub binary. No signing identity was created, no release was issued, and R15, O21, R19 and V11 stay open for real evidence. The 90-day review is current: a lock-change entry
+  for 2026-12-18 is in the [dependency review](dependency-review.md).
+- **O18, O25, S09, S16, S17.** New record kinds in `check-engagement-records.py`: `change` (a reviewer's judgement of a monitoring change), `retest` (pinned revisions, authorization, before and
+  after evidence, unknown never fixed) and `mailbox` (a mailbox that does not exist cannot carry an address). `check-evidence-bundle.py` pins review and retest evidence by digest and compares
+  two bundles without ever calling an absent item fixed. [Support mailbox](operations/support-mailbox.md) states requirements and a synthetic workflow; O25 stays awaiting acceptance until the owner
+  creates the mailbox. O18 stays local-first. S09, S16 and S17 stay partial: no human-led review, real engagement or customer exists.
+- **O17 accepted** within its synthetic scope (Web #34). O19 stays partial: artifact keys live in process memory, so stored files are unreadable after a restart, and there is no off-host backup.
+- **O23 package.** [O23 review package](security/o23-review-package.md) and `scripts/assemble-review-package.py` assemble the policies and records at a pinned commit, plus the private drafts, into a directory outside the
+  repository with a verified manifest. It records no approval and is not legal advice. Gate B is still open.
+- **Register.** [Remaining evidence](planning/external-evidence.md) lists every task that is neither completed nor deferred and the real evidence it needs; `scripts/check-dispositions.py` fails if it
+  disagrees with the dispositions. Counts: 201 completed, 21 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## V23 closed; S06 and S10 accepted; M04-12 adoption; O18, O25 and S17 operational pieces
 

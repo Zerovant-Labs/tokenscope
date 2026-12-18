@@ -6,8 +6,8 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 200 |
-| Partial | 22 |
+| Completed | 201 |
+| Partial | 21 |
 | Blocked by another task | 7 |
 | Deferred research | 9 |
 | Awaiting acceptance | 1 |
@@ -33,7 +33,7 @@ file holds its current disposition. Update both counts and rows together.
 | R07 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | R09 | Completed | — | — |
 | R14 | Completed | — | — |
-| R15 | Partial | — | implemented portion accepted by the owner; needs an actual signed release |
+| R15 | Partial | — | implemented portion accepted by the owner; signature, identity and stale-provenance verification now tested; needs an actual signed release with a maintainer key (none exists) and offline signing architecture is retained |
 | R16 | Completed | — | owner approved the support policy |
 | R17 | Completed | — | — |
 | R18 | Completed | — | — |
@@ -58,10 +58,10 @@ file holds its current disposition. Update both counts and rows together.
 | E10 | Completed | — | — |
 | E19 | Deferred research | O11, O22 | — |
 | S07 | Blocked (reviewed) | — | Needs an authorized participant, consent and a reviewer. None exists. |
-| S09 | Partial | O23 (activation) | procedure and record validator; a human-led review is required before final acceptance; none performed; customer-authorized source waits for gate B |
+| S09 | Partial | O23 (activation) | procedure, record validator and a reproducible evidence bundle; a human-led review is required before final acceptance; none performed; customer-authorized source waits for gate B |
 | S15 | Completed | — | — |
-| S16 | Partial | O05 | workflow prepared; no engagement run |
-| S17 | Partial | O23 (activation) | internal synthetic playbooks and a notice validator exist and O20 is met; customer-specific use waits for professional review (gate B) |
+| S16 | Partial | O05 (activation) | evidence bundle, compare and retest record tooling added; no engagement has been run, so a signed scope, report and evidence-based retest are not demonstrated |
+| S17 | Partial | O23 (activation) | synthetic playbooks, notice, monitoring-change and support records exist and O20 is met; customer-specific use waits for professional review (gate B) |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
 | TUI03 | Completed | — | — |
@@ -94,11 +94,11 @@ file holds its current disposition. Update both counts and rows together.
 | O14 | Completed | — | accepted by the owner |
 | O18 | Partial | — | starting thresholds approved 2026-12-18 and implemented in the local monitor; monitoring stays local with no uptime guarantee, external notification or deployment; hosted alerting, channel and uptime target remain |
 | O20 | Completed | — | accepted by the owner: roles, runbooks and a redacted outcome of the 2026-12-18 exercise (response owner alone, AI-assisted, 8 of 8 containment checks); no independent participant or backup responder; internal operations only |
-| O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
+| O21 | Partial | R15 | implemented portion accepted by the owner; periodic review current (2026-12-18 lock-change record); needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Partial | — | owner operating policy approved 2026-12-18 (gate A); qualified legal and privacy review outstanding (gate B) and blocks customer activation only; production criterion unchanged |
 | O24 | Completed | — | — |
-| O25 | Awaiting acceptance | O02 | policy published; no private engagement channel |
+| O25 | Awaiting acceptance | O02 (activation) | support procedure, record check and mailbox requirements published; the dedicated mailbox has not been created and no real correspondence is accepted before gate B |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
 | O27 | Blocked by another task | S16, V21, O25 | tokenscope:S16, tokenscope:V21, tokenscope:O25 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V01 | Completed | — | — |
@@ -281,7 +281,7 @@ file holds its current disposition. Update both counts and rows together.
 | O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
 | O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
 | O16 | Partial | O15, O23 (activation) | synthetic scope accepted at 983cec3 and the 30-day default retention after closure at Web #32 (f62e4e4); contractual retention, backup handling terms and the customer process wait for the reviewed terms (gate B) |
-| O17 | Partial | O09, O16 | synthetic scope accepted at 983cec3; production limitations remain |
-| O19 | Partial | O16 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
+| O17 | Completed | O09 (synthetic), O16 (synthetic) | accepted by the owner within its synthetic scope: actor, action, engagement, time and disposition recorded with identifiers only (Web #34 c1625cd, 96 service tests rerun by Master); limits: audit key rotation, an anchored recovery ledger, TLS and operator-held keys on separate storage are not in place, and defaults keep the key beside the log |
+| O19 | Partial | O16 | synthetic restore tested (Web #33 d8c9240, missing-ledger case fail-closed); artifact keys live in process memory so stored files are unreadable after a restart, and there is no off-host backup; internal recovery targets only |
 | V16 | Completed | — | — |
 | D07 | Completed | — | — |
