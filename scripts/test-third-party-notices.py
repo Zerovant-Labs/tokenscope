@@ -102,5 +102,19 @@ class Notices(unittest.TestCase):
             self.assertEqual(len(unresolved2), 2)
 
 
+    def test_license_file_only_is_not_an_spdx_claim_and_investigation_is_recorded(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "LICENSE").write_text("Apache text")
+            infos = {("m", "1"): {"dir": d, "license_file": "LICENSE", "repository": None}, ("u", "2"): {"dir": d / "none", "license_file": None, "repository": None}}
+            (d / "none").mkdir()
+            comps = [("m", "1", "NOASSERTION", "registry+x"), ("u", "2", "MIT", "registry+x")]
+            text, _, unresolved = n.build(comps, infos, investigation={"u 2": "no commit recorded"})
+        self.assertIn("m 1  [no SPDX expression declared; license-file: LICENSE]", text)
+        self.assertEqual([u["name"] for u in unresolved], ["u"])
+        self.assertIn("investigated: no commit recorded", text)
+
+
 if __name__ == "__main__":
     unittest.main()

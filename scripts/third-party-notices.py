@@ -164,7 +164,8 @@ def upstream_files(info, api=gh_api, fetch=download, cache=None):
     return out, ("" if out else f"no licence file in {owner}/{name}@{sha[:12]} at the crate path or above")
 
 
-def build(components, infos, fetch_upstream=False, api=gh_api, fetch=download, cache=None):
+def build(components, infos, fetch_upstream=False, api=gh_api, fetch=download, cache=None, investigation=None):
+    investigation = investigation or {}
     texts, users, origin = {}, defaultdict(list), {}
     unresolved = []
     for name, version, expression, source in components:
@@ -195,10 +196,17 @@ def build(components, infos, fetch_upstream=False, api=gh_api, fetch=download, c
              f"Components with no text found: {len(unresolved)}.", "", "== Components", ""]
     for name, version, expression, source in components:
         where = "crates.io" if source.startswith("registry+") else (source.split("?")[0] if source else "unrecorded")
-        lines.append(f"{name} {version}  [{expression}]  {where}")
+        lf = (infos.get((name, version)) or {}).get("license_file")
+        shown = f"no SPDX expression declared; license-file: {lf}" if expression == "NOASSERTION" and lf else expression
+        lines.append(f"{name} {version}  [{shown}]  {where}")
     if unresolved:
         lines += ["", "== Components with no licence or notice text found (only the declared licence is stated)", ""]
-        lines += [f"{u['name']} {u['version']} [{u['declared_license']}]: {u['reason']}" for u in unresolved]
+        for u in unresolved:
+            lines.append(f"{u['name']} {u['version']} [{u['declared_license']}]: {u['reason']}")
+            note = investigation.get(f"{u['name']} {u['version']}")
+            if note:
+                u["investigation"] = note
+                lines.append("    investigated: " + note)
     lines += ["", "== Texts"]
     for sha, (fname, text) in sorted(texts.items(), key=lambda kv: kv[1][0].lower() + kv[0]):
         who = sorted(set(users[sha]))
@@ -212,6 +220,7 @@ def main():
     ap.add_argument("--sbom", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--unresolved-out")
+    ap.add_argument("--investigation", help="JSON {\"name version\": note}: recorded findings for components with no text; never used as licence text")
     ap.add_argument("--manifest-path")
     ap.add_argument("--fetch-upstream", action="store_true")
     ap.add_argument("--cache", type=Path)
@@ -222,7 +231,8 @@ def main():
         sys.exit("the SBOM lists no runtime components")
     if a.cache:
         a.cache.mkdir(parents=True, exist_ok=True)
-    text, distinct, unresolved = build(components, package_info(a.manifest_path), a.fetch_upstream, cache=a.cache)
+    text, distinct, unresolved = build(components, package_info(a.manifest_path), a.fetch_upstream, cache=a.cache,
+                                         investigation=json.loads(Path(a.investigation).read_text()) if a.investigation else None)
     Path(a.out).write_text(text)
     if a.unresolved_out:
         Path(a.unresolved_out).write_text(json.dumps({"unresolved": unresolved}, indent=1) + "\n")

@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "tokenscope-cli"
-version = "0.3.0-rc.1"
+version = "0.3.0-rc.2"
 dependencies = [
  "clap",
  "clap_complete",
@@ -4829,7 +4829,7 @@ dependencies = [
 
 [[package]]
 name = "tokenscope-tui"
-version = "0.3.0-rc.1"
+version = "0.3.0-rc.2"
 dependencies = [
  "ratatui",
  "serde_json",

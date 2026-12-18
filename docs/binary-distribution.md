@@ -1,6 +1,6 @@
 # Binary-only distribution option
 
-Status: **prepared, not decided and not used.** It is an option for a future release that keeps the Framework and Scan sources private. Nothing in it publishes a source, changes a repository's visibility, creates a production signing key or releases anything. The existing `v0.2.0` public evaluation snapshot is unchanged and still what public CI verifies.
+Status: **the intended future model, subject to licensing and publication requirements; not used for any publication.** It is the model for a future release that keeps the Framework and Scan sources private. Nothing in it publishes a source, changes a repository's visibility, creates a production signing key or releases anything. The existing `v0.2.0` public evaluation snapshot is unchanged and still what public CI verifies.
 
 ## What is offered
 
@@ -15,28 +15,16 @@ Checked against the 0.3.0-rc.1 SBOM (457 runtime components on macOS, 460 on Lin
 - **Permissive licences** (MIT, Apache-2.0, BSD, ISC, Zlib, Unicode, 0BSD, Unlicense, CC0 and their combinations) require keeping the copyright and licence notices with a binary distribution, and Apache-2.0 requires carrying any NOTICE text. The generated `THIRD_PARTY_NOTICES.txt` is how this is met. `scripts/third-party-notices.py` finds texts in the crate, in a licence-file path, in a licence directory, in a git checkout above the crate, and with `--fetch-upstream` in the upstream repository at the commit recorded in the crate's own `.cargo_vcs_info.json`. On this SBOM that leaves 3 of 457 components with no text found (`solana-bls12-381-syscall` 0.1.1, `solana-slot-hashes` 3.2.0, `void` 1.0.2), listed in the unresolved inventory for professional review. Before this change 118 had none.
 - **No GPL, AGPL, LGPL, SSPL or EUPL** component is in the runtime set, so no source-disclosure obligation arises from a third party. One component (`MIT OR MPL-2.0`) can be taken under MIT.
 - **Our own components.** TokenScope, Framework and Scan are Apache-2.0 (`LICENSE` in each repository). Apache-2.0 allows distributing a binary without its source. Their licence text is in the notices.
-- **Needs a person:** six `mollusk-svm` crates declare no licence expression in their metadata (an Apache-2.0 text is shipped with them, but the declaration is missing), and the three unresolved components above. The check reports these as REVIEW, not as a pass.
+- **Six `mollusk-svm` crates** declare `license-file = "LICENSE"` and no SPDX expression. Their shipped LICENSE is an Apache-2.0 text, byte-identical to `LICENSE` in `anza-xyz/mollusk` at commit `c50d319fae6af473e050fc2caefb66d1233f5516`, the commit the crates record. The notices show them as "no SPDX expression declared; license-file: LICENSE" and the check lists them as resolved by licence file. That is a record of what the crates ship, not a legal conclusion, and no copyright holder is inferred.
+- **Three components have no text** and need a person. What was found is in `docs/release-evidence/licence-investigation.json` and printed in the notices: `solana-bls12-381-syscall` 0.1.1 declares Apache-2.0 but its pinned upstream commit has no licence file applicable to it; `solana-slot-hashes` 3.2.0 declares Apache-2.0 but its pinned commit is not in the public repository and no tag matches; `void` 1.0.2 declares MIT, ships no licence file and records no commit. No text from another version or from a branch head is used in its place. The check reports these as REVIEW, not as a pass.
 
-## Findings on the 0.3.0-rc.1 archives (not modified)
+## Paths in the binaries
 
-The archives were checked as built. They are preserved unchanged and are not distribution-ready under this option.
+`scripts/release-rustflags.py` prints the `--remap-path-prefix` flags for a deterministic release build; the private archive workflow and local builds use it (`RUSTFLAGS="$(python3 scripts/release-rustflags.py)" cargo build --release --locked -p tokenscope-cli`). It remaps the home directory, Cargo registry sources, git checkouts (the private Framework and Scan checkouts become `/deps/<name>`, without hash or revision), the Rust standard library sources and the build root, and `--check BINARY` fails if the home directory or build root remains.
 
-- **The macOS binary embeds the builder's home directory** (`/Users/<name>/…`, 622 times), from compiled-in source paths. The check fails it. The Linux binary, built on a hosted runner, does not.
-- **Both binaries embed another person's home directory** (21 times), inside prebuilt Solana program binaries shipped by the `mollusk-svm-programs-*` crates. It is a third party's build path in their artefact, not ours to remap. The check reports it for review.
-- **Both binaries embed file paths of the private Framework and Scan crates** (16 and 4 or 5 paths: crate and file names from panic locations, no source). This is information, and the owner decides whether it matters.
-
-## Building without the builder's paths
-
-A release build with the paths remapped removes the builder's home directory. Tested once on macOS arm64 (a scratch target directory, nothing published or replaced): the same `0.3.0-rc.1` source built with
-
-```sh
-RUSTFLAGS="--remap-path-prefix=$HOME=/home/builder \
-  --remap-path-prefix=$HOME/.cargo/registry/src/<registry dir>=/cargo/registry \
-  --remap-path-prefix=$HOME/.cargo/git/checkouts=/cargo/git \
-  --remap-path-prefix=$PWD=/src" cargo build --release --locked -p tokenscope-cli
-```
-
-has no occurrence of the builder's home directory, still reports `tokenscope 0.3.0-rc.1`, and still embeds the 21 third-party paths and the private-crate file names (now as `/cargo/git/tokenscope-framework-…`). The Linux build in the private Verify workflow was not changed or rebuilt; adding the flag there is a change for the next candidate. A remapped build is a different binary, so it needs its own qualification.
+- **0.3.0-rc.1** (preserved, not distribution-ready under this option): the macOS binary embeds the builder's home directory 622 times, and both binaries embed private checkout identifiers.
+- **0.3.0-rc.2** is built with the remapping on both platforms.
+- **Remaining third-party paths.** The `mollusk-svm-programs-memo` crate ships the deployed SPL Memo program as compiled bytes, which contain a former developer's build paths (21 occurrences). Every version published (0.16.2 to 0.18.1, checked against the crates.io checksums) carries the same bytes, so a newer version does not help. Compiled third-party programs are not patched. The alternatives (building the Memo program from source with remapped paths, or loading it at run time instead of embedding it) change the Framework executor and are not decided here. The paths are listed in `docs/release-evidence/accepted-third-party-paths.json` and the checker reports them as accepted information, never as a pass.
 
 ## What this does to the release requirements
 
@@ -48,7 +36,7 @@ has no occurrence of the builder's home directory, still reports `tokenscope 0.3
 ## To use this option
 
 1. The owner decides to offer binaries without source and records C04's treatment.
-2. Rebuild with the path remapping above, in the private workflow and locally.
+2. Build with the path remapping above (`scripts/release-rustflags.py`), in the private workflow and locally.
 3. Run `scripts/third-party-notices.py --fetch-upstream` per platform and resolve or accept the unresolved inventory.
-4. Run `scripts/check-binary-distribution.py` and resolve every FAIL; decide each REVIEW.
+4. Run `scripts/check-binary-distribution.py --accepted docs/release-evidence/accepted-third-party-paths.json` and resolve every FAIL; decide each REVIEW.
 5. Qualify with `scripts/qualify-release.py`, sign with the production key, and publish only on the owner's explicit decision.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a release directory against the binary-only distribution option (docs/binary-distribution.md).
 
-    check-binary-distribution.py RELEASE_DIR [--builder-name NAME ...] [--json]
+    check-binary-distribution.py RELEASE_DIR [--builder-name NAME ...] [--accepted FILE] [--json]
 
 Offline. For every *.tar.gz in the directory it checks that:
   - the archive holds only the built program, its licence, its checksum list and the demo program fixtures
@@ -10,7 +10,8 @@ Offline. For every *.tar.gz in the directory it checks that:
   - no runtime component is under a licence that needs source disclosure (GPL, AGPL, LGPL, SSPL, EUPL, ...)
     without a permissive alternative; file-level copyleft (MPL) and missing licence data need review;
   - the binary does not embed a builder's home directory (the current user, or --builder-name). Other home
-    directories found in the binary are reported for review, and private component source paths are listed.
+    directories found in the binary are reported for review unless --accepted FILE (JSON: {"home_names": {NAME: reason}})
+    records a reviewed third-party origin for that name, and private component source paths are listed.
 
 Results are FAIL (do not distribute), REVIEW (a person must decide) or ok. Exit status 0 ok, 1 FAIL, 3 REVIEW only.
 This is a generated check, not a legal review, and it does not make a release publishable.
@@ -31,7 +32,7 @@ STRONG_COPYLEFT = re.compile(r"\b(A?GPL|LGPL|SSPL|EUPL|CPAL|OSL|CC-BY-SA|CDDL|EP
 FILE_COPYLEFT = re.compile(r"\bMPL\b", re.IGNORECASE)
 HOME_PATH = re.compile(rb"/(?:Users|home)/([A-Za-z0-9._-]{1,64})/")
 GENERIC_HOMES = {"runner", "builder", "build", "user", "ubuntu", "root"}
-PRIVATE_SOURCE = re.compile(rb"(?:checkouts|/cargo/git)/(tokenscope-(?:framework|scan))-[0-9a-f]{16}/([0-9a-f]{7,40})")
+PRIVATE_SOURCE = re.compile(rb"(?:checkouts/(tokenscope-(?:framework|scan))-[0-9a-f]{16}/([0-9a-f]{7,40})|/cargo/git/(tokenscope-(?:framework|scan))-[0-9a-f]{16}/([0-9a-f]{7,40})|/deps/(tokenscope-(?:framework|scan))/)")
 
 
 def alternatives(expression):
@@ -42,6 +43,8 @@ def alternatives(expression):
 def licence_findings(components):
     fail, review = [], []
     for name, version, expression in components:
+        if expression == "license-file":
+            continue
         if expression in ("NOASSERTION", ""):
             review.append(f"{name} {version}: no licence declared in the SBOM")
             continue
@@ -66,7 +69,8 @@ def runtime(sbom):
     return out
 
 
-def check_archive(path, builders):
+def check_archive(path, builders, accepted=None):
+    accepted = accepted or {}
     fail, review, info = [], [], []
     with tarfile.open(path) as tar:
         names = [m.name for m in tar.getmembers() if m.isfile()]
@@ -82,11 +86,15 @@ def check_archive(path, builders):
     for name, count in sorted(homes.items()):
         if name in builders:
             fail.append(f"{path.name}: embeds the builder's home directory /…/{name}/ ({count} times); rebuild with --remap-path-prefix")
+        elif name in accepted:
+            info.append(f"{path.name}: embeds home directory name {name!r} ({count} times), accepted: {accepted[name]}")
         elif name not in GENERIC_HOMES:
             review.append(f"{path.name}: embeds another home directory name {name!r} ({count} times); find its origin before distributing")
     sources = {}
     for m in PRIVATE_SOURCE.finditer(binary):
-        key = f"{m.group(1).decode()}@{m.group(2).decode()}"
+        name = next(g for g in (m.group(1), m.group(3), m.group(5)) if g).decode()
+        rev = next((g for g in (m.group(2), m.group(4)) if g), b"").decode()
+        key = f"{name}@{rev}" if rev else name
         sources[key] = sources.get(key, 0) + 1
     for key, count in sorted(sources.items()):
         info.append(f"{path.name}: {count} embedded source path(s) from the private component {key} (file names only, no source)")
@@ -97,16 +105,18 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("release_dir", type=Path)
     ap.add_argument("--builder-name", action="append", default=[])
+    ap.add_argument("--accepted", type=Path)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     builders = set(a.builder_name) | {getpass.getuser()}
+    accepted = json.loads(a.accepted.read_text()).get("home_names", {}) if a.accepted else {}
     archives = sorted(a.release_dir.glob("*.tar.gz"))
     if not archives:
         print("no archive in the release directory", file=sys.stderr)
         return 2
     fail, review, info = [], [], []
     for archive in archives:
-        f, r, i = check_archive(archive, builders)
+        f, r, i = check_archive(archive, builders, accepted)
         fail += f
         review += r
         info += i
@@ -121,6 +131,8 @@ def main():
             fail.append(f"{base}: no THIRD_PARTY_NOTICES.txt in the release directory")
         else:
             text = notices.read_text()
+            declared_by_file = set(re.findall(r"^(\S+ \S+)  \[no SPDX expression declared; license-file:", text, re.M))
+            components = [(n, v, ("license-file" if f"{n} {v}" in declared_by_file else e)) for n, v, e in components]
             absent = [f"{n} {v}" for n, v, _ in components if f"{n} {v} " not in text]
             if absent:
                 fail.append(f"{base}: the notices omit {len(absent)} runtime component(s), e.g. {absent[0]}")

@@ -56,6 +56,13 @@ class Distribution(unittest.TestCase):
         self.assertEqual(len(info), 1)
         self.assertIn("tokenscope-framework@2db6f7b", info[0])
 
+    def test_accepted_third_party_home_is_info_and_remapped_private_paths_are_listed(self):
+        data = b"/Users/vendor/x /deps/tokenscope-scan/crates/a.rs"
+        fail, review, info = cb.check_archive(self.archive({**GOOD, "tokenscope/tokenscope": data}), set(), {"vendor": "upstream memo.so"})
+        self.assertEqual((fail, review), ([], []))
+        self.assertTrue(any("accepted: upstream memo.so" in i for i in info))
+        self.assertTrue(any("tokenscope-scan" in i for i in info))
+
     def test_licence_policy(self):
         comps = [("a", "1", "MIT OR Apache-2.0"), ("b", "1", "GPL-3.0-only"), ("c", "1", "GPL-2.0 OR MIT"), ("d", "1", "MPL-2.0"),
                  ("e", "1", "MIT OR MPL-2.0"), ("f", "1", "NOASSERTION"), ("g", "1", "LGPL-2.1/MIT")]
