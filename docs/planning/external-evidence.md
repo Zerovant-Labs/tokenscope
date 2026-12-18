@@ -53,11 +53,6 @@ consenting, authorized participant), **identity** (a real key, account or provid
 Each needs a separate owner decision before a worker can receive a research brief. None is an engineering gap, and none has external evidence outstanding.
 
 - **tokenscope:E19**: owner. Reserved item; retained with its ID and priority.
-- **tokenscope-framework:Q16**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
-- **tokenscope-framework:Q25**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
-- **tokenscope-framework:X23**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
-- **tokenscope-framework:X24**: owner. Deferred research.
-- **tokenscope-framework:S12**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
 
 ## Recurring maintenance
 

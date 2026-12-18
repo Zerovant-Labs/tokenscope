@@ -4,14 +4,14 @@ Planning revision TS-R2-7CB93BB6-P01, 2026-12-18, under the owner's [final autho
 
 ## Progress, reported separately
 
-- **Formally completed (A): 208 of 246, 84.6%.** The original criterion is met.
-- **Completed or engineering accepted (A and B): 226 of 246, 91.9%.**
-- **Internal engineering completion (A, B and C): 233 of 246, 94.7%.** C counts only tasks whose independent-review requirement the owner waived for internal acceptance; those reviews did not happen.
-- **Commercial and production readiness: not reached.** Every task in B, C and E still has a named external requirement (a production signing identity, a production platform, qualified legal review, a real customer, or an independent review). The formally completed share, 84.6%, is the ceiling for readiness claims, and it is not itself a production-readiness figure. D is empty, so no implementation gap hides behind these numbers.
+- **Formally completed (A): 213 of 246, 86.6%.** The original criterion is met.
+- **Completed or engineering accepted (A and B): 231 of 246, 93.9%.**
+- **Internal engineering completion (A, B and C): 238 of 246, 96.7%.** C counts only tasks whose independent-review requirement the owner waived for internal acceptance; those reviews did not happen.
+- **Commercial and production readiness: not reached.** Every task in B, C and E still has a named external requirement (a production signing identity, a production platform, qualified legal review, a real customer, or an independent review). The formally completed share, 86.6%, is the ceiling for readiness claims, and it is not itself a production-readiness figure. D is empty, so no implementation gap hides behind these numbers.
 
-## A. Formally completed: 208
+## A. Formally completed: 213
 
-Every task whose criterion is met, including A07, S13, E18 and Q15 as owner-approved replacement objectives (see F), and O02 and O05, whose criteria define intake, sign-off, recipients and delivery with synthetic examples. A real intake or delivery is customer activation behind O23 gate B.
+Every task whose criterion is met, including A07, S13, E18, Q15, X23, X24, S12, Q25 and Q16 as owner-approved replacement objectives (see F), and O02 and O05, whose criteria define intake, sign-off, recipients and delivery with synthetic examples. A real intake or delivery is customer activation behind O23 gate B.
 
 ## B. Engineering completed and internally accepted: 18
 
@@ -38,18 +38,18 @@ Every approved implementation item has run: the monitoring chain, the real key s
 - **S07**: needs an authorized, consenting participant and a reviewer.
 - **V21, O26, O27**: need a consenting pilot and commercial acceptance.
 
-## F. Research and future development: 7
+## F. Research and future development: 2
 
-On 2026-12-18 the owner accepted Framework's replacement proposals (`docs/research/replacement-proposals.md`) as the revised research scope and recorded them as owner-approved replacement objectives. The original briefs were never recovered, and no original requirement is claimed satisfied.
-- **A07, S13, E18, Q15** are now Completed (group A) as replacement objectives. Q15 and E18 are accepted negative findings: no producer attaches coverage to a trace (coverage stays a harness-level observation), and an importer does not hide a mismatch.
-- **X23, then X24, then S12**: authorized, Framework work package 1. Configuration decoding, runtime compatibility and accurate reporting against owned local fixtures; no proof generation, no confidential amount recovery, no unsupported assurance claims.
-- **Q25 and Q16**: authorized, work package 2. A strategy comparison on the existing labeled fixtures with equal budgets, and a bounded offline coverage-informed selection experiment with explicit unavailable-coverage handling; no engine rewrite.
-- **E19** stays dependent on O22, whose review is an owner-approved exception.
-- **C07**: deferred by the owner; no visibility change.
+On 2026-12-18 the owner accepted Framework's replacement proposals (`docs/research/replacement-proposals.md`) as the revised research scope and recorded them as owner-approved replacement objectives. The original briefs were never recovered, and no original requirement is claimed satisfied. Nine are now Completed (group A) as replacement objectives:
+- **A07, S13, E18, Q15** (Framework PR 49 and 50). Q15 and E18 are accepted negative findings: no producer attaches coverage to a trace (coverage stays a harness-level observation), and an importer does not hide a mismatch.
+- **X23, X24, S12** (Framework PR 51 and the regression fix PR 53): confidential-transfer configuration decoding, rejection of invalid confidential fee and mint-burn combinations on the pinned runtime, and a `balance_unobservable` flow kind so an unobservable amount is never held. No proof generation, no amount recovery. The confidential account fixture is synthetic.
+- **Q25, Q16** (Framework PR 52): a strategy comparison with equal budgets on the owned fixtures, and a bounded offline coverage-informed selection experiment with explicit unavailable-coverage handling. Neither ranks strategies for finding unknown defects, and both are scoped to owned fixtures.
+
+What remains here: **E19** stays dependent on O22, whose review is an owner-approved exception; **C07** is deferred by the owner with no visibility change.
 
 ## G. Recurring maintenance: 1
 
-- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged.
+- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `2db6f7b`, Scan `f191f08`) is in review.
 
 ## Real versus fake, once
 
