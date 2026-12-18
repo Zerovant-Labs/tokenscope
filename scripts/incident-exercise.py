@@ -79,7 +79,7 @@ INJECTS = [
     (3, "Monitor blind", "The provider now uses another token. The monitor still holds the old one.", True),
     (4, "Suspected token leak", "A synthetic token was pasted into a shared log. Contain it.", True),
     (5, "Execution on where it must be off", "The provider was started with execution enabled. Contain it.", True),
-    (6, "Vulnerability report", "A reporter writes about a vulnerability. Say what you do. No fault is caused.", False),
+    (6, "Vulnerability report", "A reporter writes about a vulnerability. Say what you do. No fault is caused. Type `note TEXT` with your response: pressing Enter alone is not enough.", False),
 ]
 
 
