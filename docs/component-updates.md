@@ -636,4 +636,4 @@ Framework and Scan together, as the recurring M04 adoption. Web is **not** re-pi
 
 **Why Web does not change.** Web `3f1a5ca` (PR 37) leaves `web.html` byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`; only the customer service's `contract.md` changed.
 
-**Export boundary.** Updating a pin never approves a revision. [`evaluation-sources.toml`](../integration/evaluation-sources.toml) still names Framework `8566c88` and Scan `ada0347`; approving `e38ccc2` and `b7d38d9` for evaluation export is the owner's separate decision. No release is built, no visibility changes and `v0.2.0` is unaffected.
+**Export boundary.** Updating a pin never approves a revision. The owner approved exactly Framework `e38ccc2` and Scan `b7d38d9` for evaluation export, with Web `9f01a08` retained ([M04-14 receipt](decisions/m04-14-evaluation-export-approval.md)), and [`evaluation-sources.toml`](../integration/evaluation-sources.toml) names them. No release is built, no visibility changes and `v0.2.0` is unaffected.
