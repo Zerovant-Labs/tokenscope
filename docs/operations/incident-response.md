@@ -37,7 +37,7 @@ confirm the old token gets `401`, then restore ingress and review proxy logs.
 **App private key suspected leaked.** Delete the key on the GitHub App, generate another, replace
 `APP_PRIVATE_KEY` and delete the downloaded file. [Access and rotation](secret-management.md).
 
-**Execution on where it must be off.** Block ingress first. Set `TOKENSCOPE_SERVE_EXECUTION=disabled`
+**Execution on where it must be off.** Block ingress first. Set `TOKENSCOPE_SERVE_EXECUTION=off`
 or public mode, restart and confirm `POST /api/sbf-run` returns `403`.
 
 **Bad or compromised release.** Mark the GitHub release withdrawn in its notes; do not move or reuse
