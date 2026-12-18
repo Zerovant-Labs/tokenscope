@@ -1,0 +1,14 @@
+{
+  "kind": "exception",
+  "requirement": "R19",
+  "revision": "99f3edc8f797b6a29187db6a97dccfff138c0c1c",
+  "archive_sha256": [
+    "404083feadcd979aef068320efd6c8bd1d89af4af32d6f94132eac632cdb11cd",
+    "401a6bb6e443d9ba7b05d29c13b3de6223dcaa87b5724fcb76db5b9865dee126"
+  ],
+  "authorized_by": "owner",
+  "reference": "owner approval of the rc.2 work packages, 2026-12-19 (candidate-specific internal evaluation exceptions for R19, V11 and C04; binary-only distribution as the intended future model)",
+  "statement": "No independent clean-machine receipt exists for Linux x86-64 or macOS arm64. The maintainer's own extraction and doctor runs are not clean-machine receipts.",
+  "carries_forward": false,
+  "claims_independent_verification": false
+}
