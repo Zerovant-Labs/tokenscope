@@ -40,9 +40,10 @@ Every approved implementation item has run: the monitoring chain, the real key s
 
 ## F. Research and future development: 11
 
-- **A07, S13**: replacement proposals adopted by the owner's delegate and implemented by Framework (`evidence-classes.md`, `runtime-keyed-assurance.md` and a report-level `assurance_scope`). They are not recovered original requirements and are not marked complete. The original briefs do not exist anywhere in the repository history; only placeholders do.
-- **Q15**: the adopted proposal's premise was wrong (no producer attaches coverage to a trace). Decision: coverage stays a harness-level observation, now documented that way. **Q16** waits, because its premise needs coverage wired through the engine.
-- **E18**: adopted, in progress at Framework. **E19**: waits for O22's review basis. **Q25, X23, X24, S12**: low-confidence proposals, not started.
+- **A07, S13**: replacement proposals adopted by the owner's delegate and implemented by Framework (`evidence-classes.md`, `runtime-keyed-assurance.md`, and `assurance_scope`, a library function that no output format emits; output formats are unchanged by decision). They are not recovered original requirements and are not marked complete. The original briefs do not exist anywhere in the repository history; only placeholders do.
+- **Q15**: the adopted proposal's premise was wrong (no producer attaches coverage to a trace). Decision: coverage stays a harness-level observation, documented in Framework's `docs/architecture.md`. Not marked complete. **Q16** waits, because its premise needs coverage wired through the engine.
+- **E18**: adopted; its premise (an importer hides a mismatch) did not hold. Framework added a regression matrix and `cross-runtime-import.md`; every case is refused with no values compared, and no importer changed. Not marked complete.
+- **E19** waits for O22's review basis. **Q25, X23, X24, S12**: low-confidence replacement proposals. Decision: not started. Work built on guesses at a lost brief risks misleading documents, and no product need names them; they stay deferred until the owner accepts a proposal or a brief is found.
 - **C07**: deferred by the owner; no visibility change.
 
 ## G. Recurring maintenance: 1
