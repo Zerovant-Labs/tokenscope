@@ -29,6 +29,12 @@ reviews their own work records the limitation, and the limits are stated. `--exa
 Tool output is input to the reviewer, never the finding itself. Each finding follows
 [finding review](finding-review.md); the report follows [report approval](report-approval.md).
 
+## Reproducible evidence
+
+Pin the evidence of a review so another person can check the same bytes: `python3 scripts/check-evidence-bundle.py create DIR --revision <40-character commit>`,
+`verify DIR` before relying on it, and cite `digest DIR` in the record. `check-engagement-records.py review FILE.json` checks the review record. Tool output
+is evidence, not a finding, and an agent's check is not a human-led review: S09 still needs a person to lead one.
+
 ## Stated limitations
 
 A review covers only the named commit and directories on the dates given. It is not a formal

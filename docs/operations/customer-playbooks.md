@@ -57,6 +57,13 @@ host name or another customer's data. Never claim the program is safe.
 **Sequence.** Contain under the [runbooks](incident-response.md), record the facts, draft the notice, have a person
 approve it, send it, record the sending, and follow up when the facts change.
 
+## Judging a monitoring change
+
+Governance step 3 is a person's judgement. `python3 scripts/check-engagement-records.py change FILE.json` checks that record: the signal is one of the
+listed monitoring signals, the judgement is no action, ask the customer or recommend a retest, a reviewer other than the assessor made it with a reason,
+an observation that could not be compared is not treated as unchanged, recommending a retest does not start one, and nothing is retested automatically.
+`--example change` prints a synthetic record.
+
 ## Notice records
 
 `python3 scripts/check-engagement-records.py notice FILE.json` checks a notice record, and `--example notice` prints a

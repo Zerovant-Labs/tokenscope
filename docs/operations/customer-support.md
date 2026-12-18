@@ -7,10 +7,11 @@ project and who is responsible.
 | --- | --- | --- |
 | Product question or bug | [GitHub Issues](https://github.com/Zerovant-Labs/tokenscope/issues), public | Ayush Verma |
 | Security vulnerability | Private reporting, per [`SECURITY.md`](../../SECURITY.md) | Ayush Verma |
-| Engagement correspondence | A private channel named in each [scope record](../security/assessment-methodology.md#scope-record-template). **None is set up yet** | Response owner |
+| Engagement correspondence | A dedicated private mailbox under Zerovant Labs' control, named in each [scope record](../security/assessment-methodology.md#scope-record-template). **It has not been created** ([requirements](support-mailbox.md)) | Response owner |
 
 - Never put customer names, evidence, keys or engagement details in public issues.
-- No response time, service level or support hours are offered. There is no backup responder.
+- Support is best-effort. No response time, service level or support hours are offered. There is no backup responder.
+- No real customer correspondence before the professional review of O23 (gate B).
 - The prerelease is for evaluation and is not a supported release.
 - Keep engagement correspondence private and under the engagement's retention period.
 - Complaints and corrections go to the response owner; a corrected report follows
@@ -38,6 +39,6 @@ Applies once an engagement exists. Nothing here promises a response time or supp
 
 ## What is still open
 
-A real private channel does not exist, so O25 stays awaiting acceptance. Choosing one (a mailbox or a ticketing tool
-under the owner's control, with tenant separation and access limited to the response owner) is the owner's decision, and
-real customer correspondence also waits for the professional review of O23.
+The owner decided on 2026-12-18 that O25 uses a dedicated private mailbox under Zerovant Labs' control. It has not been created, so O25 stays
+awaiting acceptance. [Support mailbox](support-mailbox.md) states the requirements and how to record it once it exists. Real customer correspondence
+also waits for the professional review of O23.

@@ -84,6 +84,15 @@ Exit `4` after a fix is expected. It records that the identity changed. It is
 neither a failure of the remediation nor a confirmation of it. The reviewer
 compares the outcomes.
 
+### Reproducible evidence and the retest record
+
+Keep the evidence of each side in its own directory and pin it: `python3 scripts/check-evidence-bundle.py create DIR --revision <40-character commit>` lists
+every file by SHA-256. `verify DIR` refuses a missing, extra or changed file. `compare BEFORE AFTER` lists each item as unchanged, changed, added or **not compared**;
+an item that only exists before the change is never shown as fixed. `digest DIR` prints the manifest hash for the retest record. Then
+`python3 scripts/check-engagement-records.py retest FILE.json` (`--example retest`) checks the record: written authorization, a person's approval, two different pinned
+revisions, two different evidence manifests, a reviewer who is not the assessor, a stated limitation, and no `fixed` without fix evidence and a complete retest. Unknown is
+`not-compared`. The tools approve nothing; a person decides whether a finding is fixed.
+
 ## Retest procedure
 
 1. Confirm the authorization and record the new target identity.
