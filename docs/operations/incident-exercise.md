@@ -1,9 +1,7 @@
 # Incident exercise plan
 
-Planning revision TS-R2-7CB93BB6-P01 (O20, D09). **The owner approved this plan on 2026-12-18. No exercise has been held, and no
-responder has taken part.** Nothing here records a result, and nothing in it may be read as one.
-O20 stays open until the response owner runs it and records a redacted outcome in the section at the
-end. Contact details, real hosts, tokens and incident records stay out of this repository.
+Planning revision TS-R2-7CB93BB6-P01 (O20, D09). **The owner approved this plan on 2026-12-18 and ran it the same day; the redacted outcome is in the section at the
+end.** The response owner acted alone. Contact details, real hosts, tokens and incident records stay out of this repository.
 
 ## Purpose and limits
 
@@ -100,4 +98,24 @@ rehearsal by the same agent that wrote it, or the 2026-12-17 technical drill doe
 
 ## Recorded outcome
 
-None. Not held.
+- Date: 2026-12-18
+- Participants: Response owner, acting alone. AI-assisted guidance was used. No independent human observer, facilitator or backup responder took part.
+- Injects run: 1, 2, 3, 4, 5, 6
+- Corrections made: Inject 6's prompt should say up front that pressing Enter alone is not enough and a typed note is required. No other issues were identified. The tool now says so in the inject text.
+- Not exercised: the hosted service; a backup responder (none exists, an accepted temporary risk for internal operations only); an independent observer
+
+Containment checks: 8 of 8 passed (the old token refused and the new one accepted; execution off with `POST /api/sbf-run` returning `403`; the monitor given the current token; capacity restored; the provider answering again). Alert checks, which are
+informational: `provider-saturated` seen, `provider-unreachable` not seen, `probe-itself-failing` seen. The unreachable alert
+did not fire because the provider was restarted within about two seconds, before the 3-pass threshold, which is faster than
+the monitor and not a failure.
+
+Inject 6, typed by the responder: acknowledge the reporter privately, notify authorized security maintainers, reproduce the issue
+safely, record affected versions, severity, impact and remediation steps, coordinate disclosure with the reporter, and keep
+technical details, evidence and the reporter's identity confidential until disclosure is agreed.
+
+**Notes by the recorder.** This was the express path run once, on a loopback synthetic provider. For injects 1 to 5 the
+responder took the suggested response, so it exercised the runbook steps, the tooling and the containment checks more than
+independent judgment; only inject 6 was a typed decision. The Participants line was cut off mid-word in the captured
+record (`...responder partici`) and began with a stray character; the obvious ending is supplied here. The timeline holds
+only synthetic values and is not kept. `scripts/check-exercise-record.py` accepts this section. The checker also had to be
+corrected so that "No independent human observer took part" is not read as a claim of independence.

@@ -6,13 +6,13 @@ file holds its current disposition. Update both counts and rows together.
 
 | Disposition | Count |
 | --- | --- |
-| Completed | 195 |
-| Partial | 25 |
-| Blocked by another task | 8 |
+| Completed | 197 |
+| Partial | 24 |
+| Blocked by another task | 7 |
 | Deferred research | 9 |
-| Awaiting acceptance | 2 |
+| Awaiting acceptance | 1 |
 | Excepted for 0.2.0 | 3 |
-| Ready for implementation | 0 |
+| Ready for implementation | 1 |
 | Blocked by owner decision | 1 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
@@ -61,7 +61,7 @@ file holds its current disposition. Update both counts and rows together.
 | S09 | Partial | O23 (activation) | procedure and record validator; a human-led review is required before final acceptance; none performed; customer-authorized source waits for gate B |
 | S15 | Completed | — | — |
 | S16 | Partial | O05 | workflow prepared; no engagement run |
-| S17 | Partial | O20, O23 (activation) | internal synthetic playbooks and a notice validator exist; the O20 exercise and professional review block customer use |
+| S17 | Partial | O23 (activation) | internal synthetic playbooks and a notice validator exist and O20 is met; customer-specific use waits for professional review (gate B) |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
 | TUI03 | Completed | — | — |
@@ -93,7 +93,7 @@ file holds its current disposition. Update both counts and rows together.
 | O13 | Completed | — | — |
 | O14 | Completed | — | accepted by the owner |
 | O18 | Partial | — | starting thresholds approved 2026-12-18 and implemented in the local monitor; monitoring stays local with no uptime guarantee, external notification or deployment; hosted alerting, channel and uptime target remain |
-| O20 | Partial | — | exercise plan approved 2026-12-18 and executable with a guided tool; automated rehearsals do not count; no exercise with a responder has been held |
+| O20 | Completed | — | accepted by the owner: roles, runbooks and a redacted outcome of the 2026-12-18 exercise (response owner alone, AI-assisted, 8 of 8 containment checks); no independent participant or backup responder; internal operations only |
 | O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
 | O23 | Partial | — | owner operating policy approved 2026-12-18 (gate A); qualified legal and privacy review outstanding (gate B) and blocks customer activation only; production criterion unchanged |
@@ -112,14 +112,14 @@ file holds its current disposition. Update both counts and rows together.
 | V18 | Completed | O11, O12 | accepted by the owner within the documented Linux and container test scope; not a deployment or hostile-workload result |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
 | V21 | Blocked by another task | O05, S07, O23 (activation) | tokenscope:S07 (blocked, reviewed); a real consenting pilot is activation and waits for gate B |
-| V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
+| V23 | Ready for implementation | O19 (synthetic) | synthetic only; O19 accepted for internal synthetic use; drill plan prepared, no joint drill held |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
 | D02 | Completed | — | accepted; handoff refreshed for candidate 5a3b421 |
 | D04 | Completed | — | accepted after correction |
 | D06 | Completed | — | accepted after correction |
 | D08 | Completed | — | — |
-| D09 | Awaiting acceptance | O20 | runbook index, runbooks and local alerting written; O20 exercise outstanding |
+| D09 | Completed | — | accepted by the owner: runbook index, deployment boundary, access, isolation, retention, incident response and recovery runbooks, local alerting; internal operations only |
 | D12 | Completed | — | accepted by the owner |
 | D13 | Completed | — | — |
 | D14 | Completed | — | — |

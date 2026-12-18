@@ -68,6 +68,6 @@ the published snapshot.
 in about 5 s (8 deadline stops, 17 shed), a rotated token was accepted and the old one refused, and
 counters reset on restart.
 
-**No incident exercise with the responders has been held.** A [plan and injects](incident-exercise.md)
-are prepared. O20 stays open until the response owner runs it and records a redacted outcome there.
-The plan does not claim, and the outcome must not imply, independent responder participation.
+**2026-12-18, incident exercise.** The response owner ran all six injects of the [exercise](incident-exercise.md), acting alone
+with AI-assisted guidance, on a synthetic loopback provider. Eight of eight containment checks passed. It involved no
+independent participant or backup responder, and it does not claim any. The outcome is recorded there.

@@ -52,7 +52,9 @@ def check(text, whole=False):
         problems.append("Date must be YYYY-MM-DD")
     # What was NOT exercised may name an independent observer without claiming one took part.
     claim_text = re.sub(r"(?im)^\s*[-*]?\s*\**Not exercised\**\s*[:|].*$", "", body)
-    if re.search(r"(?i)independent", claim_text):
+    # A denial ("no independent observer took part") is not a claim of independence.
+    claim_text = re.sub(r"(?i)\b(no|not|without|none|nor|neither|never)\b[^.;\n]{0,80}?independent[^.;\n]*", "", claim_text)
+    if re.search(r"(?i)independent\s+(review|reviewer|observer|verification|assessment|audit|human|party|participant|participation|responder)", claim_text):
         part = re.search(r"(?im)^\s*[-*]?\s*\**Participants\**\s*[:|]\s*(.+)$", body)
         if not part or not re.search(r"(?i)independent observer", part.group(1)):
             problems.append("claims independence but Participants does not list an independent observer by role")

@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 25 partial, 8 blocked by another task, 9 deferred research, 2 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 197 completed, 24 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 ready for implementation, 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1916,6 +1916,30 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data and internal env
   Web's default for its synthetic service, a handoff for Web. S17 still waits for O20's exercise, and V21 for S07 and
   a real consenting pilot, which is activation. Their O23 prerequisite is now an activation gate only.
 
+
+## O20 exercise held; O20 and D09 accepted; reconciliation across all 246 tasks
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Exercise.** The response owner ran all six injects once, at a terminal, with the express tool, acting alone with AI-assisted
+  guidance. Eight of eight containment checks passed. The redacted outcome is in
+  [incident-exercise](operations/incident-exercise.md). It involved no independent observer and no backup responder, and claims
+  neither. For injects 1 to 5 the responder took the suggested response, so it tested the runbook steps, tooling and checks more
+  than independent judgment; inject 6 was a typed decision. The `provider-unreachable` alert did not fire because the provider
+  was restarted within about two seconds, faster than its threshold.
+- **Record handling.** The captured Participants line was cut off mid-word and began with a stray character; the recorded
+  section supplies the obvious ending and says so. The checker had read "No independent human observer took part" as a claim of
+  independence; it now ignores denials. The raw timeline stays outside version control.
+- **Accepted.** The owner accepted O20 and D09 on their original criteria (roles, runbooks, deployment boundary, local alerting
+  and a held exercise), for internal operations only. O18 stays partial and local; no uptime guarantee, no external notification.
+- **S17.** Its O20 prerequisite is met. It stays partial: customer-specific use waits for professional review (gate B).
+- **V23.** Its O20 prerequisite is met and O19 is accepted for internal synthetic use, so a synthetic joint drill can be prepared.
+  It is ready for implementation, not done; no drill has been held.
+- **Reconciliation.** `scripts/check-dispositions.py` checks that all 246 registry tasks have exactly one row, that the count
+  table matches the rows, and that listed unmet prerequisites agree with the graph. It is consistent. Counts: 197 completed,
+  24 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance (O25), 3 excepted, 1 blocked by owner
+  decision, 2 blocked (reviewed), 1 ready for implementation, 1 recurring maintenance. Completed was 195 before this change.
+  The tool judges no acceptance.
 
 ## Owner decisions, S17 and the express exercise
 
