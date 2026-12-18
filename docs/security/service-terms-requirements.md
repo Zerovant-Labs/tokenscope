@@ -1,7 +1,8 @@
 # Service terms, privacy and assessment agreement: requirements for professional review
 
-Planning revision TS-R2-7CB93BB6-P01, O23. **O23 is open: the owner reopened it on 2026-12-17. No professional has reviewed this, no terms or
-privacy notice have been written, and it authorizes no customer agreement or data collection.** It builds on the [assessment methodology](assessment-methodology.md). Drafts under
+Planning revision TS-R2-7CB93BB6-P01, O23. **O23 is open for production acceptance. The owner approved an [operating policy](../decisions/o23-operating-policy.md)
+on 2026-12-18; no professional has reviewed it, no terms or privacy notice have been written, and nothing here
+authorizes a customer agreement or data collection.** It builds on the [assessment methodology](assessment-methodology.md). Drafts under
 negotiation and signed agreements stay private, never in any repository.
 
 ## Documents the reviewer is asked to produce

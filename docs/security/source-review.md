@@ -1,7 +1,8 @@
 # Secure development review
 
-Planning revision TS-R2-7CB93BB6-P01, S09. **A procedure only: no review has been performed, and no
-reviewer independent of the author is available today.**
+Planning revision TS-R2-7CB93BB6-P01, S09. **A procedure and a record validator: no review has been performed, and no
+reviewer independent of the author is available today.** Work uses owned or synthetic source under the owner's
+[operating policy](../decisions/o23-operating-policy.md); customer-authorized source waits for the professional review of O23.
 
 ## Before starting
 
@@ -20,6 +21,10 @@ must be signed for a customer.
 | Upgrade and administration | Upgrade authority, pause and freeze paths, key handling | Observed configuration |
 | Dependencies | Advisories, pinning, unreviewed or yanked packages | Tool, database revision, result |
 | Tests | What is not exercised | Named gaps |
+
+`python3 scripts/check-engagement-records.py review FILE.json` checks a review record: a person led it, the commit and lock
+file are pinned, each finding cites a file, line, evidence and disposition, tool output is not the finding, an author who
+reviews their own work records the limitation, and the limits are stated. `--example review` prints a synthetic one.
 
 Tool output is input to the reviewer, never the finding itself. Each finding follows
 [finding review](finding-review.md); the report follows [report approval](report-approval.md).

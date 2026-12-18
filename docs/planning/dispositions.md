@@ -7,13 +7,13 @@ file holds its current disposition. Update both counts and rows together.
 | Disposition | Count |
 | --- | --- |
 | Completed | 195 |
-| Partial | 21 |
+| Partial | 24 |
 | Blocked by another task | 9 |
 | Deferred research | 9 |
-| Awaiting acceptance | 4 |
+| Awaiting acceptance | 2 |
 | Excepted for 0.2.0 | 3 |
 | Ready for implementation | 0 |
-| Blocked by owner decision | 2 |
+| Blocked by owner decision | 1 |
 | Blocked (reviewed) | 2 |
 | Recurring maintenance | 1 |
 
@@ -58,10 +58,10 @@ file holds its current disposition. Update both counts and rows together.
 | E10 | Completed | — | — |
 | E19 | Deferred research | O11, O22 | — |
 | S07 | Blocked (reviewed) | — | Needs an authorized participant, consent and a reviewer. None exists. |
-| S09 | Partial | O23 | procedure prepared; no review performed |
+| S09 | Partial | O23 (activation) | procedure and record validator; no review performed; customer-authorized source waits for gate B |
 | S15 | Completed | — | — |
 | S16 | Partial | O05 | workflow prepared; no engagement run |
-| S17 | Blocked by another task | O20, O23 | tokenscope:O20 (ultimately owner: tokenscope:O07, tokenscope:O23) |
+| S17 | Blocked by another task | O20, O23 (activation) | tokenscope:O20 (exercise not held); customer-specific use waits for gate B |
 | TUI01 | Completed | — | — |
 | TUI02 | Completed | — | — |
 | TUI03 | Completed | — | — |
@@ -81,10 +81,10 @@ file holds its current disposition. Update both counts and rows together.
 | TUI17 | Completed | — | — |
 | TUI18 | Completed | — | — |
 | O01 | Completed | — | — |
-| O02 | Awaiting acceptance | O23 | accepted on synthetic records; final acceptance subject to O23 |
+| O02 | Partial | O23 (activation) | accepted for internal synthetic use; intake validator added; accepting a real engagement waits for gate B |
 | O03 | Completed | — | accepted after correction |
 | O04 | Completed | — | accepted after correction |
-| O05 | Awaiting acceptance | O23 | accepted on synthetic records; final acceptance subject to O23 |
+| O05 | Partial | O23 (activation) | accepted for internal synthetic use; receipt validator added; delivering a real report waits for gate B |
 | O06 | Completed | — | accepted after correction |
 | O07 | Completed | — | disclosure policy adopted; monitoring confirmed by the owner |
 | O10 | Completed | — | — |
@@ -96,7 +96,7 @@ file holds its current disposition. Update both counts and rows together.
 | O20 | Partial | — | exercise plan approved 2026-12-18 and executable with a guided tool; automated rehearsals do not count; no exercise with a responder has been held |
 | O21 | Partial | R15 | implemented portion accepted by the owner; needs R15's signed release |
 | O22 | Blocked by another task | O11, O12, V18, V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 | tokenscope:V19, tokenscope-web:O09, tokenscope-web:O15, tokenscope-web:O16, tokenscope-web:O17 (ultimately owner: tokenscope:O23) |
-| O23 | Blocked by owner decision | — | reopened by the owner; no professional review or terms text |
+| O23 | Partial | — | owner operating policy approved 2026-12-18 (gate A); qualified legal and privacy review outstanding (gate B) and blocks customer activation only; production criterion unchanged |
 | O24 | Completed | — | — |
 | O25 | Awaiting acceptance | O02 | policy published; no private engagement channel |
 | O26 | Blocked by another task | V21 | tokenscope:V21 (ultimately owner: tokenscope:O23) |
@@ -111,7 +111,7 @@ file holds its current disposition. Update both counts and rows together.
 | V17 | Completed | — | — |
 | V18 | Completed | O11, O12 | accepted by the owner within the documented Linux and container test scope; not a deployment or hostile-workload result |
 | V19 | Blocked by another task | tokenscope-web:O15, tokenscope-web:O16 | tokenscope-web:O15, tokenscope-web:O16 (ultimately owner: tokenscope:O23) |
-| V21 | Blocked by another task | O05, S07, O23 | tokenscope:O05, tokenscope:S07 (ultimately owner: tokenscope:O23) |
+| V21 | Blocked by another task | O05, S07, O23 (activation) | tokenscope:S07 (blocked, reviewed); a real consenting pilot is activation and waits for gate B |
 | V23 | Blocked by another task | O20, tokenscope-web:O19 | tokenscope:O20, tokenscope-web:O19 (ultimately owner: tokenscope:O07, tokenscope:O23) |
 | V24 | Blocked by another task | O22 | tokenscope:O22 (ultimately owner: tokenscope:O23) |
 | D01 | Completed | — | — |
@@ -251,7 +251,7 @@ file holds its current disposition. Update both counts and rows together.
 
 | ID | Disposition | Unmet prerequisites | Note |
 | --- | --- | --- | --- |
-| A06 | Partial | tokenscope:O23 | approved for internal use; merged (#25); storage extension in draft #27 |
+| A06 | Partial | O23 (activation) | approved for internal use; merged (#25); production use waits for gate B |
 | WEB01 | Completed | — | — |
 | WEB02 | Completed | — | accepted by the owner; adopted in M04-10 |
 | WEB03 | Completed | — | — |
@@ -280,7 +280,7 @@ file holds its current disposition. Update both counts and rows together.
 | O08 | Partial | A06 | merged (#25); no reviewed identity provider |
 | O09 | Partial | O08, A06 | independent AI-generated isolation evidence accepted at b5eeca5; production requirements remain |
 | O15 | Partial | O09 | synthetic scope accepted at 983cec3; production limitations remain |
-| O16 | Partial | O15, tokenscope:O23 | synthetic scope accepted at 983cec3; production limitations remain |
+| O16 | Partial | O15, O23 (activation) | synthetic scope accepted at 983cec3; default 30-day retention after closure to adopt in Web; contractual retention waits for the reviewed terms |
 | O17 | Partial | O09, O16 | synthetic scope accepted at 983cec3; production limitations remain |
 | O19 | Partial | O16 | accepted for internal synthetic development (Web #28 merged as b6bd233; not adopted) |
 | V16 | Completed | — | — |

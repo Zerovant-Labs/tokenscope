@@ -1,7 +1,8 @@
 # Report approval, integrity and delivery
 
-Planning revision TS-R2-7CB93BB6-P01, O05. **Prepared, not accepted: it awaits
-[O23](service-terms-requirements.md), and no report has been approved or delivered to a customer.**
+Planning revision TS-R2-7CB93BB6-P01, O05. **Accepted for internal synthetic use under the owner's
+[operating policy](../decisions/o23-operating-policy.md). No report has been approved or delivered to a customer, and a real
+delivery waits for the professional review of [O23](service-terms-requirements.md).**
 
 ## Approval
 
@@ -56,6 +57,12 @@ shasum -a 256 -c report.sha256
 | Manifest SHA-256 | recorded at signing |
 | Reviewer disposition | Example only, not approved |
 | Delivered | Not delivered |
+
+## Checking a receipt
+
+`python3 scripts/check-engagement-records.py receipt FILE.json` checks the approval and delivery receipt: a different
+reviewer, a manifest digest, human approval, an encrypted or access-controlled method, a second channel for the digest, a
+deletion date, no certification or guarantee, and human approval for a retest. `--example receipt` prints a synthetic one.
 
 ## Retest reports
 
