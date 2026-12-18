@@ -42,14 +42,14 @@ Every approved implementation item has run: the monitoring chain, the real key s
 
 On 2026-12-18 the owner accepted Framework's replacement proposals (`docs/research/replacement-proposals.md`) as the revised research scope and recorded them as owner-approved replacement objectives. The original briefs were never recovered, and no original requirement is claimed satisfied. Nine are now Completed (group A) as replacement objectives:
 - **A07, S13, E18, Q15** (Framework PR 49 and 50). Q15 and E18 are accepted negative findings: no producer attaches coverage to a trace (coverage stays a harness-level observation), and an importer does not hide a mismatch.
-- **X23, X24, S12** (Framework PR 51): confidential-transfer configuration decoding, rejection of invalid confidential fee and mint-burn combinations on the pinned runtime, and a `balance_unobservable` flow kind so an unobservable amount is never held. No proof generation, no amount recovery. The confidential account fixture is synthetic.
+- **X23, X24, S12** (Framework PR 51 and the regression fix PR 53): confidential-transfer configuration decoding, rejection of invalid confidential fee and mint-burn combinations on the pinned runtime, and a `balance_unobservable` flow kind so an unobservable amount is never held. No proof generation, no amount recovery. The confidential account fixture is synthetic.
 - **Q25, Q16** (Framework PR 52): a strategy comparison with equal budgets on the owned fixtures, and a bounded offline coverage-informed selection experiment with explicit unavailable-coverage handling. Neither ranks strategies for finding unknown defects, and both are scoped to owned fixtures.
 
 What remains here: **E19** stays dependent on O22, whose review is an owner-approved exception; **C07** is deferred by the owner with no visibility change.
 
 ## G. Recurring maintenance: 1
 
-- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `1ed08f6`, Scan `58cc387`) is in review.
+- **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `2db6f7b`, Scan `f191f08`) is in review.
 
 ## Real versus fake, once
 

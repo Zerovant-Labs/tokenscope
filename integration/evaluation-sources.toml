@@ -7,10 +7,10 @@
 policy_version = 1
 
 [framework]
-rev = "1ed08f66f2602bcedde8600a9dfbbe378224f9b6"
+rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7"
 
 [scan]
-rev = "58cc3876f29d575e8cd983aa038c5e5d77588871"
+rev = "f191f085b86a3e98aa63648876216bf39015d8f8"
 
 [web]
 rev = "9f01a08fb41b25b8c12d8fb7aef749731d2f2faa"
