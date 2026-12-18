@@ -33,7 +33,6 @@ consenting, authorized participant), **identity** (a real key, account or provid
 ### tokenscope-framework
 
 - **S03**: customer. A customer-defined economic model; none exists.
-- **S13**: owner. Reserved item A07 needs an owner review before any brief.
 
 ### tokenscope-web
 
@@ -54,14 +53,11 @@ consenting, authorized participant), **identity** (a real key, account or provid
 Each needs a separate owner decision before a worker can receive a research brief. None is an engineering gap, and none has external evidence outstanding.
 
 - **tokenscope:E19**: owner. Reserved item; retained with its ID and priority.
-- **tokenscope-framework:A07**: owner. Reserved item for owner review; S13 waits on it.
-- **tokenscope-framework:E18**: owner. Deferred research.
-- **tokenscope-framework:Q15**: owner. Deferred research.
-- **tokenscope-framework:Q16**: owner. Deferred research; depends on A07.
-- **tokenscope-framework:Q25**: owner. Deferred research; depends on A07.
-- **tokenscope-framework:X23**: owner. Deferred research; depends on A07.
+- **tokenscope-framework:Q16**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
+- **tokenscope-framework:Q25**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
+- **tokenscope-framework:X23**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
 - **tokenscope-framework:X24**: owner. Deferred research.
-- **tokenscope-framework:S12**: owner. Deferred research; depends on A07.
+- **tokenscope-framework:S12**: owner. Deferred research: the owner accepted the replacement proposal and authorized implementation (Framework work packages 1 and 2).
 
 ## Recurring maintenance
 
