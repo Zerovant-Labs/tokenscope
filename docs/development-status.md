@@ -2267,3 +2267,10 @@ Planning revision TS-R2-7CB93BB6-P01.
 | TUI12 | VERIFIED | Read-only preview. Generic execution disabled. |
 | V09 | VERIFIED | Accepted by the owner at `1663b75`, with recorded limits. |
 | V08 | VERIFIED | Composed parity accepted at `b037791`. Presentation defect D-V08-1 corrected. |
+
+## O09 accepted; Web #36 noted; O22 and V19 reassessed (2026-12-18)
+
+- **O09 accepted** by the owner for the demonstrated internal synthetic scope at Web `dc8e4a9`. The external sandbox verification (787 assertions, 431 counted HTTP requests, 16 phases, no observed failure; archive `TokenScope-O09-Web35-dc8e4a9.zip`, SHA-256 `48fb12eabc4eadc2a2590f915e463705b3def818089e98b7dc2556c3831d8f82`) is recorded as agent verification by a party with prior implementation exposure. It is not independent human review and not exhaustive coverage. Master did not receive the archive and did not rerun the suite. Counts: 202 completed, 20 partial.
+- **Web #36** (`f3a9563`, `web.html` unchanged, so the Web pin stays) reports a route matrix over eight callers, revocation races, and a production-profile configuration check. Reported by Web, agent-run, not accepted or rerun here.
+- **O15, O17, W02, WEB16 to WEB20** reconciled: nothing further is satisfied. O15 still lacks TLS and a key service, W02 needs O08, O15 and O16 at production standard, and WEB16 to WEB20 keep only the O23 gate B and production items.
+- **O22 and V19** stay blocked. There is no production profile, TLS, key service or off-host backup to review. The internal readiness checks that can exist today are Web's production-profile validation and this repository's alert, recovery and evidence tooling, all already in place; nothing further here is eligible without a platform.

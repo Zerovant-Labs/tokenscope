@@ -47,7 +47,6 @@ consenting, authorized participant), **identity** (a real key, account or provid
 - **WEB20**: platform. Production evidence and the hosted alerting decision (O18).
 - **W02**: platform. The readiness gate needs O08, O09, O15, O16 and O17 at production standard.
 - **O08**: identity and review. A reviewed identity provider with real provisioning and key discovery, and a human review. The OIDC boundary and step-up are implemented and tested synthetically.
-- **O09**: review. An independent human isolation review and a route-by-route inventory against the latest routes (an engineering task for Web); the accepted evidence is AI-generated.
 - **O15**: platform. TLS in transit and a persistent artifact key service (keys are in process memory); then a human review.
 - **O16**: legal. Contractual retention, backup terms and the customer process, after gate B; the 30-day default is in place.
 - **O19**: platform. A persistent artifact key service, an off-host backup and production recovery objectives, none decided.
