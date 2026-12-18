@@ -12,6 +12,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   disconnects or at a deadline (`504`). Token-protected `/api/ready` and `/api/metrics`.
 - **Campaign artifacts.** A run no longer overwrites a different campaign with the same ID; it exits
   `3`.
+- **Confidential-transfer awareness (Framework).** Confidential-transfer mint and account
+  configuration is decoded, and an invalid combination of confidential extensions is rejected on the
+  pinned runtime. A token amount that cannot be observed, such as a confidential balance, is reported
+  as not applicable with a reason and is never reported as held. Run output can now list a
+  `balance_unobservable` flow for such an account. No proof is generated and no
+  confidential amount is recovered.
+- **Evidence and assurance wording (Framework).** One table of evidence classes, runtime-keyed
+  assurance scope, and a regression matrix that refuses mismatched imports without comparing values.
+- **Evaluation fixtures (Framework).** A recorded comparison of the seeded, guided and stateful
+  scenario strategies on the owned escrows. It does not rank them for finding unknown defects.
+- **Operations.** `scripts/qualify-release.py` runs the offline pre-release checks in one command.
+  Local monitoring adds alert de-duplication, recovery, history and a Prometheus text export, with
+  alert rules and a disabled-by-default Alertmanager setup. A TLS termination guide and a synthetic
+  engagement lifecycle check are added.
+- **Pinned components.** Framework `2db6f7b`, Scan `f191f08`, Web `9f01a08`. No CLI command was
+  removed or renamed, and HTTP contract v1 is unchanged.
 - **Embedded scanner page** (not in `v0.2.0`): `not-compared` checks are labelled, an earlier `ok`
   is explained, a security and trust section is added, and import and heading accessibility are
   improved. HTTP contract v1 is unchanged.
