@@ -1,0 +1,30 @@
+name: Warm tool caches
+
+# Saves the immutable tool caches (pinned cargo-build-sbf, Solana platform-tools, pinned cargo-audit)
+# on the default branch, where pull request runs can restore them. Public tools only: no credentials,
+# no private source, no dependency or build caches. Checksums and versions are verified on install.
+on:
+  schedule:
+    - cron: '45 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cache-warm
+  cancel-in-progress: false
+
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Rust 1.99.0
+        run: rustup toolchain install 1.99.0 --profile minimal && rustup default 1.99.0
+      - run: dpkg -s libssl-dev pkg-config >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config)
+      - uses: ./.github/actions/solana-tools
+      - uses: ./.github/actions/cargo-audit
