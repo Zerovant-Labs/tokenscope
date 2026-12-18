@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 21 partial, 9 blocked by another task, 9 deferred research, 4 awaiting acceptance, 3 excepted for 0.2.0, 2 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 195 completed, 25 partial, 8 blocked by another task, 9 deferred research, 2 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1872,6 +1872,68 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is
   corrected. The exercise has not been held and no responder took part; O20 stays partial and D09 awaiting acceptance.
 - **O23.** Drafts for a qualified reviewer are prepared outside every repository. Nothing is reviewed or approved, and O23
   stays open.
+
+## O18 thresholds approved and the guided incident exercise
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **O18.** The owner approved all recommended starting thresholds in the
+  [decision packet](planning/owner-decision-packet-o23-o18-o20.md). They are now in
+  [`alerts.yaml`](../deploy/operations/alerts.yaml) and in `scripts/monitor-service.py`, which also reports each
+  alert's severity. Unreachable is High at 90 s; saturation is Medium at 60 s and marked escalated past 150 s;
+  readiness and a blind monitor are Medium at 90 s; denials are Medium with a `401` and Low otherwise; a first restart
+  is Low and a second within an hour Medium; a page digest mismatch is High. Monitoring stays local, with no uptime
+  guarantee, external notification or deployment, so **O18 stays partial** until the hosted requirements are met. CPU,
+  memory and temporary-space alerts still have no number. Tests cover each threshold; a single run against the
+  debug build showed no alert on a healthy provider.
+- **O20.** The owner approved the exercise plan. `scripts/incident-exercise.py` now guides all six scenarios with
+  `hint`, `auto` and automatic containment checks, and lists the decisions only the owner makes (`--brief`). A scripted
+  rehearsal passed its 8 counted checks, and a piped run of the interactive path worked. **Neither counts as the
+  exercise:** no responder took part, the record draft of a rehearsal is rejected by the validator, and O20 stays
+  partial and D09 awaiting acceptance until the owner runs it and completes the record.
+- **O23.** Drafts stay private and pending professional review. See the next section for the owner's operating policy.
+
+## O23 operating policy, sequencing and the S09, O02, O05 batch
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data and internal environments only; nothing is deployed.
+
+- **O23 is owner-policy approved, pending qualified legal and privacy review.** The approved scope, privacy and
+  commercial policy is in [the decision record](decisions/o23-operating-policy.md). It is not legal advice, and the
+  original production acceptance criterion (a qualified reviewer's advice plus the owner's approval of the resulting
+  terms and notice) is unchanged.
+- **Explicit sequencing.** Gate A (owner policy) is satisfied and no longer blocks engineering with synthetic data and
+  internal environments. Gate B (professional review) blocks customer activation only: a real customer, engagement,
+  agreement or data, a hosted customer service, and production acceptance of tasks that depend on O23.
+- **S09, O02, O05.** No process was added that already existed. What was missing was something executable:
+  `scripts/check-engagement-records.py` validates an intake record, a report approval and delivery receipt, and a
+  source review record against the policy (customer-owned, written authorization, local execution, no live
+  transactions, encrypted and tenant-isolated evidence, retention of at most 30 days, no secrets, a reviewer who is
+  not the assessor, human approval of reports and retests, no certification or guarantee, and no real customer
+  before a recorded review). It has a test and synthetic examples, and it approves nothing. The three task documents
+  now state the policy and name the checker. O02 and O05 stay partial (accepted for internal synthetic use), and S09
+  stays partial because a person has not led a review.
+- **A06, O16, S17, V21.** A06 and O16 remain partial. For O16, the 30-day default retention after closure becomes
+  Web's default for its synthetic service, a handoff for Web. S17 still waits for O20's exercise, and V21 for S07 and
+  a real consenting pilot, which is activation. Their O23 prerequisite is now an activation gate only.
+
+
+## Owner decisions, S17 and the express exercise
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; nothing is deployed. No release.
+
+- **Owner decisions.** The absence of a backup responder is accepted as a temporary risk for internal operations only
+  (it is not acceptable for any customer service). S11's acceptance stands, and an independent human review is required before
+  any commercial assurance claim. S09 needs a human-led review before final acceptance. O18 stays local with the approved
+  thresholds, no uptime guarantee and no external notification. O23 gate A is approved and gate B (professional review) is pending.
+- **S17.** The parts that do not depend on the O20 exercise are built for internal synthetic use:
+  [customer playbooks](operations/customer-playbooks.md) for governance, monitoring and incident communication, all advisory
+  with a person approving, and a `notice` record check in `scripts/check-engagement-records.py`. S17 stays partial: the exercise
+  has not been held, and customer use waits for gate B.
+- **O20 exercise.** `scripts/incident-exercise.py --express` is the shortest interactive path: Enter takes the suggested response,
+  inject 6 takes a typed answer, and three questions at the end produce `record-final.md`, which the checker validates. It
+  requires a terminal and refuses scripted input, so no participation or outcome is produced for the owner. Testing it through a
+  pseudo-terminal exercised the mechanics, was discarded and is not an exercise. The test also fixed a record-checker false
+  positive on the phrase "independent observer" inside "Not exercised". The exercise is still not held.
 
 ## O09 evidence for PR #27, and O19, W02, WEB16
 

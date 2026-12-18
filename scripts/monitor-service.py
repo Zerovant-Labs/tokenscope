@@ -11,8 +11,10 @@ visible to this script. `provider-restarting` is inferred from `uptime_seconds` 
 The bearer token is read from the environment variable named by --token-env (default
 TOKENSCOPE_SERVE_TOKEN). It is sent only as an Authorization header and is never printed or logged.
 
-The thresholds below are LOCAL DEFAULTS for a person running this by hand. They are not the
-owner-approved production thresholds, which alerts.yaml still leaves unset.
+The thresholds below are the starting baseline the owner approved on 2026-12-18 (owner decision packet,
+section 2). They are a baseline to tune after the first month of recorded results, not a service level.
+Monitoring stays local: there is no uptime guarantee, no external notification and no deployment.
+Durations are in seconds and become a number of passes at the chosen interval (30 s by default).
 
     python3 scripts/monitor-service.py --url http://127.0.0.1:8787 --once
     python3 scripts/monitor-service.py --url http://127.0.0.1:8787 --interval 30 --alert-log alerts.jsonl
@@ -34,12 +36,24 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 DEFAULTS = {
-    "fail_passes": 3,  # consecutive failing passes before an unreachable/readiness alert fires
+    "unreachable_seconds": 90,  # no answer from /health: High
+    "saturated_seconds": 60,  # every worker busy (or /health 503): Medium
+    "saturated_escalate_seconds": 150,  # busy past one deadline: marked escalated
+    "shed_seconds": 90,  # requests shed on consecutive passes: Medium
+    "readiness_seconds": 90,  # /api/ready failing: Medium
+    "probe_seconds": 90,  # the monitor cannot read the signals: Medium
+    "denials_per_pass": 20,  # new 401/403/429 responses in one pass
+    "restart_window_seconds": 3600,  # two restarts inside this are Medium; one is Low
     "saturated_ratio": 1.0,  # active_workers / worker_limit at or above this is saturation
-    "denials_per_pass": 20,  # new 401/403/429 responses in one interval
-    "shed_per_pass": 1,  # new shed responses in one interval
-    "deadline_stops_per_pass": 1,  # new workloads stopped at their deadline in one interval
     "timeout_seconds": 5.0,
+}
+
+SEVERITY = {
+    "provider-unreachable": "high",
+    "provider-saturated": "medium",
+    "readiness-failing": "medium",
+    "page-digest-mismatch": "high",
+    "probe-itself-failing": "medium",
 }
 
 # Alert ids come from deploy/operations/alerts.yaml. `source` marks which this script can observe.
@@ -84,8 +98,10 @@ def parse(body):
 
 
 class Monitor:
-    def __init__(self, base, token, digest, limits):
+    def __init__(self, base, token, digest, limits, interval=30.0, once=False):
         self.base, self.token, self.digest, self.limits = base.rstrip("/"), token, digest, limits
+        self.interval, self.once = interval, once
+        self.restarts = []  # pass numbers of observed restarts
         self.streaks = {}
         self.last = None  # previous metrics, for deltas
         self.passes = self.answered = self.alerting = 0  # observed availability, this run only
@@ -93,6 +109,11 @@ class Monitor:
     def streak(self, key, failing):
         self.streaks[key] = self.streaks.get(key, 0) + 1 if failing else 0
         return self.streaks[key]
+
+    def need(self, seconds):
+        """Consecutive passes that cover `seconds`. A --once run has two passes, so it needs at most two."""
+        passes = max(1, -(-int(seconds) // max(int(self.interval), 1)))
+        return min(passes, 2) if self.once else passes
 
     def pass_once(self):
         """Probe once, count it toward the run's availability, and return the firing alerts."""
@@ -111,23 +132,26 @@ class Monitor:
         }
 
     def probe(self):
-        """Probe once and return the list of firing alerts."""
+        """Probe once and return the list of firing alerts, each with its approved severity."""
         t = self.limits["timeout_seconds"]
         fire = []
+        busy = []  # reasons this pass shows saturation
 
-        def alert(alert_id, detail):
-            fire.append({"alert": alert_id, "detail": detail})
+        def alert(alert_id, detail, severity=None, **extra):
+            fire.append({"alert": alert_id, "severity": severity or SEVERITY[alert_id], "detail": detail, **extra})
 
         status, body = get(self.base, "/health", None, t)
         unreachable = status is None
         self.answered += not unreachable
-        if self.streak("unreachable", unreachable) >= self.limits["fail_passes"]:
-            alert("provider-unreachable", f"no answer from /health ({body}) for {self.streaks['unreachable']} passes")
+        count = self.streak("unreachable", unreachable)
+        if count >= self.need(self.limits["unreachable_seconds"]):
+            alert("provider-unreachable", f"no answer from /health ({body}) for {count} passes")
         if unreachable:
             self.streak("probe", True)
+            self.streak("busy", False)
             return fire  # nothing else can be read; do not report health
         if status == 503:
-            alert("provider-saturated", "/health returned 503: the process is up and has no free worker")
+            busy.append("/health returned 503: the process is up and has no free worker")
 
         if self.digest:
             page_status, page = get(self.base, "/", None, t)
@@ -138,48 +162,61 @@ class Monitor:
 
         ready_status, ready_body = get(self.base, "/api/ready", self.token, t)
         metrics_status, metrics_body = get(self.base, "/api/metrics", self.token, t)
+        blind = None
         if ready_status in (401, 404) or metrics_status in (401, 404):
             # The signals are unavailable (no token, wrong token, or the provider has none). Silence
             # must not read as health.
             detail = {401: "token missing or wrong", 404: "readiness is off: the provider has no token"}
-            alert("probe-itself-failing", detail[ready_status if ready_status in detail else metrics_status])
+            blind = detail[ready_status if ready_status in detail else metrics_status]
         else:
-            if ready_status == 503 and status != 503:
+            failing = ready_status == 503 and status != 503
+            count = self.streak("ready", failing)
+            if failing and count >= self.need(self.limits["readiness_seconds"]):
                 checks = (parse(ready_body) or {}).get("checks", {})
                 failed = sorted(k for k, v in checks.items() if v is False) or ["unknown"]
-                if self.streak("ready", True) >= self.limits["fail_passes"]:
-                    alert("readiness-failing", "failed checks: " + ", ".join(failed))
-            else:
-                self.streak("ready", False)
+                alert("readiness-failing", f"failed checks: {', '.join(failed)} for {count} passes")
             metrics = parse(metrics_body) if metrics_status == 200 else None
             if metrics is None:
-                alert("probe-itself-failing", f"/api/metrics returned {metrics_status} without metrics")
+                blind = f"/api/metrics returned {metrics_status} without metrics"
             else:
-                self.read_metrics(metrics, alert)
-        self.streak("probe", any(f["alert"] == "probe-itself-failing" for f in fire))
+                self.read_metrics(metrics, alert, busy)
+        count = self.streak("probe", blind is not None)
+        if blind and count >= self.need(self.limits["probe_seconds"]):
+            alert("probe-itself-failing", f"{blind} for {count} passes")
+        # Saturation: every worker busy (or /health 503) for the approved duration, or shedding on
+        # consecutive passes. A longer run is marked escalated; the severity does not change.
+        count = self.streak("busy", bool(busy))
+        shed_count = self.streaks.get("shed", 0)
+        reasons = list(busy) if count >= self.need(self.limits["saturated_seconds"]) else []
+        if shed_count >= self.need(self.limits["shed_seconds"]):
+            reasons.append(f"requests shed on {shed_count} consecutive passes")
+        if reasons:
+            escalated = count >= self.need(self.limits["saturated_escalate_seconds"])
+            alert("provider-saturated", "; ".join(reasons), escalated=escalated)
         return fire
 
-    def read_metrics(self, m, alert):
+    def read_metrics(self, m, alert, busy):
         limit = max(int(m.get("worker_limit", 0)), 1)
         if m.get("active_workers", 0) / limit >= self.limits["saturated_ratio"]:
-            alert("provider-saturated", f"{m['active_workers']} of {limit} workers busy")
+            busy.append(f"{m['active_workers']} of {limit} workers busy")
         prev, self.last = self.last, m
         if prev is None:
+            self.streak("shed", False)
             return
         if m["uptime_seconds"] < prev["uptime_seconds"]:
-            alert("provider-restarting", "uptime went backwards: the process restarted and counters reset")
+            self.restarts.append(self.passes)
+            window = self.limits["restart_window_seconds"] / max(self.interval, 1)
+            recent = [n for n in self.restarts if self.passes - n <= window]
+            alert("provider-restarting", "uptime went backwards: the process restarted and counters reset",
+                  "medium" if len(recent) >= 2 else "low")
+            self.streak("shed", False)
             return  # counters reset, deltas are meaningless this pass
-        denied = sum(
-            max(count - prev["responses_by_status"].get(code, 0), 0)
-            for code, count in m["responses_by_status"].items()
-            if code in ("401", "403", "429")
-        )
-        if denied >= self.limits["denials_per_pass"]:
-            alert("denials-rising", f"{denied} new 401/403/429 responses since the last pass")
-        if m["shed_total"] - prev["shed_total"] >= self.limits["shed_per_pass"]:
-            alert("provider-saturated", f"{m['shed_total'] - prev['shed_total']} requests shed since the last pass")
-        if m["deadline_stops_total"] - prev["deadline_stops_total"] >= self.limits["deadline_stops_per_pass"]:
-            alert("provider-saturated", "workloads stopped at their deadline since the last pass")
+        delta = {code: max(count - prev["responses_by_status"].get(code, 0), 0)
+                 for code, count in m["responses_by_status"].items() if code in ("401", "403", "429")}
+        if sum(delta.values()) >= self.limits["denials_per_pass"]:
+            alert("denials-rising", f"{sum(delta.values())} new 401/403/429 responses since the last pass: {delta}",
+                  "medium" if delta.get("401") else "low")
+        self.streak("shed", m["shed_total"] > prev["shed_total"])
 
 
 def main(argv=None):
@@ -206,10 +243,8 @@ def main(argv=None):
             return 2
     token = os.environ.get(a.token_env) or None
     digest = None if a.no_page_check else pinned_page_digest()
-    mon = Monitor(a.url, token, digest, limits)
+    mon = Monitor(a.url, token, digest, limits, interval=a.interval, once=a.once)
     passes = 2 if a.once else a.passes
-    if a.once:
-        limits["fail_passes"] = min(limits["fail_passes"], 2)  # two passes must be able to alert
     firing_last = []
     n = 0
     try:

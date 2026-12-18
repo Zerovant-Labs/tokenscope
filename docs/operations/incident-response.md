@@ -9,7 +9,7 @@ environment. Contact details and incident records are kept privately, never in t
 | Role | Holder | Responsibility |
 | --- | --- | --- |
 | Response owner | Ayush Verma | Receives reports, decides severity, leads, approves disclosure |
-| Backup | None named | Until one is, an absent owner means no response |
+| Backup | None named | Until one is, an absent owner means no response. **The owner accepted this on 2026-12-18 as a temporary risk for internal operations only.** It is not acceptable for any customer service |
 | Second maintainer | The other organization owner | Access changes if the owner's account is affected; not an on-call role |
 
 ## Severity

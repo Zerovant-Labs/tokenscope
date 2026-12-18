@@ -88,10 +88,10 @@ errors by cluster, execution state, build information and uptime.
 
 ## Alerts, uptime and thresholds
 
-[`alerts.yaml`](../../deploy/operations/alerts.yaml) names each alert, its signal
-and its first response. **Every threshold, duration and severity is an owner
-decision.** Values are left unset because they have not been measured or
-approved. No alert is configured and no channel exists.
+[`alerts.yaml`](../../deploy/operations/alerts.yaml) names each alert, its signal, its first response and, since
+2026-12-18, the owner-approved starting threshold and severity (see
+[Local alert evaluator](#local-alert-evaluator)). CPU, memory and temporary-space alerts stay unset until a baseline
+is measured on the real platform. **No hosted alert is configured and no channel exists.**
 
 Uptime means the share of time the readiness probes pass, measured from outside
 the service. No probe runs, no uptime has been measured, and no availability
@@ -146,8 +146,8 @@ private system. Name the owner who accepted any change to a threshold or policy.
 
 - No readiness endpoint, metrics, request log or audit trail exist in the
   provider.
-- Thresholds, severities, probe interval, notification channel, on-call roles and
-  any availability target need owner decisions.
+- The notification channel, on-call roles, a hosted probe schedule and any availability target need owner
+  decisions. Thresholds and severities are approved as a starting baseline.
 - No monitoring or alerting system is provisioned.
 
 ## POLICY-1 handoff
@@ -176,20 +176,24 @@ TOKENSCOPE_SERVE_TOKEN=... python3 scripts/monitor-service.py --url http://127.0
 python3 scripts/monitor-service.py --url http://127.0.0.1:8080 --interval 30 --alert-log alerts.jsonl
 ```
 
-| Alert | Fires when |
-| --- | --- |
-| `provider-unreachable` | `/health` gets no answer for 3 passes (2 with `--once`) |
-| `provider-saturated` | `/health` is `503`, all workers are busy, or requests were shed or stopped at the deadline since the last pass |
-| `readiness-failing` | `/api/ready` is `503` for 3 passes; the detail names the failed checks |
-| `denials-rising` | 20 or more new `401`, `403` or `429` responses in one interval |
-| `provider-restarting` | `uptime_seconds` goes backwards. Counters reset, so that pass makes no rate comparison |
-| `page-digest-mismatch` | `GET /` differs from `bundle_sha256` in the integration manifest |
-| `probe-itself-failing` | the token is missing or wrong, or readiness is off. Silence is not read as health |
+| Alert | Approved threshold (30 s probes) | Severity |
+| --- | --- | --- |
+| `provider-unreachable` | `/health` gets no answer for 90 s (3 passes) | High |
+| `provider-saturated` | every worker busy or `/health` `503` for 60 s (2 passes), or requests shed on 3 consecutive passes; marked `escalated` past 150 s | Medium |
+| `readiness-failing` | `/api/ready` is `503` for 90 s; the detail names the failed checks | Medium |
+| `denials-rising` | 20 or more new `401`, `403` or `429` in one pass | Medium when a `401` is among them, otherwise Low |
+| `provider-restarting` | `uptime_seconds` goes backwards. Counters reset, so that pass makes no rate comparison | Low; Medium for a second restart within an hour |
+| `page-digest-mismatch` | `GET /` differs from `bundle_sha256` in the integration manifest | High |
+| `probe-itself-failing` | the token is missing or wrong, or readiness is off, for 90 s. Silence is not read as health | Medium |
 
-The numbers are **local defaults, not owner-approved thresholds**; override them with `--set NAME=VALUE`.
+The owner approved these starting values on 2026-12-18 as a baseline to review after the first month of recorded
+results. Approval does not add an uptime guarantee, an external notification or a deployment: monitoring stays
+local, and O18 stays partial for hosted use. Override a duration for a trial with `--set NAME=VALUE`; durations
+are in seconds and become passes at `--interval`. CPU, memory and temporary-space alerts have no number yet.
+`execution-state-unexpected` (High) is checked from the startup banner or deployment inspection, not by the monitor.
 It cannot see CPU, memory, temporary space, container restarts or the proxy log, and the RPC probe (R5)
 stays a separate manual or external check. `scripts/test-monitor-service.py` covers each alert against a
 stub provider. A single run against the current debug build with and without the token behaved as above.
 Each run ends with a summary of passes, passes where `/health` answered and passes with an alert. That describes
 the run only and is not an uptime measurement over time. No uptime target exists, no schedule runs it, and nothing notifies a person. O18 stays partial for
-hosted use: a monitoring system, a channel, approved thresholds and an uptime target remain owner decisions.
+hosted use: a monitoring system, a notification channel and an uptime target remain owner decisions.
