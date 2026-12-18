@@ -425,6 +425,14 @@ build. They do not vouch for it.
   archive and SBOM digests, and the build environment: platform, compiler,
   `cargo`, `cargo-build-sbf` and the CI run identifiers when run in CI.
 
+### Pre-release qualification command (R15, R19, R20, V11)
+
+`python3 scripts/qualify-release.py [--release-dir DIR] [--receipt FILE ...] [--c04 FILE --c06 FILE]` runs, offline, the strict
+dependency review, the component-pin and lock verification, the evidence register, signature verification
+(`sign-release.py verify`), checksum sidecars, and SBOM and provenance (`check-release-evidence.py`) for a packaged release. It reports
+`PASS`, `FAIL`, `MISSING-EXTERNAL` (a maintainer key, an attributed independent clean-machine receipt for Linux and macOS, the C04 and
+C06 receipts) or `NOT-RUN`. Exit `3` means nothing failed but the release is not qualified. It signs and publishes nothing.
+
 ### Release signing (R15)
 
 For releases after `v0.2.0`, which stays unsigned and unchanged.

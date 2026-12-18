@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "status": "provisional-local",
+  "external_delivery": false,
+  "note": "Provisional local thresholds derived from existing measurements (docs/operations/workload-limits.md, 2026-12-15, Darwin arm64, 600 benign requests). Not a service level and not approved for a hosted deployment; review after real recorded results. Notifications are lines on stdout and local files only.",
+  "thresholds": {
+    "memory_bytes": 67108864,
+    "memory_seconds": 90,
+    "cpu_percent": 80,
+    "cpu_seconds": 120,
+    "temp_free_min_ratio": 0.1,
+    "temp_seconds": 90
+  },
+  "derivation": {
+    "memory_bytes": "measured provider peak 7 MiB under 600 requests; 64 MiB is about 9x that peak, well above idle growth and still far below a memory-exhaustion level",
+    "cpu_percent": "measured 0.057 s CPU over a 0.35 s burst (about 16% of one core); 80% sustained for 120 s is 5x the burst figure and cannot be reached by the measured load",
+    "temp_free_min_ratio": "NOT derived: temporary space was not measured (workload-limits.md, Not verified). 10% free is a conventional placeholder to replace after a measurement",
+    "notifications": "repeat 15 min, cooldown 5 min and 2 clear passes at the 30 s interval are conventions chosen to avoid flapping; none was measured"
+  },
+  "notifications": {
+    "repeat_seconds": 900,
+    "cooldown_seconds": 300,
+    "recover_passes": 2,
+    "history_max_bytes": 1048576
+  }
+}

@@ -8,6 +8,12 @@ worked example uses only the project's own fixtures with a simulated fix.
 **No customer, engagement or third-party data appears here.** The process is a
 template and authorizes no engagement and no retest.
 
+`python3 scripts/engagement-lifecycle.py` runs a whole synthetic engagement (intake, scoped evidence, findings, report v1, remediation,
+retest, report v2, withdrawal) and checks that the stages agree: one engagement reference, matching revisions and manifest digests,
+findings that exist, evidence that verifies and differs, ordered dates and retention within 30 days of closure. The `withdrawal`
+record kind of `check-engagement-records.py` covers the report withdrawn or superseded state in [report approval](report-approval.md).
+It is synthetic and approves nothing.
+
 ## Principles
 
 - **The customer owns the fix.** TokenScope neither writes nor reviews the

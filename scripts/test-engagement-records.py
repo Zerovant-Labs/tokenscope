@@ -140,4 +140,15 @@ bad("mailbox", variant("mailbox", **{**CREATED, "admin_mfa": False}), "admin_mfa
 bad("mailbox", variant("mailbox", **{**CREATED, "retention_days": 90}), "retention_days")
 bad("mailbox", variant("mailbox", **{**CREATED, "auto_reply_text": "We reply within 4 hours."}), "auto-reply")
 bad("mailbox", variant("mailbox", **{**CREATED, "auto_reply_text": "Support is best effort."}), "secrets")
+# withdrawal (O05): a person approves, recipients are told, nothing further is delivered
+ok("withdrawal", variant("withdrawal"))
+bad("withdrawal", variant("withdrawal", approved_by_person=False), "a person approves")
+bad("withdrawal", variant("withdrawal", recipients_notified=False), "recipients are told")
+bad("withdrawal", variant("withdrawal", further_delivery=True), "not delivered again")
+bad("withdrawal", variant("withdrawal", action="deleted"), "withdrawn or superseded")
+bad("withdrawal", variant("withdrawal", action="superseded"), "later superseded_by_version")
+ok("withdrawal", variant("withdrawal", action="superseded", superseded_by_version=2))
+bad("withdrawal", variant("withdrawal", reviewer_role="assessor"), "not the assessor")
+bad("withdrawal", variant("withdrawal", manifest_sha256="x"), "manifest_sha256")
+
 print("engagement record tests passed")

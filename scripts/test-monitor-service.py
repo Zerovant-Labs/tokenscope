@@ -218,3 +218,45 @@ for _t in sorted((ROOT / "deploy/operations/templates").iterdir()):
         if True:
             assert f'"{_flag}"' in _src, f"{_t.name} uses {_flag}, which the monitor does not have"
 print("ok   monitoring templates hold no token and use real flags")
+
+# O18: deduplication, cooldown, recovery notices, history and the local-only config.
+import tempfile as _tf
+_a = lambda name="provider-saturated": {"alert": name, "severity": "medium", "detail": "d"}
+_kinds = lambda evs: [(e["event"], e["notify"]) for e in evs]
+_n = mon.Notifier({"repeat_seconds": 100, "cooldown_seconds": 50, "recover_passes": 2})
+assert _kinds(_n.process([_a()], 0)) == [("fired", True)]
+assert _n.process([_a()], 30) == [] and _n.process([_a()], 60) == [], "duplicates are silent"
+_e = _n.process([_a()], 120)
+assert _kinds(_e) == [("still-firing", True)] and _e[0]["duplicates_suppressed"] == 2
+assert _n.process([], 150) == [], "one clear pass is not recovery"
+assert _kinds(_n.process([_a()], 160)) == [], "back before recovery: same incident"
+assert _n.process([], 190) == []
+_r = _n.process([], 220)
+assert _kinds(_r) == [("recovered", True)] and _r[0]["duration_seconds"] == 220
+assert _kinds(_n.process([_a()], 240)) == [("suppressed-cooldown", False)], "re-fire inside cooldown is not announced"
+assert _n.process([], 250) == [] and _kinds(_n.process([], 280)) == [("recovered", False)], "a never-announced alert has no recovery notice"
+assert _kinds(_n.process([_a()], 340)) == [("fired", True)], "after the cooldown it announces again"
+_n2 = mon.Notifier({"cooldown_seconds": 50, "recover_passes": 1})
+_n2.process([_a()], 0), _n2.process([], 10)
+_n2.process([_a()], 20)
+assert _kinds(_n2.process([_a()], 70)) == [("fired", True)] and _n2.state["provider-saturated"]["notified"], "outlasting the cooldown announces once"
+assert _kinds(_n.process([_a(), _a("temp-space-low")], 350)) == [("fired", True)], "alerts are keyed independently"
+print("ok   notifier: dedup, repeat, recovery, cooldown")
+
+with _tf.TemporaryDirectory() as _d:
+    _h = Path(_d) / "history.jsonl"
+    for _i in range(40):
+        mon.append_history(_h, {"i": _i, "pad": "x" * 50}, 1000)
+    assert _h.with_name("history.jsonl.1").exists() and _h.stat().st_size < 1200, "history rotates"
+    _c = Path(_d) / "c.json"
+    for _bad in ({"external_delivery": True}, {}, {"external_delivery": False, "thresholds": {"nope": 1}}):
+        _c.write_text(json.dumps(_bad))
+        try:
+            mon.load_config(_c)
+            raise SystemExit(f"accepted {_bad}")
+        except ValueError:
+            pass
+cfg = mon.load_config(Path(__file__).resolve().parent.parent / "deploy/operations/monitoring.json")
+assert cfg["external_delivery"] is False and cfg["thresholds"]["memory_bytes"] > 7 * 1024 * 1024
+assert all(cfg["thresholds"][k] > 0 for k in ("memory_bytes", "cpu_percent", "temp_free_min_ratio")), "resource alerts are on"
+print("ok   history rotation and local-only config")
