@@ -1,0 +1,29 @@
+{
+  "note": "Copies of generated or fixture data from the component repositories. build-site.py --check refuses a change to any file without a matching entry here.",
+  "files": {
+    "site/data/claims.json": {
+      "from": "Zerovant-Labs/tokenscope-framework docs/claims.json",
+      "commit": "501c0a315c3bef4af854c7b5b457ff47cfa29434",
+      "how": "scripts/export-claims.py (checked against the two source documents in that repository)",
+      "sha256": "5b56848be4bd4b1e5a016194a8c75fe3ab662a4349af024b4c716fb40025e311"
+    },
+    "site/data/pilot/scope.json": {
+      "from": "Zerovant-Labs/tokenscope-scan fixtures/pilot/scope.json",
+      "commit": "a2e23c06dbcc9230aa4282fca6549e3bc8c122d7",
+      "how": "copied, synthetic",
+      "sha256": "e0d8bd66760e59b5860828e9727a0a174ec77565731e0f1407ebb60bf1e3409e"
+    },
+    "site/data/pilot/scan.json": {
+      "from": "Zerovant-Labs/tokenscope-scan fixtures/pilot/scan.json",
+      "commit": "a2e23c06dbcc9230aa4282fca6549e3bc8c122d7",
+      "how": "copied, synthetic",
+      "sha256": "1c0bdd41cdc00d10110bf7229e9525f121f137970c200fb9f266075ff17d7e7e"
+    },
+    "site/data/pilot/report.json": {
+      "from": "output of tokenscope-scan-pilot --fixture --format json --out DIR (pilot-report.json)",
+      "commit": "a2e23c06dbcc9230aa4282fca6549e3bc8c122d7",
+      "how": "built from that commit, run once",
+      "sha256": "59773b87ae1ce6c42ae6a129338cbc557dcb2e3865f85ed98c994c7fa981a68f"
+    }
+  }
+}

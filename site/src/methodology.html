@@ -1,0 +1,27 @@
+<h1>Methodology</h1>
+<p class="lede">How TokenScope evidence is meant to be used in an assessment. The authoritative text is the <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/security/assessment-methodology.md">assessment methodology</a>; this page summarises it. It is a methodology, not a contract or an offer of service, and it authorizes no engagement.</p>
+<h2>Three different things</h2>
+<ul>
+<li><strong>Compatibility observation.</strong> What the tool observed about a program in a recorded scope: a loader, a hash, a fee comparison, a replayed case. Evidence for a reader to weigh, not a certificate.</li>
+<li><strong>Human assessment.</strong> A reviewed judgment about named properties of a named revision, with reasoning, limits and uncertainty stated. The only place a severity rationale is made.</li>
+<li><strong>Full audit.</strong> A broad review of design, code, economics and operations. TokenScope does not provide it.</li>
+</ul>
+<h2>The engagement flow</h2>
+<ol>
+<li><strong>Scope and authorization.</strong> A written scope record and rules of engagement before any assessment.</li>
+<li><strong>Intake.</strong> Consent and preparation; see <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/security/engagement-intake.md">engagement intake</a>.</li>
+<li><strong>Execution</strong> on the assessor's own infrastructure with the local CLI, under stop conditions.</li>
+<li><strong>Evidence and finding review.</strong> A reviewer disposes of each finding; see <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/security/finding-review.md">finding review</a>.</li>
+<li><strong>Report approval</strong> by a person, then <strong>remediation and retest</strong>. The customer owns the fix; a retest is a new assessment with its own authorization; closure covers one revision and one set of properties. See <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/security/remediation-retest.md">remediation and retest</a>.</li>
+</ol>
+<h2>State these in every report</h2>
+<ul>
+<li>No finding does not mean safe. It means no declared check failed on the explored inputs.</li>
+<li>Coverage has no denominator. Observed locations do not show how much of a program was exercised.</li>
+<li>Results depend on the pinned runtime, the provisioned state and the declared properties.</li>
+<li>A setup error stops before invariant checks and is not a property result.</li>
+<li>Seeds, specs and revisions are recorded so a reader can repeat a run, not to imply it was complete.</li>
+</ul>
+<h2>Exclusions</h2>
+<p>The model omits live validator signature verification, consensus, transaction fee and blockhash handling, and upgrade history, and does not cover confidential transfers. An assessment also excludes off-chain components, front ends, key custody, economic design, social engineering and denial of service unless the scope names them.</p>
+<div class="notice"><p><strong>Not offered.</strong> There is no hosted assessment service. The service, privacy and assessment terms need a professional review that has not happened.</p></div>
