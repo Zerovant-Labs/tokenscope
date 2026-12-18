@@ -1,0 +1,41 @@
+# Alert rules for the metrics written by scripts/monitor-service.py --prom-textfile. Severities and durations follow
+# deploy/operations/alerts.yaml. These are engineering objectives, not a customer SLA: availability 99.5% a month (internal).
+groups:
+  - name: tokenscope-provider
+    rules:
+      - alert: ProviderUnreachable
+        expr: tokenscope_provider_up == 0
+        for: 90s
+        labels: {severity: high, alert_id: provider-unreachable}
+        annotations: {summary: "The TokenScope provider has not answered /health for 90 s", runbook: "docs/operations/service-readiness.md#incident-runbook"}
+      - alert: ProviderSaturated
+        expr: tokenscope_workers_limit > 0 and tokenscope_workers_active / tokenscope_workers_limit >= 1
+        for: 60s
+        labels: {severity: medium, alert_id: provider-saturated}
+        annotations: {summary: "Every provider worker has been busy for 60 s", runbook: "docs/operations/service-readiness.md#incident-runbook"}
+      - alert: ProviderShedding
+        expr: increase(tokenscope_shed_total[90s]) > 0
+        for: 90s
+        labels: {severity: medium, alert_id: provider-saturated}
+        annotations: {summary: "The provider is shedding requests"}
+      - alert: ProviderRestarted
+        expr: resets(tokenscope_uptime_seconds[10m]) > 0
+        labels: {severity: low, alert_id: provider-restarting}
+        annotations: {summary: "The provider restarted (uptime went backwards)"}
+      - alert: DenialsRising
+        expr: sum(increase(tokenscope_responses_total{code=~"401|403|429"}[1m])) >= 20
+        labels: {severity: medium, alert_id: denials-rising}
+        annotations: {summary: "20 or more 401, 403 or 429 responses in a minute"}
+      - alert: LocalMonitorAlert
+        expr: tokenscope_alert_firing == 1
+        labels: {severity: medium}
+        annotations: {summary: "The local evaluator reports {{ $labels.alert }}", runbook: "docs/operations/service-readiness.md#incident-runbook"}
+  - name: tokenscope-objectives
+    rules:
+      - record: tokenscope:availability:ratio_30d
+        expr: avg_over_time(tokenscope_provider_up[30d])
+      - alert: AvailabilityObjectiveMissed
+        expr: tokenscope:availability:ratio_30d < 0.995
+        for: 5m
+        labels: {severity: low, alert_id: availability-objective}
+        annotations: {summary: "Observed availability is below the internal 99.5% monthly objective (no customer commitment)"}

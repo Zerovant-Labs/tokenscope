@@ -141,6 +141,7 @@ class Monitor:
         self.restarts = []  # pass numbers of observed restarts
         self.streaks = {}
         self.last = None  # previous metrics, for deltas
+        self.up = None  # 1 if /health answered on the last pass, 0 if not
         self.passes = self.answered = self.alerting = 0  # observed availability, this run only
 
     def streak(self, key, failing):
@@ -179,6 +180,7 @@ class Monitor:
 
         status, body = get(self.base, "/health", None, t)
         unreachable = status is None
+        self.up = 0 if unreachable else 1
         self.answered += not unreachable
         count = self.streak("unreachable", unreachable)
         if count >= self.need(self.limits["unreachable_seconds"]):
@@ -290,6 +292,38 @@ class Monitor:
                   "medium" if delta.get("401") else "low")
         self.streak("shed", m["shed_total"] > prev["shed_total"])
 
+def prometheus_text(mon, firing):
+    """Prometheus text exposition of the last pass, for the node_exporter textfile collector. Local file only; nothing is pushed."""
+    lines = []
+
+    def metric(name, kind, help_text, samples):
+        lines.append(f"# HELP {name} {help_text}")
+        lines.append(f"# TYPE {name} {kind}")
+        lines.extend(f"{name}{labels} {value}" for labels, value in samples)
+
+    metric("tokenscope_provider_up", "gauge", "1 if /health answered on the last pass.", [("", 0 if mon.up is None else mon.up)])
+    m = mon.last or {}
+    if m:
+        metric("tokenscope_workers_active", "gauge", "Busy provider workers.", [("", m.get("active_workers", 0))])
+        metric("tokenscope_workers_limit", "gauge", "Provider worker limit.", [("", m.get("worker_limit", 0))])
+        metric("tokenscope_uptime_seconds", "gauge", "Provider uptime; a drop means a restart.", [("", m.get("uptime_seconds", 0))])
+        metric("tokenscope_shed_total", "counter", "Requests shed for capacity.", [("", m.get("shed_total", 0))])
+        metric("tokenscope_responses_total", "counter", "Responses by status code.",
+               [(f'{{code="{code}"}}', n) for code, n in sorted(m.get("responses_by_status", {}).items())])
+    on = {f["alert"] for f in firing}
+    metric("tokenscope_alert_firing", "gauge", "1 while the local evaluator has this alert firing.",
+           [(f'{{alert="{a}"}}', int(a in on)) for a in SUPPORTED])
+    return "\n".join(lines) + "\n"
+
+
+def write_textfile(path, text):
+    """Replace the file atomically so a scrape never reads half of it."""
+    target = Path(path)
+    temp = target.with_name(target.name + ".tmp")
+    temp.write_text(text)
+    temp.replace(target)
+
+
 NOTIFY_DEFAULTS = {
     "repeat_seconds": 900.0,  # a still-firing alert is repeated at most this often
     "cooldown_seconds": 300.0,  # a re-fire this soon after recovery is recorded but not announced
@@ -379,6 +413,7 @@ def main(argv=None):
     p.add_argument("--temp-path", help="directory whose filesystem the temp-space alert watches")
     p.add_argument("--config", help="monitoring config (JSON); deploy/operations/monitoring.json holds the provisional local thresholds")
     p.add_argument("--history", help="append every event, including suppressed duplicates and recoveries, to this JSONL file")
+    p.add_argument("--prom-textfile", help="write the last pass as Prometheus text (node_exporter textfile collector) to this file; nothing is pushed")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help="override a local default")
     a = p.parse_args(argv)
     limits = dict(DEFAULTS)
@@ -414,6 +449,8 @@ def main(argv=None):
         while True:
             n += 1
             firing_last = mon.pass_once()
+            if a.prom_textfile:
+                write_textfile(a.prom_textfile, prometheus_text(mon, firing_last))
             stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             for event in notifier.process(firing_last, time.monotonic()):
                 line = json.dumps({"time": stamp, **event})

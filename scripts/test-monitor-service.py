@@ -260,3 +260,24 @@ cfg = mon.load_config(Path(__file__).resolve().parent.parent / "deploy/operation
 assert cfg["external_delivery"] is False and cfg["thresholds"]["memory_bytes"] > 7 * 1024 * 1024
 assert all(cfg["thresholds"][k] > 0 for k in ("memory_bytes", "cpu_percent", "temp_free_min_ratio")), "resource alerts are on"
 print("ok   history rotation and local-only config")
+
+# O18: Prometheus textfile export; the shipped rules use only metrics it emits; Alertmanager sends nothing off-host.
+import yaml as _yaml
+_m = mon.Monitor("http://127.0.0.1:1", None, None, dict(mon.DEFAULTS))
+_m.up, _m.last = 1, {"active_workers": 2, "worker_limit": 8, "uptime_seconds": 50, "shed_total": 3, "responses_by_status": {"200": 9, "401": 2}}
+_text = mon.prometheus_text(_m, [{"alert": "readiness-failing"}])
+assert 'tokenscope_responses_total{code="401"} 2' in _text and 'tokenscope_alert_firing{alert="readiness-failing"} 1' in _text
+assert 'tokenscope_alert_firing{alert="provider-unreachable"} 0' in _text and "tokenscope_provider_up 1" in _text
+_emitted = set(_re.findall(r"^# TYPE (\w+)", _text, _re.M))
+_rules = _yaml.safe_load((ROOT / "deploy/operations/prometheus/tokenscope-rules.yml").read_text())
+_used = set()
+for _g in _rules["groups"]:
+    for _r in _g["rules"]:
+        _used |= {n for n in _re.findall(r"\btokenscope_\w+", _r["expr"])}
+assert _used and _used <= _emitted, f"rules use metrics the monitor does not emit: {_used - _emitted}"
+_am = _yaml.safe_load((ROOT / "deploy/operations/prometheus/alertmanager.yml").read_text())
+assert all(set(r) == {"name"} for r in _am["receivers"]), "an Alertmanager receiver has an integration: delivery must stay disabled"
+_t = Path(_tf.mkdtemp()) / "t.prom"
+mon.write_textfile(_t, _text)
+assert _t.read_text() == _text and not _t.with_name("t.prom.tmp").exists()
+print("ok   prometheus textfile, rules use emitted metrics, alertmanager delivery disabled")
