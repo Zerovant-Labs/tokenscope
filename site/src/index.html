@@ -1,0 +1,16 @@
+<h1>TokenScope</h1>
+<p class="lede">An invariant tester and evidence recorder for Solana programs that use Token-2022 extensions. It runs a program in a local model of the runtime, checks stated properties, and records what it observed so a person can review it.</p>
+<div class="notice"><p><strong>Status.</strong> An early evaluation product. There is no hosted service, no published release of the current version and no customer-facing assessment offer. The examples on this site use synthetic data. Nothing here certifies a program.</p></div>
+<div class="cards">
+<div class="card"><h2>Try it</h2><p>Open the <a href="demo.html">interactive example</a> on a saved synthetic report: filter what was assessed, follow a finding to its evidence, and see how a retest is decided.</p></div>
+<div class="card"><h2>Run it</h2><p>Build from source and run the escrow demonstration locally. <a href="install.html">Install guide</a>.</p></div>
+<div class="card"><h2>Know the limits</h2><p>What the evidence supports and what it does not: <a href="limitations.html">limitations</a>, <a href="extensions.html">supported extensions</a>, <a href="methodology.html">methodology</a>.</p></div>
+</div>
+<h2>What it does</h2>
+<ul>
+<li>Runs <code>run</code>, <code>replay</code>, <code>minimize</code> and <code>corpus</code> campaigns against built-in escrow targets and registered generic specs, and records traces and reports (text, JSON, Markdown, JUnit, SARIF).</li>
+<li>Profiles a deployed program with <code>scan</code> and evaluates applicable Token-2022 fee comparisons; <code>serve</code> exposes a local scanner page and batch API.</li>
+<li>Keeps the evidence in a form a reviewer can check, and states what was not checked.</li>
+</ul>
+<h2>What it does not do</h2>
+<p>No finding does not mean safe. It means no declared check failed on the explored inputs. It is not a full audit. See the <a href="limitations.html">limitations</a>.</p>

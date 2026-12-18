@@ -1,0 +1,24 @@
+<h1>Interactive example</h1>
+<p class="lede">A saved, synthetic pilot report produced by the Scan pilot command. Everything below runs in your browser on that one file. Nothing is scanned, uploaded or sent.</p>
+<div class="notice"><p><strong>Synthetic.</strong> The program, the scan and the report are fixtures. The finding is an illustration of the report layout, not a result about any real program.</p></div>
+<p id="demo-static" class="noscript-note">This example needs JavaScript. The same content is on the <a href="findings.html">sample findings</a> page without it.</p>
+<div id="demo-live" hidden>
+<h2>What was assessed</h2>
+<fieldset><legend>Show items that are</legend>
+<label><input type="checkbox" id="f-assessed" checked> assessed</label>
+<label><input type="checkbox" id="f-inconclusive" checked> inconclusive</label>
+<label><input type="checkbox" id="f-unassessed" checked> unassessed</label></fieldset>
+<p id="items-count" role="status"></p>
+<div class="table-wrap"><table><caption>Scope items and what the pilot profile could check</caption><thead><tr><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Disposition</th><th scope="col">Reason</th></tr></thead><tbody id="items-body"></tbody></table></div>
+<p>Anything the tool cannot check is listed as <em>unassessed</em> with the reason. It is never shown as passed, and the report carries no score and no coverage percentage.</p>
+<h2>Findings and their evidence</h2>
+<div id="findings-box"></div>
+<h2>Retest</h2>
+<p>A retest compares the pinned program digest of an earlier assessment with the digest observed now. Observed digest: <code id="observed"></code></p>
+<p><label for="prior">Earlier pinned digest (empty for a first assessment)</label><br><input type="text" id="prior" autocomplete="off" spellcheck="false"></p>
+<p><button type="button" id="use-observed">Use the observed digest</button> <button type="button" id="clear-prior">Clear</button></p>
+<p>Result: <strong id="retest-state"></strong></p><p id="retest-text"></p>
+<p>The command also reports <code>unknown</code> when it cannot compare. It never declares a finding fixed: closure is a judgment about evidence made by a person. See <a href="methodology.html">methodology</a>.</p>
+</div>
+<script type="application/json" id="pilot-data">{{pilot_data}}</script>
+<script src="app.js"></script>

@@ -1,0 +1,16 @@
+<h1>Install and first run</h1>
+<p class="lede">TokenScope is built from source with pinned tools. Verified archives exist for internal evaluation only and are not published, so there is no download to offer yet.</p>
+<h2>1. Prerequisites</h2>
+<p>The pinned Rust toolchain and the Solana SBF tools for the demo programs. The exact versions and the checksum-verified install steps are in the <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/toolchain.md">toolchain guide</a>. A clean checkout and the component pins are described in the <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/repository-layout.md">repository layout</a>.</p>
+<h2>2. Check the environment</h2>
+<pre><code>tokenscope doctor</code></pre>
+<p><code>doctor</code> checks the environment and executes a Token-2022 fee transfer. Put <code>tokenscope</code> on <code>PATH</code> and make the demo programs available through <code>target/sbf-programs</code> or <code>TOKENSCOPE_PROGRAM_DIR</code>.</p>
+<h2>3. Run the corrected escrow</h2>
+<pre><code>out_dir=$(mktemp -d)
+tokenscope run --target demo-escrow-corrected --count 0 --out "$out_dir"</code></pre>
+<p>The campaign writes its trace and reports under the chosen directory and exits 0. Expected and unexpected instruction rejections appear in the execution record.</p>
+<h2>4. See a finding</h2>
+<p>The same command on <code>demo-escrow-vulnerable</code> violates an invariant. The <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/demo.md">escrow walkthrough</a> explains the bug, the fix, replay, minimization and the regression corpus. <code>tokenscope &lt;command&gt; --help</code> lists flags and defaults.</p>
+<h2>5. Verify what you built</h2>
+<p>The project's own checks run locally with <code>python3 scripts/verify-local.py fast</code> (see <a href="developers.html">for developers</a>). They do not replace independent verification of a release.</p>
+<div class="notice"><p><strong>Not provided.</strong> A signed release, a package-manager install, a hosted scanner or an installer. Do not run TokenScope on a program you are not authorized to test.</p></div>

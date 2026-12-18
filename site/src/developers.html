@@ -1,0 +1,24 @@
+<h1>For developers</h1>
+<p class="lede">Where to start if you want to build, check or extend TokenScope.</p>
+<h2>Repositories</h2>
+<ul>
+<li><a href="https://github.com/Zerovant-Labs/tokenscope">tokenscope</a>: the CLI, TUI, local HTTP service and integration. Pins the three components below.</li>
+<li>Framework, Scan and Web: execution and invariants, program profiling, and the customer-record service. They are pinned by revision in <code>integration/components.toml</code>. Their repositories are private; the product builds them from the pins.</li>
+</ul>
+<h2>Commands</h2>
+<div class="table-wrap"><table><caption>Command groups</caption><thead><tr><th scope="col">Workflow</th><th scope="col">Commands</th></tr></thead><tbody>
+<tr><td>Campaigns</td><td><code>run</code>, <code>replay</code>, <code>minimize</code>, <code>corpus</code>; <code>sbf-run</code> and <code>sbf-session</code> for generic SBF</td></tr>
+<tr><td>Profiling</td><td><code>scan</code>, <code>serve</code></td></tr>
+<tr><td>Reports</td><td><code>report</code> (text, JSON, Markdown, JUnit, SARIF), <code>tui</code></td></tr>
+</tbody></table></div>
+<p>Artifact formats and exit codes: <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/FORMAT.md">FORMAT.md</a>. HTTP: <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/http-contract.md">contract v1</a>.</p>
+<h2>Checks</h2>
+<pre><code>python3 scripts/verify-local.py fast    # formatting, lints, tests, script tests, workflow lint
+python3 scripts/verify-local.py full    # adds the release build and the demo</code></pre>
+<p>See <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/local-verification.md">local verification</a>. A local result does not satisfy a hosted gate or the private verification.</p>
+<h2>The pilot report</h2>
+<p>The Scan pilot command writes a JSON report with the schema <code>tokenscope-scan.pilot-report.v1</code> (items, findings with evidence pointers, retest state). The <a href="demo.html">interactive example</a> reads one.</p>
+<h2>Building this site</h2>
+<pre><code>python3 scripts/build-site.py --out site/dist
+python3 scripts/build-site.py --check</code></pre>
+<p>The site is static, makes no network request and loads no external script, font or image. Its supported-extension and limitation text is copied from the Framework's generated claims file, and <code>--check</code> refuses data that no longer matches its recorded digest.</p>
