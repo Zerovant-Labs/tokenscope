@@ -1683,7 +1683,7 @@ open.
 
 ### Progress
 
-[Task dispositions](planning/dispositions.md) holds all 246 rows: 197 completed, 24 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 ready for implementation, 1 recurring maintenance.
+[Task dispositions](planning/dispositions.md) holds all 246 rows: 200 completed, 22 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance, 3 excepted for 0.2.0, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance.
 
 ## Further owner acceptances and RG-1 decision
 
@@ -1916,6 +1916,39 @@ Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data and internal env
   Web's default for its synthetic service, a handoff for Web. S17 still waits for O20's exercise, and V21 for S07 and
   a real consenting pilot, which is activation. Their O23 prerequisite is now an activation gate only.
 
+
+## V23 closed; S06 and S10 accepted; M04-12 adoption; O18, O25 and S17 operational pieces
+
+Recorded on 2026-12-18 under TS-R2-7CB93BB6-P01. Synthetic data only; no release, deployment or visibility change.
+
+- **V23 accepted.** The owner accepted Web's recovery evidence and V23 for internal synthetic use ([recovery drill](operations/recovery-drill.md)):
+  the O20 exercise (staff response, response owner alone), Web's drill at `f62e4e4`, access revocation, and a synthetic customer notice
+  that validates and was not sent. Web's drill found one limit, that a restore without the old ledger brought a revoked membership back.
+  Web's correction is merged (PR 33, `d8c9240`): such a restore now quarantines every account until a trusted operator confirms the
+  person and reauthorizes them. It is agent-verified, not independently reviewed, and the service cannot verify the operator's confirmation.
+- **S06 accepted** within its implemented scope (Framework PR 42 at `1360a51` and PR 43 at `e87f33e`): approvals above one are
+  evaluated as distinct co-recorded actors and ownership follows authority changes. The obsolete "approvals above 1 unsupported" limit
+  is gone. Remaining limits: no signed approval ledger, approvals across separate steps are not accumulated, and issuer-policy
+  conformity compares extension names only. Agent review; no independent human review.
+- **S10 accepted** within its synthetic-fixture scope (Scan PR 22 at `c35571f`): Framework revision against the lockfile,
+  source-to-binary comparison with a named reason when unverifiable, and Ed25519 release verification against a trusted key. The
+  obsolete "no publisher attestation or source-to-binary rebuild" wording is replaced by what is still missing: a real publisher key,
+  a real rebuild and attestation, and key rotation and revocation. Reviewer not set; no independent review.
+- **O16 stays partial.** The 30-day default retention after closure is in Web (PR 32). The criterion's contractual retention, backup
+  terms and customer process wait for the professionally reviewed terms (gate B).
+- **M04-12.** One adoption: Framework `e87f33e` and Scan `3c47bf9`, with the lockfile and fixtures moving together. Web's pin is
+  unchanged because `web.html` is byte-identical. No export approval is implied; see [component updates](component-updates.md#m04-12).
+- **O18.** Inert local-monitor templates (systemd, launchd, an environment example with no token) in `deploy/operations/templates`;
+  a test checks they hold no token and use real flags. O18 stays partial: no hosted monitoring, channel or uptime target.
+- **O25.** A private support procedure and a `support` record check. O25 stays awaiting acceptance: no real private channel exists,
+  and choosing one is the owner's decision.
+- **S17.** The incident-communication playbook and notice check were already built; S17 stays partial because its criterion is
+  customer-specific and customer use waits for gate B.
+- **Verification handoff.** Private PR 2 adds `scripts/verify-pr.sh`, one maintainer command for the routine path. It adds no
+  credential: a fully unattended handoff would need a workflow able to write to the public repository, which the design forbids on
+  purpose, so granting one is an owner settings decision, not assumed.
+- **Counts.** 200 completed, 22 partial, 7 blocked by another task, 9 deferred research, 1 awaiting acceptance (O25),
+  3 excepted, 1 blocked by owner decision, 2 blocked (reviewed), 1 recurring maintenance. `scripts/check-dispositions.py` is consistent.
 
 ## O20 exercise held; O20 and D09 accepted; reconciliation across all 246 tasks
 

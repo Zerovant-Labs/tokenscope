@@ -110,6 +110,7 @@ restores them.
 | [M04-9](#m04-9) (TS-R2-7CB93BB6-P01) | `c263de2` | `67fa1ef` | unchanged, `bbd298a` | `7866949f…61eb` | M04-8 pins above |
 | [M04-10](#m04-10) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | unchanged, `67fa1ef` | `9f01a08` | unchanged, `7866949f…61eb` | M04-9 pins above, Web `bbd298a` |
 | [M04-11](#m04-11) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | `66b3105` | unchanged, `9f01a08` | `65ee3c85…b8ea` | M04-10 pins above, Scan `67fa1ef` |
+| [M04-12](#m04-12) (TS-R2-7CB93BB6-P01) | `e87f33e` | `3c47bf9` | unchanged, `9f01a08` | `8aee926a…186f` | M04-11 pins above |
 
 ### M04-2
 
@@ -546,3 +547,32 @@ for evaluation export ([M04-11 receipt](decisions/m04-11-evaluation-export-appro
 unchanged. No release is built, no visibility changes and `v0.2.0` is unaffected.
 
 **Rollback.** Revert the adoption to restore Scan `67fa1ef` and the earlier lock digest `7866949f…61eb`.
+
+### M04-12
+
+Framework and Scan together. Web is **not** re-pinned.
+
+| Input | Value |
+| --- | --- |
+| Framework | `e87f33ed5a16cedddb473bb0630ea2d532cf4bb0`: [PR 42](https://github.com/Zerovant-Labs/tokenscope-framework/pull/42) (S06) and [PR 43](https://github.com/Zerovant-Labs/tokenscope-framework/pull/43) (docs only). The previous pin is `c263de2`. Fixtures move with it, since the bootstrap requires one revision. Framework changed no fixture file, so the manifest digests are unchanged. |
+| Scan | `3c47bf9503a19b7e1d3198cde11058abd2be15ef`: [PR 22](https://github.com/Zerovant-Labs/tokenscope-scan/pull/22) (S10) and [PR 23](https://github.com/Zerovant-Labs/tokenscope-scan/pull/23), which moves Scan's own Framework dependency to the same `e87f33e`. The previous pin is `66b3105`. |
+| Cargo.lock | SHA-256 `8aee926a57dafe31393e0b863a8919c42eda4728752b2475b32e6f1aab86188f`. The Framework and Scan sources move, so only one copy of the Framework crates is built. No `c263de2` reference remains. |
+
+**Why these change.** Framework PR 42 changes `tokenscope-invariants`, which the CLI and TUI build against, so governance
+approvals above one are now evaluated in the product. Scan PR 22 adds Framework-revision, source-to-binary and signed-release
+verification to the Scan library (one direct dependency, `ring`, already in the build through the HTTP client). Scan had to
+move to the same Framework revision, or the product would build two copies of the Framework crates. The product's own
+commands do not call the new Scan verification. The CLI and TUI manifests both carry the Framework pin.
+
+**Why Web does not change.** Web `d8c9240` (PRs 32 and 33: 30-day retention and the fail-closed restore) leaves `web.html`
+byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`. The customer service is outside the distributed product.
+
+**Evidence.** The producers' hosted CI for each merge. Here: the locked build of the CLI and TUI, and the manifest metadata check, pass. The product tests that need the
+Framework samples were not run locally; the hosted and private jobs run them. **Not re-verified:** Framework's and Scan's own tests.
+
+**Export boundary.** Updating a pin never approves a revision. [`evaluation-sources.toml`](../integration/evaluation-sources.toml)
+still names Framework `c263de2` and Scan `66b3105` and has not changed, so the post-migration export check will report that
+these pins have no export approval until the owner approves exact revisions. No approval is implied, no release is built, no
+visibility changes and `v0.2.0` is unaffected.
+
+**Rollback.** Revert the adoption to restore Framework `c263de2`, Scan `66b3105` and the earlier lock digest `65ee3c85…b8ea`.

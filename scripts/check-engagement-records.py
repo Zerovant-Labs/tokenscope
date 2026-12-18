@@ -6,6 +6,7 @@ Four record kinds, each a JSON file:
   intake    O02  an engagement intake record   (docs/security/engagement-intake.md)
   receipt   O05  a report approval and delivery receipt   (docs/security/report-approval.md)
   review    S09  a human-led source review record   (docs/security/source-review.md)
+  support   O25  a private support request record   (docs/operations/customer-support.md)
   notice    S17  a customer incident or advisory notice   (docs/operations/customer-playbooks.md)
 
     python3 scripts/check-engagement-records.py KIND FILE.json     exit 0 valid, 1 invalid
@@ -213,7 +214,41 @@ def notice(rec):
     return p
 
 
-KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice}
+CLASSES = {"report-question", "correction-request", "access-or-evidence-request", "suspected-incident", "security-report", "complaint"}
+
+
+def support(rec):
+    p = []
+    ref = need(rec, "engagement_reference", p)
+    if ref and not REF.match(ref):
+        p.append("engagement_reference must be opaque like ENG-XXXX")
+    if rec.get("classification") not in CLASSES:
+        p.append("classification must be one of: " + ", ".join(sorted(CLASSES)))
+    if rec.get("channel") != "private-agreed":
+        p.append("support is only on the agreed private channel; with none, record that support is unavailable")
+    need(rec, "owner_role", p)
+    need(rec, "summary", p)
+    need(rec, "reply_summary", p)
+    if rec.get("reply_approved_by_person") is not True:
+        p.append("a person approves the reply")
+    if rec.get("classification") == "security-report" and rec.get("routed_to") != "SECURITY.md":
+        p.append("a security report is routed to SECURITY.md, not handled as support")
+    if rec.get("classification") == "suspected-incident" and rec.get("routed_to") != "incident-response":
+        p.append("a suspected incident is routed to incident response")
+    if rec.get("classification") == "correction-request" and rec.get("corrected_report_approved_by_person") is not True:
+        p.append("a corrected report is a new version a person approves")
+    if rec.get("retention_days") is None or not isinstance(rec.get("retention_days"), int) or rec["retention_days"] > 30 and not rec.get("retention_override_ref"):
+        p.append("retention_days is at most 30 unless retention_override_ref names a recorded reason")
+    text = " ".join(str(rec.get(k, "")) for k in ("summary", "reply_summary"))
+    if SECRET.search(text):
+        p.append("the record appears to contain a secret; remove it")
+    if PROMISE.search(text):
+        p.append("no response-time, service-level, certification or safety promise")
+    activation(rec, p)
+    return p
+
+
+KINDS = {"intake": intake, "receipt": receipt, "review": review, "notice": notice, "support": support}
 
 EXAMPLES = {
     "intake": {
@@ -240,6 +275,11 @@ EXAMPLES = {
         "findings": [{"area": "account validation", "file": "src/lib.rs", "line": 10,
                       "evidence": "synthetic: owner check absent on the vault account", "disposition": "recorded"}],
         "limits": ["synthetic example; no review was performed"], "real_customer": False},
+    "support": {
+        "engagement_reference": "ENG-SYN-0003", "classification": "report-question", "channel": "private-agreed",
+        "owner_role": "response owner", "summary": "The customer asks which program revision the report covers (synthetic).",
+        "reply_summary": "Named the revision recorded in the report and said what the report does not cover.",
+        "reply_approved_by_person": True, "retention_days": 30, "real_customer": False},
     "notice": {
         "engagement_reference": "ENG-SYN-0001", "trigger": "program-change", "approved_by_person": True,
         "channel": "private-agreed", "advisory": True, "automatic_retest": False,
@@ -257,7 +297,7 @@ def main(argv):
         print(json.dumps(EXAMPLES[argv[2]], indent=2))
         return 0
     if len(argv) != 3 or argv[1] not in KINDS:
-        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice} FILE.json", file=sys.stderr)
+        print(__doc__.split("\n\n")[0] + "\nusage: check-engagement-records.py {intake|receipt|review|notice|support} FILE.json", file=sys.stderr)
         return 2
     try:
         rec = json.load(open(argv[2]))

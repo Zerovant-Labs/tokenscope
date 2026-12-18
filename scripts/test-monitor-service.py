@@ -151,3 +151,17 @@ _, _, m = run(2, token="wrong")
 assert TOKEN not in json.dumps(m.streaks)
 assert set(mon.SUPPORTED) >= {"provider-unreachable", "readiness-failing"}
 print("monitor tests passed")
+
+# The deployment templates must not hold a token and may only use flags the monitor really has.
+import re as _re
+ROOT = Path(__file__).resolve().parent.parent
+_src = (ROOT / "scripts/monitor-service.py").read_text()
+for _t in sorted((ROOT / "deploy/operations/templates").iterdir()):
+    _text = _t.read_text()
+    assert not _re.search(r"TOKENSCOPE_SERVE_TOKEN=\S", _text), f"{_t.name} holds a token"
+    assert "Bearer " not in _text, f"{_t.name} holds a credential"
+    _cmd = " ".join(l for l in _text.splitlines() if l.startswith("ExecStart=") or "<string>--" in l)
+    for _flag in _re.findall(r"--[a-z-]+", _cmd):
+        if True:
+            assert f'"{_flag}"' in _src, f"{_t.name} uses {_flag}, which the monitor does not have"
+print("ok   monitoring templates hold no token and use real flags")

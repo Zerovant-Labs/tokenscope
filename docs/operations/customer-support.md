@@ -15,3 +15,29 @@ project and who is responsible.
 - Keep engagement correspondence private and under the engagement's retention period.
 - Complaints and corrections go to the response owner; a corrected report follows
   [report approval](../security/report-approval.md).
+
+## Private support procedure (internal synthetic)
+
+Applies once an engagement exists. Nothing here promises a response time or support hours, and a person does every step.
+
+1. **Receive** on the private channel named in the [scope record](../security/assessment-methodology.md#scope-record-template).
+   If the channel is unnamed or not private, reply that support is unavailable and stop; do not improvise a channel.
+2. **Classify** into one of: question about a report, correction request, access or evidence request, suspected incident,
+   security report, complaint. A suspected incident goes to [incident response](incident-response.md) and, if it touches
+   the customer's material, the [notice playbook](customer-playbooks.md#incident-communication-playbook). A security report
+   goes to [`SECURITY.md`](../../SECURITY.md), not here.
+3. **Own it.** The response owner owns every request. Record the owner's role, not a person's name, in the record.
+4. **Reply privately**, in plain words, saying what is known and what is not. Never include a secret, a key or another
+   customer's material, and never promise a time, an outcome or safety.
+5. **Corrections** follow [report approval](../security/report-approval.md): a corrected report is a new version a person approves.
+6. **Close and keep.** Record the outcome and keep the correspondence only for the engagement's retention period
+   (default 30 days after closure, per the [operating policy](../decisions/o23-operating-policy.md)).
+
+`python3 scripts/check-engagement-records.py support FILE.json` checks a support record against these rules, and
+`--example support` prints a synthetic one. It approves nothing and sends nothing.
+
+## What is still open
+
+A real private channel does not exist, so O25 stays awaiting acceptance. Choosing one (a mailbox or a ticketing tool
+under the owner's control, with tenant separation and access limited to the response owner) is the owner's decision, and
+real customer correspondence also waits for the professional review of O23.
