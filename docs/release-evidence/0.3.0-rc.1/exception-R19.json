@@ -1,0 +1,14 @@
+{
+  "kind": "exception",
+  "requirement": "R19",
+  "revision": "aedfb11e1f463fa327731bddb7366fda4c2172a2",
+  "archive_sha256": [
+    "ca78dbf50aa9e74f3093db30291a6ed6bf639108abbfca9784848ff565fd8b30",
+    "29fe7403441454a1b983e8c5da14fff67cf863f1796e172846b2a6c951556bfe"
+  ],
+  "authorized_by": "owner",
+  "reference": "owner approval of TokenScope v0.3.0-rc.1, 2026-12-18, section 3 (candidate-specific internal evaluation exceptions); accepted as the final internal evaluation candidate 2026-12-19",
+  "statement": "No independent clean-machine receipt exists for Linux x86-64 or macOS arm64. The maintainer's own extraction and doctor runs are not clean-machine receipts.",
+  "carries_forward": false,
+  "claims_independent_verification": false
+}
