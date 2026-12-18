@@ -52,5 +52,5 @@ A07, E18, E19, Q15, Q16, Q25, X23, X24, S12 and S13. Activation is authorized an
 
 ## Recurring maintenance and deliberate deferral
 
-- **M04**: recurring component adoption. M04-14 is under way in PR 122.
+- **M04**: recurring component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) was merged in PR 122 as `7e072d5`.
 - **C07**: deliberately deferred; no visibility change.
