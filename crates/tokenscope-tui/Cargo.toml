@@ -11,12 +11,12 @@ publish.workspace = true
 [dependencies]
 ratatui = "0.30"
 # Only for the strict configuration reader and its byte limits, used by the read-only preview.
-tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
-tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
-tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
-tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
-tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
-tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "8566c88670be339bf5f238c82002903bd6f90a5f" }
+tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
+tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
+tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
+tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
+tokenscope-report = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
+tokenscope-scenarios = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "e38ccc28c20ba9753cbc331b6188c43c307a4f5b" }
 
 # Already in the tree via crossterm; used to leave the event loop (and so restore the terminal)
 # on SIGTERM/SIGHUP.

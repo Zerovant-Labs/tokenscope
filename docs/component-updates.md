@@ -118,6 +118,7 @@ restores them.
 | [M04-11](#m04-11) (TS-R2-7CB93BB6-P01) | unchanged, `c263de2` | `66b3105` | unchanged, `9f01a08` | `65ee3c85…b8ea` | M04-10 pins above, Scan `67fa1ef` |
 | [M04-12](#m04-12) (TS-R2-7CB93BB6-P01) | `e87f33e` | `3c47bf9` | unchanged, `9f01a08` | `8aee926a…186f` | M04-11 pins above |
 | [M04-13](#m04-13) (TS-R2-7CB93BB6-P01) | `8566c88` | `ada0347` | unchanged, `9f01a08` | `9500a912…6543` | M04-12 pins above |
+| [M04-14](#m04-14) (TS-R2-7CB93BB6-P01) | `e38ccc2` | `b7d38d9` | unchanged, `9f01a08` | `aac9c26b…768a` | M04-13 pins above |
 
 ### M04-2
 
@@ -617,3 +618,22 @@ private Verify run for this PR repeats the fixture build, the full tests and the
 Nothing in this repository writes monitor state today: the product's commands do not call the monitor, and Web consumes exported events rather than the state file. Scan's open docs-only PR 26 restates this and adds an S10 and S11 review checklist; it changes no code and nothing here needs to adopt it.
 
 **Rollback.** Revert the adoption to restore Framework `e87f33e`, Scan `3c47bf9`, the nine-ELF manifest `a862b4f7…df23e`, the evaluation approvals from M04-12 and the lock digest `8aee926a…186f`. Follow the monitor-state steps above; never feed a newer state file to an older Scan.
+
+### M04-14
+
+Framework and Scan together, as the recurring M04 adoption. Web is **not** re-pinned. One adoption commit, applied with `scripts/adopt-components.py`.
+
+| Input | Value |
+| --- | --- |
+| Framework and fixtures | `e38ccc28c20ba9753cbc331b6188c43c307a4f5b` ([PR 46](https://github.com/Zerovant-Labs/tokenscope-framework/pull/46)). The previous pin is `8566c88`. |
+| Scan | `b7d38d99c1884bf770fb031e1e1b9ff14392cf48` ([PR 26](https://github.com/Zerovant-Labs/tokenscope-scan/pull/26) and [PR 27](https://github.com/Zerovant-Labs/tokenscope-scan/pull/27), which pins the same Framework revision). The previous pin is `ada0347`. |
+| Fixtures manifest | Unchanged: the adoption tool found no change to the vendored fixture manifests. |
+| Cargo.lock | SHA-256 `aac9c26b96651fdb5bea7fff1525be4bd2ef9107458017a075753f70900d768a`. Only the Framework and Scan sources move. No `8566c88` or `ada0347` reference remains, and each Framework crate appears once. No package was added or removed. |
+
+**Why these change.** Framework PR 46 adds position diagnostics and a replay registry signal in `tokenscope-core` and `tokenscope-model`, and a generic economic-model declaration, with new tests and `docs/invariants.md`. Scan PRs 26 and 27 add scan-outcome explanations, monitor-state hardening, exported verification evidence and a rollback and S10 and S11 review checklist. The product's commands do not call the new surfaces.
+
+**Checked here.** The metadata verifier passes. The locked CLI builds against a single Framework identity and a single Scan identity. **Not checked here:** the Framework and Scan test suites were not rerun; their producer CI is the evidence. The private Verify run for this PR repeats the fixture build, the full tests and the corpus replay.
+
+**Why Web does not change.** Web `3f1a5ca` (PR 37) leaves `web.html` byte for byte equal to the pinned bundle, SHA-256 `277a51ae…a6fe`; only the customer service's `contract.md` changed.
+
+**Export boundary.** Updating a pin never approves a revision. The owner approved exactly Framework `e38ccc2` and Scan `b7d38d9` for evaluation export, with Web `9f01a08` retained ([M04-14 receipt](decisions/m04-14-evaluation-export-approval.md)), and [`evaluation-sources.toml`](../integration/evaluation-sources.toml) names them. No release is built, no visibility changes and `v0.2.0` is unaffected.
