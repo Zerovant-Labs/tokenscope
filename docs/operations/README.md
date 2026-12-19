@@ -10,6 +10,7 @@ incident records never belong in this repository.
 | Workload isolation | [workload-isolation](workload-isolation.md) |
 | Resource limits and measurements (retention of workload data: none persisted) | [workload-limits](workload-limits.md) |
 | Secrets, rotation, revocation | [secret-management](secret-management.md) |
+| Alert drill, local notification receiver | [alert-drill](alert-drill.md) · `scripts/ops-drill.py` · `scripts/local-notify-receiver.py` |
 | Readiness, metrics, local alerting | [service-readiness](service-readiness.md) · `scripts/monitor-service.py` |
 | Incident response, roles, recovery | [incident-response](incident-response.md) |
 | Incident exercise (planned, not held) | [incident-exercise](incident-exercise.md) · `scripts/check-exercise-record.py` |

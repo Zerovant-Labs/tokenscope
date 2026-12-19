@@ -40,3 +40,12 @@ Checked against the 0.3.0-rc.1 SBOM (457 runtime components on macOS, 460 on Lin
 3. Run `scripts/third-party-notices.py --fetch-upstream` per platform and resolve or accept the unresolved inventory.
 4. Run `scripts/check-binary-distribution.py --accepted docs/release-evidence/accepted-third-party-paths.json` and resolve every FAIL; decide each REVIEW.
 5. Qualify with `scripts/qualify-release.py`, sign with the production key, and publish only on the owner's explicit decision.
+
+## Rollback
+
+Nothing is published today, so there is nothing to roll back on a distribution channel; this is the procedure for when one exists.
+
+- **Keep every released archive and its signed file list** (`release.sha256`, `release.sha256.sig`, SBOM, provenance, notices) in an append-only store, so a previous version can always be verified and reinstalled. Never rebuild or replace a published version; fix forward with a new version.
+- **A user rolls back** by reinstalling the previous archive after verifying it as for any install (`scripts/qualify-install.py`, `sign-release.py verify`). The binary keeps no migrating state of its own; check the changelog for any on-disk format change between the two versions first.
+- **The maintainer withdraws** a bad release by publishing a notice that names the version and its archive digest, marking it withdrawn in the release record, and, if a signing key is implicated, revoking it ([signer onboarding](release-signer-onboarding.md)). A withdrawn archive is not deleted from the record.
+- **Not covered:** hosting, a download page, an update channel or notifying users; none exists.

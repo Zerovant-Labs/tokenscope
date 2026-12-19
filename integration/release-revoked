@@ -1,0 +1,2 @@
+# Public keys (OpenSSH format, one per line) that must never verify a release, even if still listed in release-signers.
+# Add a key here in a reviewed change the moment it is lost or suspected; keep it here afterwards. Empty today: no key is revoked.

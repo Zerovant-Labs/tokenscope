@@ -1,0 +1,19 @@
+# Alertmanager for local operation and drills: alerts are delivered to the local notification receiver
+# (scripts/local-notify-receiver.py, loopback only), including resolutions. Nothing leaves this machine.
+# This is NOT a production channel: no mailbox or paging service exists until one is provisioned and tested
+# (see alertmanager.yml for the email receiver to enable then).
+route:
+  receiver: local-notify
+  group_by: [alertname, alert_id]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 15m
+receivers:
+  - name: local-notify
+    webhook_configs:
+      - url: http://127.0.0.1:41990/alert
+        send_resolved: true
+inhibit_rules:
+  - source_matchers: [alert_id="provider-unreachable"]
+    target_matchers: [alert_id=~"provider-saturated|denials-rising"]
+    equal: []

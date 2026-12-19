@@ -2,7 +2,7 @@
 """Sign and verify a release directory with a maintainer's SSH key (R15).
 
     sign-release.py sign <directory> --key <private key or agent public key>
-    sign-release.py verify <directory> [--signers FILE] [--expect-revision SHA] [--expect-lock-sha256 HEX]
+    sign-release.py verify <directory> [--signers FILE] [--revoked FILE] [--expect-revision SHA] [--expect-lock-sha256 HEX]
                            [--expect-archive-sha256 HEX] [--repo CHECKOUT]
 
 `sign` writes `release.sha256`, covering every other file in the directory, so archives, SBOMs and
@@ -34,6 +34,7 @@ NAMESPACE = "tokenscope-release"
 MANIFEST = "release.sha256"
 SIGNATURE = MANIFEST + ".sig"
 SIGNERS = Path(__file__).resolve().parents[1] / "integration/release-signers"
+REVOKED = Path(__file__).resolve().parents[1] / "integration/release-revoked"
 
 
 def listing(directory):
@@ -60,15 +61,18 @@ def sign(directory, key):
         sys.exit("signing failed; nothing was signed")
 
 
-def verify(directory, signers):
+def verify(directory, signers, revoked=None):
     entries = [line for line in signers.read_text().splitlines() if line.strip() and not line.startswith("#")]
     if not entries:
         sys.exit(f"no maintainer key is listed in {signers}; nothing can be verified")
     manifest = (directory / MANIFEST).read_bytes()
+    # A revoked public key (one per line, OpenSSH public key format) never verifies, even while it is still listed as a signer.
+    revocations = ["-r", str(revoked)] if revoked and revoked.exists() and any(
+        l.strip() and not l.startswith("#") for l in revoked.read_text().splitlines()) else []
     for principal in (line.split()[0] for line in entries):
         done = subprocess.run(
             ["ssh-keygen", "-Y", "verify", "-f", str(signers), "-I", principal, "-n", NAMESPACE,
-             "-s", str(directory / SIGNATURE)], input=manifest, capture_output=True)
+             "-s", str(directory / SIGNATURE), *revocations], input=manifest, capture_output=True)
         if done.returncode == 0:
             break
     else:
@@ -152,6 +156,7 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--key", type=Path)
     parser.add_argument("--signers", type=Path, default=SIGNERS)
+    parser.add_argument("--revoked", type=Path, default=REVOKED, help="public keys that must never verify (default integration/release-revoked)")
     parser.add_argument("--expect-revision")
     parser.add_argument("--expect-lock-sha256")
     parser.add_argument("--expect-archive-sha256")
@@ -162,7 +167,7 @@ def main():
             parser.error("sign needs --key")
         sign(args.directory, args.key)
     else:
-        verify(args.directory, args.signers)
+        verify(args.directory, args.signers, args.revoked)
         expect = {k: v for k, v in (("revision", args.expect_revision), ("lock", args.expect_lock_sha256),
                                     ("archive", args.expect_archive_sha256)) if v}
         problems = identity(args.directory, expect, args.repo)
