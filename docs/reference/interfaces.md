@@ -77,7 +77,7 @@ code and header.
 | `GET /health` | Liveness only. |
 | `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
 | `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
-| `POST /api/assess/{pilot,history,compare,verify,compat,retests}` | Read-only views of saved assessment documents sent in the body (see below). |
+| `POST /api/assess/{pilot,history,compare,verify,compat,retests,freshness,delivery,subscriptions,status}` | Read-only views of saved assessment documents sent in the body (see below). |
 | `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` | Read-only views of saved capability documents sent in the body (see below). |
 | `GET /api/ready`, `GET /api/metrics` | Readiness and counters. Only when an access token is set. |
 | `OPTIONS` | `204` for any path. |
@@ -95,8 +95,11 @@ campaigns. `graph` takes `?step=N` for saved `sbf-run` output. They read no file
 on the server, execute nothing and store nothing, and every one is subject to
 the same access token, origin, rate and body limits as the other `/api/` routes.
 A refused document is `400` with `{"error": ...}`; a wrong method is `405`.
-Monitor freshness and delivery state read local state files, so they stay
-command-line only.
+`freshness` takes `{"state", "latest_finalized_slot"?}`, `delivery` takes the
+ledger, `subscriptions` takes the monitor state, and `status` takes
+`{"state", "ledger"?}`. Sending, subscribing, polling, signing and key creation
+change state or use keys, so they stay command-line only
+(`tokenscope monitor`).
 
 The browser consumer's reference is the Web component's
 [HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/http-contract-v1.md)

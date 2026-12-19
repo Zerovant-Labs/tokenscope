@@ -68,7 +68,7 @@ If any scenario does not complete, no campaign is written for that target; the w
 
 ## Read-only HTTP views
 
-`tokenscope serve` also answers `POST /api/assess/{pilot,history,compare,verify,compat,retests}` and `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` with the same versioned JSON (or text with `?format=text`) as the commands, for a saved document sent in the body. They read no file on the server and execute nothing. See the [HTTP interface](../reference/interfaces.md#http-interface).
+`tokenscope serve` also answers `POST /api/assess/{pilot,history,compare,verify,compat,retests,freshness,delivery,subscriptions,status}` and `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` with the same versioned JSON (or text with `?format=text`) as the commands, for a saved document sent in the body. They read no file on the server and execute nothing. See the [HTTP interface](../reference/interfaces.md#http-interface).
 
 ## The TUI pages
 
@@ -87,4 +87,4 @@ Scan's local monitoring operations and synthetic report signing. Nothing reaches
 | `monitor keygen --seed-file F --key-id synthetic-NAME` | Creates an owner-only synthetic seed file (never overwritten, never printed) and the entry for a signers file. |
 | `monitor sign REPORT --key-id synthetic-NAME --seed-file F` | Signs a saved report. Refuses a key id that does not start with `synthetic-` and a seed that is not marked `SYNTHETIC`. Check the result with `assess verify`. |
 
-`tui --assess DIR` adds Subscriptions and Delivery status pages for a `monitor-state.json`. The HTTP views stay read-only: nothing here is available over HTTP.
+`tui --assess DIR` adds Subscriptions and Delivery status pages for a `monitor-state.json`. The HTTP views stay read-only: only the read views (`subscriptions`, `status`) are served; sending, polling, signing and key creation are command line only.

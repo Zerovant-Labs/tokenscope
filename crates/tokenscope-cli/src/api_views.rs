@@ -20,7 +20,18 @@ pub(crate) struct View {
 /// A refusal: HTTP status and message. 404 for an unknown view, 400 for a document that is refused.
 pub(crate) type Refusal = (u16, String);
 
-const ASSESS: &[&str] = &["pilot", "history", "compare", "verify", "compat", "retests"];
+const ASSESS: &[&str] = &[
+    "pilot",
+    "history",
+    "compare",
+    "verify",
+    "compat",
+    "retests",
+    "freshness",
+    "delivery",
+    "subscriptions",
+    "status",
+];
 const CAPABILITIES: &[&str] = &[
     "graph",
     "chain",
@@ -116,6 +127,24 @@ pub(crate) fn view(path: &str, query: &str, body: &[u8], now: u64) -> Result<Vie
         ("assess", "compat") => {
             let m = object(body)?;
             product_view(product::compat_report(&member(&m, "scope")?))
+        }
+        ("assess", "freshness") => {
+            let m = object(body)?;
+            let slot = m.get("latest_finalized_slot").and_then(Value::as_u64);
+            product_view(product::monitor_freshness_bytes(
+                &member(&m, "state")?,
+                slot,
+            ))
+        }
+        ("assess", "delivery") => product_view(product::delivery_state_bytes(body)),
+        ("assess", "subscriptions") => product_view(product::subscriptions_bytes(body)),
+        ("assess", "status") => {
+            let m = object(body)?;
+            let ledger = m.get("ledger").map(|_| member(&m, "ledger")).transpose()?;
+            product_view(product::delivery_status_bytes(
+                &member(&m, "state")?,
+                ledger.as_deref(),
+            ))
         }
         ("assess", "retests") => product_view(product::retest_ledger(body)),
         ("capabilities", "graph") => {
@@ -236,6 +265,30 @@ mod tests {
                 "tokenscope-scan",
             ),
             (
+                "/api/assess/subscriptions",
+                "",
+                serde_json::to_vec(&doc("monitor/state-four-subscriptions.json")).unwrap(),
+                "tokenscope-scan.subscriptions",
+            ),
+            (
+                "/api/assess/status",
+                "",
+                body(&[("state", doc("monitor/state-four-subscriptions.json"))]),
+                "tokenscope-scan.delivery-status",
+            ),
+            (
+                "/api/assess/freshness",
+                "",
+                body(&[("state", doc("monitor-state.json"))]),
+                "tokenscope-scan.monitor-freshness",
+            ),
+            (
+                "/api/assess/delivery",
+                "",
+                serde_json::to_vec(&doc("delivery-state.json")).unwrap(),
+                "tokenscope-scan.delivery-state",
+            ),
+            (
                 "/api/capabilities/graph",
                 "",
                 serde_json::to_vec(&doc("invocation-graph.json")).unwrap(),
@@ -341,7 +394,9 @@ mod tests {
     fn route_names_are_exact() {
         assert!(is_view_path("/api/assess/pilot"));
         assert!(!is_view_path("/api/assess/"));
-        assert!(!is_view_path("/api/assess/freshness"));
+        assert!(is_view_path("/api/assess/freshness"));
+        assert!(!is_view_path("/api/assess/poll"));
+        assert!(!is_view_path("/api/assess/send"));
         assert!(!is_view_path("/api/capabilities/../scan"));
         assert!(!is_view_path("/api/scan"));
     }
