@@ -16,7 +16,7 @@
 | Local checks and CI scope | [Local verification and what hosted CI runs](local-verification.md). |
 | Local demonstration | [One command](guides/local-demo.md): stack, synthetic reviewer, engagement, review, remediation, retest, withdrawal, sanitized package. |
 | Pilot walkthrough | [Scripted synthetic pilot flow](guides/pilot-walkthrough.md): findings, evidence review, remediation and retest. |
-| Product website | Static site in `site/`, built offline by `scripts/build-site.py` from recorded component data (`site/data/SOURCES.json`). Nothing is published or hosted. |
+| Product website | Static site in `site/`, built offline by `scripts/build-site.py` from recorded component data (`site/data/SOURCES.json`); [deployment preparation](site-deployment.md) (domain, security headers, nginx). Nothing is published or hosted. |
 | Verification records | [V08 applicability and required-property parity](development-status.md#v08--applicability-and-required-property-parity), [V09 import and report accuracy](development-status.md#v09--ui-import-and-report-accuracy), and [safe text rendering](development-status.md#d-v09-1--safe-text-rendering-corrected-across-the-composed-product). |
 | Performance and verification | [Benchmarks](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/benchmarks.md) for measured runtime and memory, [CI workflow](../.github/workflows/ci.yml) for checks, and [release candidate](release-candidate.md) for distribution evidence. |
 | Project maintenance | [Contributing](../CONTRIBUTING.md), [changelog](../CHANGELOG.md), [development status](development-status.md), and [roadmap](roadmap.md). |
