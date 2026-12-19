@@ -110,6 +110,34 @@ class FromWalkthrough(unittest.TestCase):
     def test_unclosed_finding_is_refused(self):
         self.refused(lambda w: w["findings"][0].update(final_status="open"), "not closed")
 
+    def signed(self, web):
+        ids = web["pilot_report_ids"]
+        web["authenticity"] = [{"pilot_report_id": i, "status": "authenticated", "key_id": "k1", "signer": "synthetic", "signed_at": 1, "current": "authenticated"} for i in ids]
+        web["signer_set_id"] = "sgs_1"
+        web["monitoring"] = {"subscription_id": "mon_1", "deliveries": [
+            {"delivery_id": "s:1", "content_sha256": "a" * 64, "status": "accepted"}, {"delivery_id": "s:2", "content_sha256": "b" * 64, "status": "accepted"}],
+            "last_sequence": 2, "retest_request_states": ["approved_not_run"]}
+
+    def test_signed_and_monitored_run_is_consistent(self):
+        web = json.loads((FIX / "web-walkthrough.json").read_text())
+        self.signed(web)
+        self.assertEqual(self.problems(self.build(web)), [])
+
+    def test_origin_and_monitoring_faults_are_refused(self):
+        cases = [(lambda w: w["authenticity"][0].update(status="rejected"), "rejected"),
+                 (lambda w: w["authenticity"][1].update(status="unauthenticated"), "not authenticated"),
+                 (lambda w: w["authenticity"].reverse(), "authenticity records do not name"),
+                 (lambda w: w["authenticity"][0].update(key_id=None), "without a key"),
+                 (lambda w: w["monitoring"].update(last_sequence=1), "last sequence"),
+                 (lambda w: w["monitoring"]["retest_request_states"].append("approved"), "nothing here runs a retest"),
+                 (lambda w: w["monitoring"]["deliveries"][0].update(content_sha256="x"), "no content digest")]
+        for mutate, text in cases:
+            web = json.loads((FIX / "web-walkthrough.json").read_text())
+            self.signed(web)
+            mutate(web)
+            found = self.problems(self.build(web))
+            self.assertTrue(any(text in x for x in found), (text, found))
+
     def test_same_report_twice_shows_no_remediation(self):
         found = self.problems(self.build(r2=FIX / "pilot-report-1.json"))
         self.assertTrue(found)

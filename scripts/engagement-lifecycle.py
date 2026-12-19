@@ -35,6 +35,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import sys
 import tempfile
 from contextlib import redirect_stdout
@@ -185,6 +186,48 @@ def build_from_walkthrough(root, web, path1, path2):
             "records": {"intake": intake, "review": review, "report_v1": report_v1, "retest": retest, "report_v2": report_v2, "withdrawal": withdrawal}}
 
 
+def authenticity_problems(web):
+    """When Web recorded how each report's origin was established: it must name the recorded reports, and a signed run must be authenticated."""
+    entries = web.get("authenticity")
+    if entries is None:
+        return []
+    p = []
+    if [e.get("pilot_report_id") for e in entries] != web["pilot_report_ids"]:
+        p.append("the authenticity records do not name the pilot reports that were recorded, in order")
+    for e in entries:
+        if e.get("status") not in ("authenticated", "unauthenticated"):
+            p.append(f"report {e.get('pilot_report_id')}: origin is {e.get('status')!r}; a rejected report must not be part of an engagement")
+        elif e["status"] == "authenticated" and not (e.get("key_id") and e.get("signer") and e.get("signed_at")):
+            p.append(f"report {e.get('pilot_report_id')}: authenticated without a key, signer and signing time")
+    if web.get("signer_set_id") and any(e.get("status") != "authenticated" for e in entries):
+        p.append("a signer set was registered but a report is not authenticated")
+    return p
+
+
+def monitoring_problems(web):
+    """When monitor events were delivered: sequences ordered, acknowledged, and any retest request left approved but not run."""
+    m = web.get("monitoring")
+    if not m:
+        return []
+    p, seen = [], []
+    for d in m.get("deliveries", []):
+        try:
+            seen.append((int(str(d["delivery_id"]).rsplit(":", 1)[1]), d["status"]))
+        except (KeyError, ValueError, IndexError):
+            p.append("a delivery has no '<subscription>:<sequence>' id or no acknowledgement status")
+            continue
+        if not re.fullmatch(r"[0-9a-f]{64}", str(d.get("content_sha256", ""))):
+            p.append(f"delivery {d.get('delivery_id')}: no content digest")
+    accepted = [n for n, st in seen if st == "accepted"]
+    if not accepted:
+        p.append("no monitor event was accepted")
+    elif accepted != sorted(accepted) or m.get("last_sequence") != max(accepted):
+        p.append("the receiver's last sequence is not the highest accepted sequence, or acceptances are out of order")
+    if any(st != "approved_not_run" for st in m.get("retest_request_states", [])):
+        p.append("a retest request is in a state other than approved_not_run: nothing here runs a retest")
+    return p
+
+
 def walkthrough_consistency(world):
     """Links that only exist when real records are used: the identifiers and digests Web and Scan produced."""
     w, p = world["walkthrough"], []
@@ -219,6 +262,8 @@ def walkthrough_consistency(world):
             p.append(f"finding {f['key']}: its review, remediation or retest id is not among those recorded")
         if f["final_status"] != "closed":
             p.append(f"finding {f['key']} is {f['final_status']}, not closed")
+    p.extend(authenticity_problems(web))
+    p.extend(monitoring_problems(web))
     if r["retest"]["finding_id"] not in keys or {x["id"] for x in r["review"]["findings"]} != keys:
         p.append("the review and retest records do not carry the same finding keys as Web")
     if {finding_key(f) for f in reports[1]["findings"]} != keys:
