@@ -17,7 +17,8 @@ staging bring-up; Scan's pilot binary), with synthetic accounts and disposable k
   5  package     writes the sanitized assessment package (reports, run result, lifecycle records, a manifest with digests, a README) to --out
   6  shutdown    stops only what this run started
 
-Data safety: --home (default ~/.tokenscope-staging) is reused if it exists, never reset or deleted. Run again and the existing stack data
+Isolation: --instance NAME gives a stack its own data directory and a free block of ports, so agents can each run one without touching another's.
+It never stops a process it did not start. Data safety: --home (default ~/.tokenscope-staging) is reused if it exists, never reset or deleted. Run again and the existing stack data
 is kept; the workflow adds a new synthetic engagement. A stack that was already running is left running. Nothing is published, sent or
 deployed; no real customer, credential or production system is involved. A passing run shows the workflow runs and its records agree;
 it does not show an assessment was good, and a person still approves any real report.
@@ -61,18 +62,67 @@ def stack_running(api, env):
     return code == 0 and bool(re.search(r"\bup\b|running", out, re.I)) and not re.search(r"\b(down|stopped|not running)\b", out, re.I)
 
 
-STACK_PORTS = {"customer API": 41901, "Keycloak": 41080, "Keycloak management": 41090, "OpenBao": 41200, "PostgreSQL": 41432}
+# The stack's ports and their offsets from STAGING_PORT_BASE (Web's staging/stack.mjs PORT_TABLE), with the standard defaults.
+PORT_OFFSETS = {"customer API": 0, "Keycloak": 1, "Keycloak management": 2, "OpenBao": 3, "OpenBao cluster": 4, "PostgreSQL": 5}
+STANDARD_PORTS = {"customer API": 41901, "Keycloak": 41080, "Keycloak management": 41090, "OpenBao": 41200, "OpenBao cluster": 41201, "PostgreSQL": 41432}
+SAVED_NAMES = {"api": "customer API", "keycloak": "Keycloak", "keycloak_management": "Keycloak management", "openbao": "OpenBao",
+               "openbao_cluster": "OpenBao cluster", "postgres": "PostgreSQL"}
+BLOCK = 20  # Web asks for 20 free ports from the base
+STACK_PORTS = dict(STANDARD_PORTS)
+
+
+def listening(port):
+    with socket.socket() as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
 def ports_in_use():
-    """Staging ports something is already listening on. The ports are fixed, so another stack (this home's or any other) blocks a start."""
-    busy = []
-    for name, port in STACK_PORTS.items():
-        with socket.socket() as sock:
-            sock.settimeout(0.5)
-            if sock.connect_ex(("127.0.0.1", port)) == 0:
-                busy.append(f"{name} ({port})")
-    return busy
+    """Stack ports something is already listening on. Another stack (this home's or any other) holding one blocks a start."""
+    return [f"{name} ({port})" for name, port in STACK_PORTS.items() if listening(port)]
+
+
+def saved_ports(home):
+    """The ports a home was set up with (config/ports.json), or None. A home keeps its ports, so they decide."""
+    try:
+        data = json.loads((home / "config" / "ports.json").read_text())
+        return {SAVED_NAMES[k]: int(v) for k, v in data.items() if k in SAVED_NAMES}
+    except (OSError, ValueError):
+        return None
+
+
+def free_block(low=42000, high=60000, taken=()):
+    """The first start in [low, high) whose BLOCK consecutive ports nothing listens on and the OS lets us bind, starting
+    from a random point so two agents asking at once rarely choose the same block. Bound and released: the choice is a
+    check, not a reservation, and the stack's own preflight still refuses a block that is taken by the time it starts."""
+    import random
+    span = high - low - BLOCK
+    start = random.randrange(span)
+    for i in range(span):
+        base = low + (start + i) % span
+        if any(abs(base - t) < BLOCK for t in taken):
+            continue
+        ok = True
+        for port in range(base, base + BLOCK):
+            with socket.socket() as sock:
+                try:
+                    sock.bind(("127.0.0.1", port))
+                except OSError:
+                    ok = False
+                    break
+        if ok:
+            return base
+    return None
+
+
+def planned_ports(home, base):
+    """Ports the stack will use: the home's saved ones, else base + offsets, else the standard ports."""
+    saved = saved_ports(home)
+    if saved:
+        return {**STANDARD_PORTS, **saved}
+    if base is not None:
+        return {name: base + off for name, off in PORT_OFFSETS.items()}
+    return dict(STANDARD_PORTS)
 
 
 def secrets_in(text):
@@ -83,10 +133,20 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--scan-bin", type=Path, required=True)
     ap.add_argument("--web-checkout", type=Path, required=True)
-    ap.add_argument("--home", type=Path, default=Path.home() / ".tokenscope-staging", help="staging data directory (reused, never reset)")
+    ap.add_argument("--home", type=Path, default=None, help="staging data directory (reused, never reset; default ~/.tokenscope-staging, or ~/.tokenscope-staging-NAME with --instance)")
+    ap.add_argument("--instance", metavar="NAME", help="an isolated stack: its own data directory and a free block of 20 ports chosen for it, so several agents can run demonstrations side by side")
+    ap.add_argument("--port-base", type=int, help="place the stack's ports at this base (needs 20 free ports; a home that was already set up keeps its own ports)")
     ap.add_argument("--out", type=Path, default=Path("demo-package"), help="where the sanitized package is written (must be new or empty)")
     ap.add_argument("--keep-running", action="store_true", help="leave the stack running afterwards")
     a = ap.parse_args(argv)
+    if a.instance is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", a.instance):
+        say("--instance is a name of letters, digits, - and _ (at most 32)")
+        return 2
+    if a.home is None:
+        a.home = Path.home() / (f".tokenscope-staging-{a.instance}" if a.instance else ".tokenscope-staging")
+    if a.port_base is not None and not 1024 <= a.port_base <= 65535 - BLOCK:
+        say(f"--port-base must be from 1024 to {65535 - BLOCK}")
+        return 2
     api = a.web_checkout / "services/customer-api"
     for what, p in (("Scan pilot binary", a.scan_bin), ("Web staging bring-up", api / "staging/bringup.mjs"), ("node", None)):
         if p is not None and not p.exists():
@@ -100,6 +160,16 @@ def main(argv=None):
         return 2
     a.out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, STAGING_HOME=str(a.home))
+    base = a.port_base
+    if base is None and a.instance and not saved_ports(a.home):
+        base = free_block()
+        if base is None:
+            say("no free block of 20 ports found; give --port-base")
+            return 2
+    if base is not None and not saved_ports(a.home):
+        env["STAGING_PORT_BASE"] = str(base)
+    STACK_PORTS.clear()
+    STACK_PORTS.update(planned_ports(a.home, base))
     pw = load("pilot-walkthrough")
     started = False
     try:
@@ -110,7 +180,7 @@ def main(argv=None):
             return 1
         say("   first and fixed program assessed; both reports match Web's stored copies")
 
-        say(f"2/6 stack: {a.home}")
+        say(f"2/6 stack: {a.home} (customer API port {STACK_PORTS['customer API']})")
         if stack_running(api, env):
             say("   already running: left as it is")
         else:
