@@ -15,6 +15,7 @@ use tokenscope_core::{
     Engine,
     isolated::{ProcessRunner, WorkerLimits, WorkerRequest, run_isolated_processes},
 };
+use tokenscope_invariants::PropertyRequirements;
 use tokenscope_model::{Campaign, Scenario};
 
 use crate::{EXIT_OK, commands::CliError};
@@ -128,6 +129,7 @@ pub(crate) fn observing(target: &str, limit: NonZeroUsize) -> Result<Engine, Cli
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     opts: &WorkerOptions,
+    declared: Option<(&Engine, PropertyRequirements)>,
     target: &str,
     seed: u64,
     extended: bool,
@@ -141,6 +143,18 @@ pub(crate) fn run(
     runner.args = vec!["scenario-worker".to_owned()];
     runner.extended_invariants = extended;
     runner.resources = opts.resources;
+    if let Some((engine, requirements)) = &declared {
+        // The same identity gate as an in-process declared run, before any worker starts.
+        engine
+            .verify_declared_identity(target, scenarios)
+            .map_err(|e| match e {
+                tokenscope_core::CheckedCampaignError::Preparation(_) => {
+                    CliError::Setup(e.to_string())
+                }
+                other => usage(other.to_string()),
+            })?;
+        runner.property_requirements = Some(requirements.clone());
+    }
     let limits = WorkerLimits {
         max_workers: opts.workers,
         scenario_timeout: opts.timeout,
@@ -161,6 +175,9 @@ pub(crate) fn run(
         std::fs::create_dir_all(out_dir).map_err(|e| CliError::Setup(e.to_string()))?;
         std::fs::write(&record, run.to_json())
             .map_err(|e| CliError::Setup(format!("{}: {e}", record.display())))?;
+        if let Some(reason) = &run.refused {
+            writeln!(out, "refused before any worker started: {reason}")?;
+        }
         writeln!(
             out,
             "incomplete: {} of {} scenarios did not complete; no campaign was written for {target}.{} Worker record: {}",
@@ -178,7 +195,21 @@ pub(crate) fn run(
         )?;
         return Ok(Outcome::Incomplete);
     }
-    let runs = run.completed().cloned().collect();
+    let mut runs: Vec<_> = run.completed().cloned().collect();
+    if declared.is_some() {
+        // As a checked in-process run does: a run with in-memory requirements has no identity claim to inherit.
+        for r in &mut runs {
+            if let Some(evidence) = r
+                .trace
+                .as_mut()
+                .and_then(|t| t.required_property_evidence.as_mut())
+            {
+                evidence
+                    .identity
+                    .get_or_insert(tokenscope_model::IdentityBinding::Unestablished);
+            }
+        }
+    }
     Ok(Outcome::Complete(Campaign::new(
         target.to_owned(),
         seed,
@@ -264,6 +295,7 @@ mod tests {
         let mut out = Vec::new();
         let outcome = run(
             &opts,
+            None,
             "demo-escrow-vulnerable",
             0,
             false,

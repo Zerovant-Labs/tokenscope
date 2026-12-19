@@ -954,8 +954,17 @@ fn run_campaigns(
             scenarios
         };
         let campaign = if let Some(opts) = &spec.workers {
+            let declared = match &spec.declaration {
+                Some(d) => Some((
+                    &engine,
+                    PropertyRequirements::from_profile(&d.profile)
+                        .map_err(|e| usage(e.to_string()))?,
+                )),
+                None => None,
+            };
             match crate::workers::run(
                 opts,
+                declared,
                 &t,
                 spec.seed,
                 spec.extended,

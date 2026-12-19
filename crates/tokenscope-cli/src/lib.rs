@@ -160,7 +160,7 @@ pub enum Command {
         /// Run each scenario in its own local worker process, up to this many at once (1-16). A scenario that
         /// crashes, exceeds `--scenario-timeout` or is cancelled is reported, and the evidence of the others is
         /// kept. Needs the built-in targets (no `--spec` or `--declaration`).
-        #[arg(long, value_name = "N", conflicts_with_all = ["config", "specs", "declaration", "coverage_limit"])]
+        #[arg(long, value_name = "N", conflicts_with_all = ["config", "specs", "coverage_limit"])]
         workers: Option<usize>,
         /// With `--workers`: wall-clock deadline for one scenario in one attempt, in seconds.
         #[arg(

@@ -565,3 +565,78 @@ fn a_report_can_carry_the_read_only_analysis_and_a_view_shows_any_analysis_docum
     }
     fs::remove_dir_all(dir).ok();
 }
+
+/// A reviewed declaration sample from the bootstrapped Framework fixtures, if any are present.
+fn declaration_sample() -> Option<PathBuf> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/components/framework");
+    fs::read_dir(root).ok()?.flatten().find_map(|e| {
+        let p = e
+            .path()
+            .join("fixtures/declaration-identity/declaration-v1.json");
+        p.is_file().then_some(p)
+    })
+}
+
+#[test]
+fn a_declared_run_gives_the_same_campaign_with_isolated_workers() {
+    let Some(sample) = declaration_sample() else {
+        eprintln!(
+            "skipped: bootstrap the pinned Framework samples (scripts/bootstrap-components.py)"
+        );
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("ts-declared-workers-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    // The sample's lock digest is synthetic; the build states the one it prepared, and the declaration is made to match.
+    let declaration = dir.join("declaration.json");
+    fs::copy(&sample, &declaration).unwrap();
+    let try_run = |out: &str, extra: &[&str]| {
+        let d = declaration.to_str().unwrap();
+        let o = dir.join(out);
+        run_cmd(
+            &[
+                &[
+                    "--target",
+                    "demo-escrow-corrected",
+                    "--count",
+                    "0",
+                    "--declaration",
+                    d,
+                    "--out",
+                    o.to_str().unwrap(),
+                ][..],
+                extra,
+            ]
+            .concat(),
+        )
+    };
+    let (mut a, mut _o, mut e) = try_run("a", &[]);
+    if a == 2 && e.contains("prepared `") {
+        let prepared = e
+            .split("prepared `")
+            .nth(1)
+            .unwrap()
+            .split('`')
+            .next()
+            .unwrap()
+            .to_owned();
+        let mut doc: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&declaration).unwrap()).unwrap();
+        doc["runtime"]["dependency_lock_sha256"] = serde_json::json!(prepared);
+        fs::write(&declaration, doc.to_string()).unwrap();
+        fs::remove_dir_all(dir.join("a")).ok();
+        (a, _o, e) = try_run("a", &[]);
+    }
+    assert!(
+        a == 0 || a == 1,
+        "the declaration was refused by this build: {e}"
+    );
+    let (b, _, e) = try_run("b", &["--workers", "2"]);
+    assert_eq!(a, b, "{e}");
+    assert_eq!(
+        campaign_text(&dir.join("a")),
+        campaign_text(&dir.join("b")),
+        "the declared campaign is the same with workers (the sample declaration applies to no built-in scenario, so it records no evidence; worker-run evidence is covered in Framework)"
+    );
+    fs::remove_dir_all(dir).ok();
+}

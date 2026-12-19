@@ -56,7 +56,7 @@ control on synthetic accounts: it is not a result for any customer program.
 
 | Flag | Effect |
 | --- | --- |
-| `--workers N` | Each scenario runs in its own local worker process (this binary's hidden `scenario-worker` command), up to N at once (1-16). When every scenario completes the campaign is **byte-identical** to the in-process one (same id). Built-in targets only; refused with `--spec`, `--declaration`, `--config` or `--coverage-limit`. |
+| `--workers N` | Each scenario runs in its own local worker process (this binary's hidden `scenario-worker` command), up to N at once (1-16). When every scenario completes the campaign is **byte-identical** to the in-process one (same id). Built-in targets only; refused with `--spec`, `--config` or `--coverage-limit`. With `--declaration` the same identity check as an in-process declared run happens before any worker starts, the requirements go to each worker, and the campaign is the same one an in-process declared run gives. |
 | `--scenario-timeout SECONDS` | Wall-clock deadline for one scenario in one attempt (default 60). A scenario over it is killed with its process group and reported as `timed_out`. |
 | `--attempts N` | Attempts per scenario after a recoverable failure (1-3, default 2). |
 | `--journal DIR` | Each finished scenario is saved here as it completes, and ones already here are reused, so an interrupted run resumes. Use one directory per campaign configuration. |
