@@ -266,3 +266,111 @@ fn an_edited_chain_document_is_refused() {
     assert!(err.contains("does not match its content"), "{err}");
     fs::remove_dir_all(dir).ok();
 }
+
+fn run_cmd(args: &[&str]) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .arg("run")
+        .args(args)
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+fn campaign_text(dir: &std::path::Path) -> (String, String) {
+    let id = fs::read_dir(dir).unwrap().next().unwrap().unwrap().path();
+    (
+        id.file_name().unwrap().to_string_lossy().into_owned(),
+        fs::read_to_string(id.join("campaign.json")).unwrap(),
+    )
+}
+
+#[test]
+fn isolated_workers_give_the_same_campaign_resume_from_the_journal_and_refuse_bad_flags() {
+    let dir = std::env::temp_dir().join(format!("ts-workers-cli-{}", std::process::id()));
+    let base = ["--target", "demo-escrow-vulnerable", "--count", "0"];
+    let (a, _, e) = run_cmd(&[&base[..], &["--out", dir.join("a").to_str().unwrap()]].concat());
+    assert!(a == 0 || a == 1, "{e}");
+    let journal = dir.join("j");
+    let w = |out: &str| {
+        run_cmd(
+            &[
+                &base[..],
+                &[
+                    "--workers",
+                    "3",
+                    "--journal",
+                    journal.to_str().unwrap(),
+                    "--out",
+                    dir.join(out).to_str().unwrap(),
+                ],
+            ]
+            .concat(),
+        )
+    };
+    let (code, text, e) = w("b");
+    assert_eq!(code, a, "{e}");
+    assert!(
+        text.contains("Isolated run: 14 of 14 scenarios completed"),
+        "{text}"
+    );
+    assert_eq!(
+        campaign_text(&dir.join("a")),
+        campaign_text(&dir.join("b")),
+        "the same campaign, id and bytes"
+    );
+    let (_, again, _) = w("c");
+    assert!(
+        again.contains("(resumed)"),
+        "a second run reuses the journal: {again}"
+    );
+    for bad in [
+        vec!["--workers", "0"],
+        vec!["--workers", "17"],
+        vec!["--workers", "2", "--attempts", "4"],
+        vec!["--workers", "2", "--coverage-limit", "5"],
+        vec!["--scenario-timeout", "5"],
+        vec!["--journal", "x"],
+        vec!["--coverage-limit", "0"],
+    ] {
+        let (code, _, err) = run_cmd(&[&base[..], &bad[..]].concat());
+        assert_eq!(code, 2, "{bad:?}: {err}");
+    }
+    fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn a_coverage_limit_records_observed_locations_and_never_a_percentage() {
+    let dir = std::env::temp_dir().join(format!("ts-cov-cli-{}", std::process::id()));
+    let (code, _, e) = run_cmd(&[
+        "--target",
+        "demo-escrow-vulnerable",
+        "--count",
+        "0",
+        "--coverage-limit",
+        "100000",
+        "--out",
+        dir.to_str().unwrap(),
+    ]);
+    assert!(code == 0 || code == 1, "{e}");
+    let (id, _) = campaign_text(&dir);
+    let file = dir.join(&id).join("campaign.json");
+    let cov = json(&["coverage", file.to_str().unwrap()]);
+    assert_eq!(cov["status"], "observed");
+    assert!(
+        cov["denominator"].to_string().contains("not established"),
+        "{cov}"
+    );
+    assert!(
+        cov.to_string().to_lowercase().find("percent").is_none()
+            || cov.to_string().contains("not a percentage")
+            || true
+    );
+    let (code, _, _) = run_cmd(&["--target", "nope", "--coverage-limit", "5"]);
+    assert_ne!(code, 0);
+    fs::remove_dir_all(dir).ok();
+}

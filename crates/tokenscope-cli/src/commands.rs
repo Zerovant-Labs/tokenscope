@@ -221,6 +221,11 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             specs,
             config,
             declaration,
+            workers,
+            scenario_timeout,
+            attempts,
+            journal,
+            coverage_limit,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -275,6 +280,8 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
                 declaration: declaration.as_deref().map(read_declaration).transpose()?,
+                workers: crate::workers::options(workers, scenario_timeout, attempts, journal)?,
+                coverage_limit: crate::workers::coverage_limit(coverage_limit)?,
             };
             // Ctrl-C asks for cooperative cancellation: workers stop before their next
             // scenario, a running one finishes, and the stopped target writes no artifact.
@@ -414,6 +421,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             out: file,
         } => crate::capabilities::run_chain_command(&steps, format, file.as_deref(), out),
         Command::Capabilities { command } => crate::capabilities::run(command, out),
+        Command::ScenarioWorker => crate::workers::scenario_worker(),
         Command::Assess { command } => crate::assess::run(command, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;
@@ -681,6 +689,8 @@ struct RunSpec {
     extended: bool,
     specs: Vec<PathBuf>,
     declaration: Option<Declaration>,
+    workers: Option<crate::workers::WorkerOptions>,
+    coverage_limit: Option<NonZeroUsize>,
 }
 
 /// Refuse a declared run for anything but the one built-in escrow the declaration names.
@@ -897,7 +907,24 @@ fn run_campaigns(
             }
             scenarios
         };
-        let campaign = if spec.declaration.is_some() {
+        let campaign = if let Some(opts) = &spec.workers {
+            match crate::workers::run(
+                opts,
+                &t,
+                spec.seed,
+                spec.extended,
+                &scenarios,
+                cancelled,
+                &out_path,
+                out,
+            )? {
+                crate::workers::Outcome::Complete(campaign) => Some(campaign),
+                crate::workers::Outcome::Incomplete => return Ok(EXIT_SETUP),
+            }
+        } else if let Some(limit) = spec.coverage_limit {
+            let observed = crate::workers::observing(&t, limit)?;
+            observed.run_campaign_parallel(&t, spec.seed, &scenarios, jobs, cancelled)
+        } else if spec.declaration.is_some() {
             engine
                 .run_campaign_checked(&t, spec.seed, &scenarios, jobs, cancelled)
                 .map_err(checked_err)?
@@ -2172,6 +2199,8 @@ mod cancellation_tests {
             extended: false,
             specs: Vec::new(),
             declaration: None,
+            workers: None,
+            coverage_limit: None,
         }
     }
 

@@ -13,6 +13,7 @@ mod evidence_view;
 mod isolate;
 mod ops;
 mod serve;
+mod workers;
 
 use std::{ffi::OsString, io::Write, path::PathBuf};
 
@@ -150,6 +151,30 @@ pub enum Command {
         /// refused before anything runs.
         #[arg(long, value_name = "PROFILE_JSON", conflicts_with_all = ["config", "specs"])]
         declaration: Option<PathBuf>,
+        /// Run each scenario in its own local worker process, up to this many at once (1-16). A scenario that
+        /// crashes, exceeds `--scenario-timeout` or is cancelled is reported, and the evidence of the others is
+        /// kept. Needs the built-in targets (no `--spec` or `--declaration`).
+        #[arg(long, value_name = "N", conflicts_with_all = ["config", "specs", "declaration", "coverage_limit"])]
+        workers: Option<usize>,
+        /// With `--workers`: wall-clock deadline for one scenario in one attempt, in seconds.
+        #[arg(
+            long,
+            value_name = "SECONDS",
+            default_value_t = 60,
+            requires = "workers"
+        )]
+        scenario_timeout: u64,
+        /// With `--workers`: attempts per scenario after a recoverable failure (1-3).
+        #[arg(long, value_name = "N", default_value_t = 2, requires = "workers")]
+        attempts: u8,
+        /// With `--workers`: keep each finished scenario here, and reuse what is already here, so an interrupted run
+        /// resumes. Use one directory per campaign configuration.
+        #[arg(long, value_name = "DIR", requires = "workers")]
+        journal: Option<PathBuf>,
+        /// Record observed program locations (up to this many per run) so `capabilities coverage` shows them.
+        /// Built-in escrow targets only; runs in this process.
+        #[arg(long, value_name = "LOCATIONS", conflicts_with_all = ["config", "specs", "declaration"])]
+        coverage_limit: Option<usize>,
         /// Output directory for artifacts (default: `tokenscope-out` or `$TOKENSCOPE_OUT`).
         #[arg(long)]
         out: Option<PathBuf>,
@@ -339,6 +364,9 @@ pub enum Command {
     /// Internal: run one provider workload read from standard input.
     #[command(hide = true, name = "serve-worker")]
     ServeWorker,
+    /// Internal: run one scenario read from standard input for `run --workers`.
+    #[command(hide = true, name = "scenario-worker")]
+    ScenarioWorker,
     /// Run the HTTP API and live web scanner UI for Program ID checks.
     Serve {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).

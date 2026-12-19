@@ -20,7 +20,7 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
-tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
+tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616", features = ["sbf-coverage"] }
 tokenscope-executor = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
 tokenscope-invariants = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
 tokenscope-model = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
