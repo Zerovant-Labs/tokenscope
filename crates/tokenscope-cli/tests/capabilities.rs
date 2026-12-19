@@ -123,3 +123,25 @@ fn graph_reads_a_real_sbf_run_step_and_says_privilege_was_not_observed() {
     assert_eq!(code, 2);
     assert!(err.contains("there are 2"), "{err}");
 }
+
+#[test]
+fn the_real_mollusk_comparison_is_incomparable_and_keeps_both_outcomes() {
+    for (file, reported) in [
+        ("runtime-comparison-corrected.json", "reported=5"),
+        ("runtime-comparison-faulty.json", "reported=6"),
+    ] {
+        let (code, text, err) = run(&["runtimes", &ex(file)]);
+        assert_eq!(code, 0, "{err}");
+        assert!(
+            text.contains("incomparable (version, lock), outcomes not compared"),
+            "{text}"
+        );
+        assert_eq!(
+            text.matches(reported).count(),
+            2,
+            "both recorded outcomes are shown: {text}"
+        );
+        let j = json(&["runtimes", &ex(file)]);
+        assert!(j["comparison"].get("outcomes_equal").is_none());
+    }
+}
