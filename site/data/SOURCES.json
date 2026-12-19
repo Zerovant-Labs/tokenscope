@@ -3,9 +3,9 @@
   "files": {
     "site/data/claims.json": {
       "from": "Zerovant-Labs/tokenscope-framework docs/claims.json",
-      "commit": "501c0a315c3bef4af854c7b5b457ff47cfa29434",
+      "commit": "5804a996375b5ede850378764d79499537868176",
       "how": "scripts/export-claims.py (checked against the two source documents in that repository)",
-      "sha256": "5b56848be4bd4b1e5a016194a8c75fe3ab662a4349af024b4c716fb40025e311"
+      "sha256": "e2fe489a515ed330157ed611b7588acf03eb18a43331f19e288ae4d564a9c5b9"
     },
     "site/data/pilot/scope.json": {
       "from": "Zerovant-Labs/tokenscope-scan fixtures/pilot/scope.json",
