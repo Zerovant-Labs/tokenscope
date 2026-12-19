@@ -14,6 +14,7 @@ Runnable inputs are in [`examples/assess/`](../../examples/assess/).
 | `verify` | Is a signed report authentic? Exit code 1 unless authenticated. `--at` fixes the time keys are judged at. | `tokenscope assess verify examples/assess/signed-pilot-report.json --signers examples/assess/signers.json` |
 | `compat` | Wallet, custody, issuer-policy and extension compatibility, and account resolution, of a synthetic scope. | `tokenscope assess compat examples/assess/compat-scope.json` |
 | `freshness` | How stale are a monitor's observations, and what about them is authenticated? `--latest-slot` gives the lag. | `tokenscope assess freshness examples/assess/monitor-state.json --latest-slot 999999999` |
+| `delivery` | What a monitor sender has delivered: acknowledged count, resends after a kill, replays not counted twice, and where each fact came from. | `tokenscope assess delivery examples/assess/delivery-state.json` |
 | `retests` | Retests a person approved from monitoring. Nothing is ever run. | `tokenscope assess retests examples/assess/retest-ledger.json` |
 
 Exit codes: 0 success, 1 `verify` not authenticated, 2 unreadable or invalid input.

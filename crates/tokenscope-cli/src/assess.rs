@@ -94,6 +94,14 @@ pub enum AssessCommand {
         #[arg(long, value_enum, default_value = "text")]
         format: AssessFormat,
     },
+    /// Delivery state of a monitor sender: what was acknowledged, what is pending, and where each fact came from.
+    Delivery {
+        /// Sender ledger file (written by the Scan monitor sender).
+        ledger: PathBuf,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: AssessFormat,
+    },
     /// Human-approved retest requests recorded from monitoring. Nothing is ever run.
     Retests {
         /// Retest ledger JSON.
@@ -197,9 +205,92 @@ pub(crate) fn run(command: AssessCommand, out: &mut dyn Write) -> Result<i32, Cl
         } => {
             print(product::monitor_freshness(&state, latest_slot), format, out)?;
         }
+        AssessCommand::Delivery { ledger, format } => {
+            read(&ledger)?;
+            print(product::delivery_state(&ledger), format, out)?;
+        }
         AssessCommand::Retests { ledger, format } => {
             print(product::retest_ledger(&read(&ledger)?), format, out)?;
         }
     }
     Ok(EXIT_OK)
+}
+
+/// One page per result that the files in `dir` allow, by the standard example names. Each page is exactly the text the
+/// matching `assess` command prints. A page that cannot be produced says why instead of being left out, so a bad file
+/// is visible. At least one standard file must be present.
+pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliError> {
+    let file = |name: &str| {
+        let p = dir.join(name);
+        p.is_file().then_some(p)
+    };
+    let page = |name: &str, r: Result<ProductOutput, CliError>| {
+        let text = match r {
+            Ok(o) => o.text.trim_end().to_owned(),
+            Err(e) => format!("Could not be shown: {e}"),
+        };
+        (name.to_owned(), text)
+    };
+    let facade =
+        |r: Result<ProductOutput, ProductError>| r.map_err(|e| CliError::Usage(e.to_string()));
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|e| CliError::Setup(e.to_string()))?
+        .as_secs();
+    let mut pages = Vec::new();
+    if let (Some(scope), Some(scan)) = (file("pilot-scope.json"), file("pilot-scan.json")) {
+        pages.push(page(
+            "Pilot",
+            read(&scope).and_then(|s| facade(product::pilot_report(&s, &read(&scan)?))),
+        ));
+    }
+    if let Some(h) = file("history.json") {
+        pages.push(page(
+            "History",
+            read(&h).and_then(|b| facade(product::lifecycle_history(&b, None))),
+        ));
+    }
+    if let (Some(a), Some(b)) = (
+        file("pilot-report-earlier.json"),
+        file("pilot-report-later.json"),
+    ) {
+        pages.push(page(
+            "Compare",
+            read(&a).and_then(|x| facade(product::lifecycle_compare(&x, &read(&b)?))),
+        ));
+    }
+    if let (Some(d), Some(s)) = (file("signed-pilot-report.json"), file("signers.json")) {
+        pages.push(page(
+            "Authenticity",
+            read(&d).and_then(|x| facade(product::verify_signed(&x, &read(&s)?, now))),
+        ));
+    }
+    if let Some(c) = file("compat-scope.json") {
+        pages.push(page(
+            "Compatibility",
+            read(&c).and_then(|b| facade(product::compat_report(&b))),
+        ));
+    }
+    if let Some(m) = file("monitor-state.json") {
+        pages.push(page(
+            "Freshness",
+            facade(product::monitor_freshness(&m, None)),
+        ));
+    }
+    if let Some(l) = file("delivery-state.json") {
+        pages.push(page("Delivery", facade(product::delivery_state(&l))));
+    }
+    if let Some(r) = file("retest-ledger.json") {
+        pages.push(page(
+            "Retests",
+            read(&r).and_then(|b| facade(product::retest_ledger(&b))),
+        ));
+    }
+    if pages.is_empty() {
+        return Err(CliError::Usage(format!(
+            "{}: none of the standard assessment files are here (see docs/guides/assess.md)",
+            dir.display()
+        )));
+    }
+    Ok(pages)
 }

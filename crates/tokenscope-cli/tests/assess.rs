@@ -99,3 +99,47 @@ fn verify_exits_one_unless_authenticated() {
     assert_eq!(code, 1);
     assert!(text.contains("REJECTED"));
 }
+
+#[test]
+fn delivery_shows_acknowledged_events_and_provenance() {
+    let (text, json) = both(&["delivery", &ex("delivery-state.json")]);
+    assert!(text.contains("acknowledged 5 deliveries"));
+    assert!(text.contains("does not authenticate the observation"));
+    assert_eq!(json["schema"], "tokenscope-scan.delivery-state.v1");
+    assert_eq!(json["acknowledged"], 5);
+}
+
+fn tui(args: &[&str]) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .arg("tui")
+        .args(args)
+        .env_remove("RUST_LOG")
+        .output()
+        .expect("spawn tokenscope");
+    (
+        o.status.code().expect("exit code"),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn tui_assess_snapshot_shows_the_same_text_as_the_command() {
+    let dir = ex("");
+    let (code, page, err) = tui(&["--assess", &dir, "--snapshot", "7"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(page.contains("[7 Delivery]"));
+    assert!(page.contains("acknowledged 5 deliveries"));
+    assert!(page.contains("read-only"));
+}
+
+#[test]
+fn tui_assess_refuses_a_bad_page_an_empty_directory_and_mixed_options() {
+    let dir = ex("");
+    let (code, _, err) = tui(&["--assess", &dir, "--snapshot", "99"]);
+    assert_eq!(code, 2, "{err}");
+    let (code, _, _) = tui(&["--assess", env!("CARGO_MANIFEST_DIR"), "--snapshot", "1"]);
+    assert_eq!(code, 2);
+    let (code, _, _) = tui(&["--assess", &dir, "--seed", "1"]);
+    assert_eq!(code, 2);
+}

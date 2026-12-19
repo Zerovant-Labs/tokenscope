@@ -288,6 +288,14 @@ pub enum Command {
             conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare"]
         )]
         spec: Option<PathBuf>,
+        /// Show assessment results read-only from a directory of saved synthetic files, one page per result
+        /// (see `tokenscope assess`). `--snapshot` takes a page number. Nothing runs and nothing is written.
+        #[arg(
+            long,
+            value_name = "DIR",
+            conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare", "spec"]
+        )]
+        assess: Option<PathBuf>,
     },
     /// Manage the regression corpus.
     Corpus {

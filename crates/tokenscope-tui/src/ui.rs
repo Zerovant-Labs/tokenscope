@@ -422,6 +422,50 @@ fn listed<T>(lines: &mut Vec<Line<'static>>, items: &[T], row: impl Fn(usize, &T
 
 /// A read-only configuration preview. Every value from the spec goes through [`plain`] or
 /// [`kv`], which escape it.
+/// Assessment pages: a tab row, the current page's text, and a footer. Read-only.
+fn document(frame: &mut Frame, app: &App, doc: &crate::app::DocumentView) {
+    let [header, body, footer] = Layout::vertical([
+        Constraint::Length(3),
+        Constraint::Min(5),
+        Constraint::Length(1),
+    ])
+    .areas(frame.area());
+    let selected = doc.page.min(doc.pages.len().saturating_sub(1));
+    let title = format!("TokenScope assessment - {}", safe(&doc.source));
+    let names: Vec<String> = doc
+        .pages
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            if i == selected {
+                format!("[{} {}]", i + 1, safe(&p.name))
+            } else {
+                format!("{} {}", i + 1, safe(&p.name))
+            }
+        })
+        .collect();
+    frame.render_widget(
+        Tabs::new(names)
+            .select(selected)
+            .block(block(title))
+            .highlight_style(Style::default().add_modifier(Modifier::BOLD | Modifier::UNDERLINED)),
+        header,
+    );
+    let (name, lines) = match doc.pages.get(selected) {
+        Some(page) => (
+            page.name.clone(),
+            page.text.lines().map(plain).collect::<Vec<_>>(),
+        ),
+        None => (
+            "none".into(),
+            vec![plain("No assessment files were found.")],
+        ),
+    };
+    frame.render_widget(para(lines, name, app.scroll), body);
+    let hint = "1-9/Tab/h/l pages  j/k PgUp/PgDn scroll  q quit  (read-only)";
+    frame.render_widget(footer_line(app, hint, footer.width), footer);
+}
+
 fn preview(frame: &mut Frame, app: &App, preview: &SpecPreview) {
     let [body, footer] =
         Layout::vertical([Constraint::Min(5), Constraint::Length(1)]).areas(frame.area());
@@ -528,6 +572,10 @@ fn preview(frame: &mut Frame, app: &App, preview: &SpecPreview) {
 
 /// Draw the whole UI.
 pub fn draw(frame: &mut Frame, app: &App) {
+    if let Some(doc) = &app.document {
+        document(frame, app, doc);
+        return;
+    }
     if let Some(spec) = &app.preview {
         preview(frame, app, spec);
         return;

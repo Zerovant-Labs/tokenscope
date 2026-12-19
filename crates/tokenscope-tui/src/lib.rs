@@ -11,7 +11,7 @@ pub mod driver;
 pub mod runner;
 pub mod ui;
 
-pub use app::{App, Command, Options, Screen};
+pub use app::{App, Command, DocumentPage, DocumentView, Options, Screen};
 pub use driver::{
     render_to_string, run_interactive, run_interactive_saved, snapshot, snapshot_saved,
 };

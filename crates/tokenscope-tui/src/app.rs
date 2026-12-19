@@ -198,6 +198,26 @@ pub struct SpecPreview {
     pub lock_sha256: String,
 }
 
+/// One page of an assessment view: a name and the text a product facade returned.
+#[derive(Debug, Clone)]
+pub struct DocumentPage {
+    /// Tab title.
+    pub name: String,
+    /// The rendered text. Shown as given, with control characters escaped.
+    pub text: String,
+}
+
+/// Read-only pages of assessment results (pilot, history, authenticity, compatibility, monitoring).
+#[derive(Debug, Clone)]
+pub struct DocumentView {
+    /// Where the pages came from, shown in the title.
+    pub source: String,
+    /// The pages, in tab order.
+    pub pages: Vec<DocumentPage>,
+    /// Current page.
+    pub page: usize,
+}
+
 /// Full UI state.
 #[derive(Debug)]
 pub struct App {
@@ -259,6 +279,8 @@ pub struct App {
     pub comparison: Option<Box<Comparison>>,
     /// Set for a configuration preview. Display only, like [`App::saved`].
     pub preview: Option<Box<SpecPreview>>,
+    /// Set for an assessment view. Display only.
+    pub document: Option<Box<DocumentView>>,
 }
 
 impl App {
@@ -294,6 +316,59 @@ impl App {
             saved: None,
             comparison: None,
             preview: None,
+            document: None,
+        }
+    }
+
+    /// Display assessment results read-only. Nothing runs and nothing is written.
+    pub fn from_documents(source: String, pages: Vec<DocumentPage>) -> Self {
+        let mut app = Self::new(Options {
+            target: "assessment".into(),
+            seed: 0,
+            count: 0,
+            suite: SuiteSelection::None,
+            extended: false,
+            out_dir: PathBuf::new(),
+            corpus_dir: PathBuf::new(),
+            program_dir: None,
+        });
+        app.running = false;
+        app.status = "read-only assessment: nothing runs".into();
+        app.document = Some(Box::new(DocumentView {
+            source,
+            pages,
+            page: 0,
+        }));
+        app
+    }
+
+    fn handle_document_key(&mut self, key: KeyCode) {
+        let Some(doc) = self.document.as_mut() else {
+            return;
+        };
+        let count = doc.pages.len().max(1);
+        let before = doc.page;
+        match key {
+            KeyCode::Char('q') | KeyCode::Esc => self.should_quit = true,
+            KeyCode::Tab | KeyCode::Right | KeyCode::Char('l') => doc.page = (doc.page + 1) % count,
+            KeyCode::BackTab | KeyCode::Left | KeyCode::Char('h') => {
+                doc.page = (doc.page + count - 1) % count
+            }
+            KeyCode::Char(d @ '1'..='9') => {
+                let i = d as usize - '1' as usize;
+                if i < doc.pages.len() {
+                    doc.page = i;
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => self.scroll = self.scroll.saturating_add(1),
+            KeyCode::Up | KeyCode::Char('k') => self.scroll = self.scroll.saturating_sub(1),
+            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(10),
+            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(10),
+            KeyCode::Home => self.scroll = 0,
+            _ => {}
+        }
+        if doc.page != before {
+            self.scroll = 0;
         }
     }
 
@@ -393,7 +468,10 @@ impl App {
 
     /// Whether this app only displays saved evidence.
     pub fn is_read_only(&self) -> bool {
-        self.saved.is_some() || self.comparison.is_some() || self.preview.is_some()
+        self.saved.is_some()
+            || self.comparison.is_some()
+            || self.preview.is_some()
+            || self.document.is_some()
     }
 
     /// The shared Framework projection of the saved evidence being displayed.
@@ -624,6 +702,10 @@ impl App {
         }
         if self.preview.is_some() {
             self.handle_preview_key(key.code);
+            return;
+        }
+        if self.document.is_some() {
+            self.handle_document_key(key.code);
             return;
         }
         if self.filtering {
