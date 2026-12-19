@@ -640,3 +640,99 @@ fn a_declared_run_gives_the_same_campaign_with_isolated_workers() {
     );
     fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn the_live_analysis_screen_shows_workers_and_the_campaign_is_the_in_process_one() {
+    let (code, plain, err) = tokenscope(&["tui", "--count", "0", "--snapshot", "0"]);
+    assert_eq!(code, 0, "{err}");
+    let (code, live, err) = tokenscope(&[
+        "tui",
+        "--workers",
+        "3",
+        "--count",
+        "0",
+        "--worker-cpu-seconds",
+        "30",
+        "--snapshot",
+        "0",
+    ]);
+    assert_eq!(code, 0, "{err}");
+    for needle in [
+        "Live workers",
+        "14 completed",
+        "0 failed",
+        "resource limit cpu",
+        "Live findings",
+    ] {
+        assert!(live.contains(needle), "missing `{needle}` in:\n{live}");
+    }
+    let id = |page: &str| {
+        page.split("Observed coverage of ")
+            .nth(1)
+            .and_then(|r| r.split(':').next())
+            .map(str::to_owned)
+    };
+    assert!(id(&plain).is_some());
+    assert_eq!(
+        id(&plain),
+        id(&live),
+        "the same campaign id with and without workers"
+    );
+    assert!(
+        !plain.contains("Live workers"),
+        "no worker section without workers"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn a_mandatory_memory_limit_is_refused_on_macos_unless_approximation_is_allowed() {
+    let base = [
+        "tui",
+        "--workers",
+        "2",
+        "--count",
+        "0",
+        "--worker-memory-mb",
+        "2048",
+        "--worker-require",
+        "memory",
+        "--snapshot",
+        "0",
+    ];
+    let (code, page, err) = tokenscope(&base);
+    assert_eq!(code, 0, "{err}");
+    assert!(page.contains("refused before any worker started"), "{page}");
+    assert!(page.contains("incomplete"), "{page}");
+    let (code, page, err) =
+        tokenscope(&[&base[..], &["--worker-allow-approximate", "memory"]].concat());
+    assert_eq!(code, 0, "{err}");
+    assert!(page.contains("14 completed"), "{page}");
+    assert!(page.contains("enforced_by_watchdog"), "{page}");
+}
+
+#[test]
+fn approximation_can_only_be_allowed_for_a_mandatory_limit() {
+    let (code, _, err) = tokenscope(&[
+        "tui",
+        "--workers",
+        "2",
+        "--count",
+        "0",
+        "--worker-memory-mb",
+        "512",
+        "--worker-allow-approximate",
+        "memory",
+        "--snapshot",
+        "0",
+    ]);
+    assert_eq!(code, 2, "{err}");
+    let (code, _, _) = tokenscope(&[
+        "tui",
+        "--worker-allow-approximate",
+        "memory",
+        "--snapshot",
+        "0",
+    ]);
+    assert_ne!(code, 0);
+}

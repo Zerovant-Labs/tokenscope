@@ -230,6 +230,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             worker_cpu_seconds,
             worker_max_procs,
             worker_require,
+            worker_allow_approximate,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -284,13 +285,16 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
                 declaration: declaration.as_deref().map(read_declaration).transpose()?,
-                workers: crate::workers::options(
-                    workers,
-                    scenario_timeout,
-                    attempts,
-                    journal,
-                    (worker_memory_mb, worker_cpu_seconds, worker_max_procs),
-                    &worker_require,
+                workers: crate::workers::allow_approximate(
+                    crate::workers::options(
+                        workers,
+                        scenario_timeout,
+                        attempts,
+                        journal,
+                        (worker_memory_mb, worker_cpu_seconds, worker_max_procs),
+                        &worker_require,
+                    )?,
+                    &worker_allow_approximate,
                 )?,
                 coverage_limit: crate::workers::coverage_limit(coverage_limit)?,
             };
@@ -409,6 +413,13 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             compare,
             spec,
             assess,
+            workers,
+            scenario_timeout,
+            attempts,
+            worker_memory_mb,
+            worker_cpu_seconds,
+            worker_require,
+            worker_allow_approximate,
         } => {
             if let Some(dir) = assess {
                 return tui_assess(&dir, snapshot, out);
@@ -431,6 +442,19 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 out_dir: out_dir(out_path),
                 corpus_dir: corpus_dir(corpus),
                 program_dir: None,
+                workers: crate::workers::allow_approximate(
+                    crate::workers::options(
+                        workers,
+                        scenario_timeout,
+                        attempts,
+                        None,
+                        (worker_memory_mb, worker_cpu_seconds, None),
+                        &worker_require,
+                    )?,
+                    &worker_allow_approximate,
+                )?
+                .map(crate::workers::tui_plan)
+                .transpose()?,
             };
             tui(opts, snapshot, out)
         }

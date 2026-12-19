@@ -74,14 +74,76 @@ pub fn lines(app: &App) -> Vec<String> {
     let mut out = Vec::new();
     let dir = &app.opts.out_dir;
 
+    if let Some(w) = &app.workers {
+        heading(&mut out, "Live workers");
+        out.push(format!(
+            "  {} worker(s): {} active, {} queued, {} completed ({} read from the journal), {} failed{}",
+            w.workers,
+            w.active.len(),
+            w.queued,
+            w.completed,
+            w.resumed,
+            w.failed.len(),
+            if w.cancelling { "; cancellation requested" } else { "" }
+        ));
+        for name in &w.active {
+            out.push(format!("    running: {name}"));
+        }
+        for (name, why) in &w.failed {
+            out.push(format!("    failed: {name}: {why}"));
+        }
+        if let Some(reason) = &w.refused {
+            out.push(format!("    refused before any worker started: {reason}"));
+        }
+        if w.limits.is_empty() {
+            out.push("    resource limits: none requested".into());
+        }
+        for (limit, status) in &w.limits {
+            out.push(format!("    resource limit {limit}: {status}"));
+        }
+        out.push(
+            "    per-process resource usage and coverage progress are not collected in worker mode"
+                .into(),
+        );
+    } else if app.opts.workers.is_some() {
+        heading(&mut out, "Live workers");
+        out.push("  Waiting for the first worker report.".into());
+    }
+
+    heading(&mut out, "Live findings");
+    let findings: usize = app
+        .runs
+        .iter()
+        .map(|r| {
+            usize::from(matches!(
+                r.outcome,
+                tokenscope_model::OutcomeClass::InvariantViolation
+            ))
+        })
+        .sum();
+    out.push(format!(
+        "  {findings} of {} scenarios finished so far violated an invariant{}",
+        app.runs.len(),
+        if app.running {
+            " (the campaign is still running)"
+        } else {
+            ""
+        }
+    ));
+
     heading(&mut out, "Campaign progress");
     out.push(format!(
-        "  {} of {} scenarios finished{}{}  ({:.1}s)",
+        "  {} of {} scenarios finished{}{}{}  ({:.1}s)",
         app.runs.len(),
         app.total,
         if app.running { ", running" } else { "" },
         if app.cancelled {
             ", cancelled: the runs held are incomplete"
+        } else {
+            ""
+        },
+        if app.incomplete {
+            ", incomplete: worker failures, no campaign"
         } else {
             ""
         },

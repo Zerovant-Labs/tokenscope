@@ -34,6 +34,7 @@ fn opts(target: &str, out: PathBuf) -> Options {
         out_dir: out,
         corpus_dir: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/corpus"),
         program_dir: None,
+        workers: None,
     }
 }
 
@@ -2652,4 +2653,43 @@ fn the_analysis_screen_says_what_it_has_and_what_it_needs() {
         assert!(lines.contains(needle), "missing `{needle}` in:\n{lines}");
     }
     std::fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn worker_events_show_active_queued_failed_and_limits_and_an_incomplete_run_has_no_campaign() {
+    use tokenscope_tui::runner::{RunEvent, WorkerSnapshot};
+    let mut app = fresh();
+    app.apply(RunEvent::Started { total: 4 });
+    app.apply(RunEvent::Workers(Box::new(WorkerSnapshot {
+        workers: 2,
+        active: vec!["fee-2pct-deposit".into()],
+        queued: 1,
+        completed: 1,
+        resumed: 0,
+        failed: vec![("runaway".into(), "TimedOut after 2 attempt(s)".into())],
+        limits: vec![("memory".into(), "enforced_by_watchdog".into())],
+        refused: None,
+        cancelling: false,
+    })));
+    let text = tokenscope_tui::analysis::lines(&app).join("\n");
+    for needle in [
+        "2 worker(s): 1 active, 1 queued, 1 completed",
+        "running: fee-2pct-deposit",
+        "failed: runaway: TimedOut after 2 attempt(s)",
+        "resource limit memory: enforced_by_watchdog",
+        "not collected in worker mode",
+    ] {
+        assert!(text.contains(needle), "missing `{needle}` in:\n{text}");
+    }
+    app.apply(RunEvent::Incomplete {
+        completed: 1,
+        total: 4,
+    });
+    assert!(!app.running && app.incomplete && app.campaign.is_none());
+    assert!(app.status.contains("incomplete"), "{}", app.status);
+    assert!(
+        tokenscope_tui::analysis::lines(&app)
+            .join("\n")
+            .contains("incomplete: worker failures")
+    );
 }

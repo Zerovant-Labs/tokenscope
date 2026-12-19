@@ -6,7 +6,7 @@ Written while the V2 development phase is local-only. Nothing here is pushed, me
 
 | Component | Local revision | State |
 | --- | --- | --- |
-| Framework | `4ac55f90e17b2458036971e1d7f295e3fe8267fe` (branch `feat/v2-gaps`, on `feat/v2-remaining` `0d2e497`, on merged `d30a710`) | local, not pushed |
+| Framework | `63c1af55a6fdbfdfb4caaadc3df86e7eea1069bb` (branch `feat/v2-gaps`, on `feat/v2-remaining` `0d2e497`, on merged `d30a710`) | local, not pushed |
 | Scan | `21d7f7053c38c277708f24848781938c8b63c75c` (branch `local/product-ops-bytes`; over `main` `56dda82`; PR 41 is open and unmerged) | local, not pushed |
 | Web | `aeb1669da812a02798947d10d4389d8bf17bc85b` (branch `web/key-rotation-pagination-org`, on merged `2d8090d`) | local, not pushed |
 

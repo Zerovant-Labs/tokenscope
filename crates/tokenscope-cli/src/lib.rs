@@ -194,6 +194,16 @@ pub enum Command {
             requires = "workers"
         )]
         worker_require: Vec<String>,
+        /// With `--workers`: let these mandatory limits be met approximately (`memory`: the watchdog that polls the
+        /// worker's resident size). Without it a mandatory limit that only an approximation can satisfy refuses the
+        /// run before any worker starts.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_allow_approximate: Vec<String>,
         /// With `--workers`: keep each finished scenario here, and reuse what is already here, so an interrupted run
         /// resumes. Use one directory per campaign configuration.
         #[arg(long, value_name = "DIR", requires = "workers")]
@@ -363,6 +373,45 @@ pub enum Command {
             conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare", "spec"]
         )]
         assess: Option<PathBuf>,
+        /// Run each scenario in its own local worker process, up to this many at once (1-16); the live Analysis screen
+        /// shows active and queued workers, failures and limit status. Built-in targets only.
+        #[arg(long, value_name = "N", conflicts_with_all = ["import", "compare", "assess", "spec"])]
+        workers: Option<usize>,
+        /// With `--workers`: deadline for one scenario in one attempt, in seconds.
+        #[arg(
+            long,
+            value_name = "SECONDS",
+            default_value_t = 60,
+            requires = "workers"
+        )]
+        scenario_timeout: u64,
+        /// With `--workers`: attempts per scenario after a recoverable failure (1-3).
+        #[arg(long, value_name = "N", default_value_t = 2, requires = "workers")]
+        attempts: u8,
+        /// With `--workers`: address-space limit per worker, in MiB.
+        #[arg(long, value_name = "MIB", requires = "workers")]
+        worker_memory_mb: Option<u64>,
+        /// With `--workers`: CPU-time limit per worker, in seconds.
+        #[arg(long, value_name = "SECONDS", requires = "workers")]
+        worker_cpu_seconds: Option<u64>,
+        /// With `--workers`: which limits are mandatory (`memory`, `cpu`, `processes`; comma separated).
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_require: Vec<String>,
+        /// With `--workers`: let these mandatory limits be met approximately (`memory`: the watchdog that polls the
+        /// worker's resident size). Without it a mandatory limit that only an approximation can satisfy refuses the
+        /// run before any worker starts.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_allow_approximate: Vec<String>,
     },
     /// Manage the regression corpus.
     Corpus {

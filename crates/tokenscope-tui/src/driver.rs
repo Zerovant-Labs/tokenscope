@@ -43,6 +43,18 @@ fn engine(opts: &Options) -> Engine {
 
 fn start(app: &App) -> Receiver<RunEvent> {
     let opts = &app.opts;
+    if let Some(plan) = &opts.workers {
+        return crate::runner::spawn_workers(
+            opts.target.clone(),
+            opts.seed,
+            opts.count,
+            opts.suite,
+            opts.extended,
+            opts.program_dir.clone(),
+            Arc::clone(&app.cancel),
+            plan.clone(),
+        );
+    }
     spawn_cancellable(
         opts.target.clone(),
         opts.seed,
@@ -211,7 +223,13 @@ pub fn snapshot(opts: Options, screen: Screen, width: u16, height: u16) -> Strin
     let t0 = Instant::now();
     while app.running {
         match rx.recv() {
-            Ok(ev) => app.apply(ev),
+            Ok(ev) => {
+                eprintln!(
+                    "DBG {}",
+                    format!("{ev:?}").chars().take(60).collect::<String>()
+                );
+                app.apply(ev)
+            }
             Err(_) => {
                 app.running = false;
                 app.status = "runner stopped unexpectedly".into();

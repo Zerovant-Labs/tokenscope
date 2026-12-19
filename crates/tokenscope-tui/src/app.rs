@@ -24,7 +24,7 @@ use tokenscope_model::{
 use tokenscope_report::Artifacts;
 use tokenscope_scenarios::SuiteSelection;
 
-use crate::runner::RunEvent;
+use crate::runner::{RunEvent, WorkerPlan, WorkerSnapshot};
 
 /// The ten screens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,6 +117,8 @@ pub struct Options {
     pub corpus_dir: PathBuf,
     /// Program directory override.
     pub program_dir: Option<PathBuf>,
+    /// Run each scenario in its own worker process instead of in this one.
+    pub workers: Option<WorkerPlan>,
 }
 
 /// A side effect the driver must perform.
@@ -288,6 +290,10 @@ pub struct App {
     pub preview: Option<Box<SpecPreview>>,
     /// Set for an assessment view. Display only.
     pub document: Option<Box<DocumentView>>,
+    /// What the isolated workers are doing, when the campaign runs in worker processes.
+    pub workers: Option<WorkerSnapshot>,
+    /// The last campaign ended incomplete because worker processes failed or the run was refused.
+    pub incomplete: bool,
 }
 
 impl App {
@@ -324,6 +330,8 @@ impl App {
             comparison: None,
             preview: None,
             document: None,
+            workers: None,
+            incomplete: false,
         }
     }
 
@@ -338,6 +346,7 @@ impl App {
             out_dir: PathBuf::new(),
             corpus_dir: PathBuf::new(),
             program_dir: None,
+            workers: None,
         });
         app.running = false;
         app.status = "read-only assessment: nothing runs".into();
@@ -391,6 +400,7 @@ impl App {
             out_dir: PathBuf::new(),
             corpus_dir: PathBuf::new(),
             program_dir: None,
+            workers: None,
         });
         app.running = false;
         app.status = "read-only preview: nothing runs".into();
@@ -430,6 +440,7 @@ impl App {
             out_dir: PathBuf::new(),
             corpus_dir: PathBuf::new(),
             program_dir: None,
+            workers: None,
         });
         app.runs = campaign.runs.clone();
         app.total = campaign.runs.len();
@@ -462,6 +473,7 @@ impl App {
             out_dir: PathBuf::new(),
             corpus_dir: PathBuf::new(),
             program_dir: None,
+            workers: None,
         });
         app.running = false;
         app.status = READ_ONLY.into();
@@ -518,6 +530,8 @@ impl App {
         self.cancel.store(true, Ordering::Relaxed);
         self.cancel = Arc::default();
         self.cancelled = false;
+        self.incomplete = false;
+        self.workers = None;
         self.runs_extended = self.opts.extended;
         self.runs.clear();
         self.total = 0;
@@ -557,6 +571,16 @@ impl App {
                     "cancelled: {completed} of {total} scenarios ran; incomplete, not exportable"
                 );
                 self.push_activity(format!("campaign cancelled after {completed}/{total}"));
+            }
+            RunEvent::Workers(snapshot) => self.workers = Some(*snapshot),
+            RunEvent::Incomplete { completed, total } => {
+                self.running = false;
+                self.incomplete = true;
+                self.campaign = None;
+                self.status = format!(
+                    "incomplete: {completed} of {total} scenarios completed; worker failures are on the Analysis screen (key 0)"
+                );
+                self.push_activity(format!("campaign incomplete after {completed}/{total}"));
             }
             RunEvent::Finished(c) => {
                 self.running = false;

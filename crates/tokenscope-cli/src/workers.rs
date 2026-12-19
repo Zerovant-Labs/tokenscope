@@ -115,6 +115,58 @@ pub(crate) fn options(
     }))
 }
 
+/// Let the named mandatory limits be met by an approximate mechanism (the memory watchdog). Without this a mandatory
+/// limit that only an approximation can satisfy refuses the run; it is never downgraded silently.
+pub(crate) fn allow_approximate(
+    opts: Option<WorkerOptions>,
+    names: &[String],
+) -> Result<Option<WorkerOptions>, CliError> {
+    let Some(mut opts) = opts else {
+        if names.is_empty() {
+            return Ok(None);
+        }
+        return Err(usage("--worker-allow-approximate needs --workers"));
+    };
+    for name in names {
+        let allow = &mut opts.resources.required.allow_approximate;
+        match name.as_str() {
+            "memory" => allow.memory = true,
+            "cpu" => allow.cpu = true,
+            "processes" => allow.processes = true,
+            other => {
+                return Err(usage(format!(
+                    "--worker-allow-approximate: `{other}` is not memory, cpu or processes"
+                )));
+            }
+        }
+        let required = &opts.resources.required;
+        if !(required.memory && name == "memory"
+            || required.cpu && name == "cpu"
+            || required.processes && name == "processes")
+        {
+            return Err(usage(format!(
+                "--worker-allow-approximate {name}: only a mandatory limit can be approximated; add it to --worker-require"
+            )));
+        }
+    }
+    Ok(Some(opts))
+}
+
+/// The live terminal UI's worker plan: the same limits, run through this binary's hidden `scenario-worker` command.
+pub(crate) fn tui_plan(
+    opts: WorkerOptions,
+) -> Result<tokenscope_tui::runner::WorkerPlan, CliError> {
+    Ok(tokenscope_tui::runner::WorkerPlan {
+        workers: opts.workers,
+        timeout: opts.timeout,
+        attempts: opts.attempts,
+        program: std::env::current_exe().map_err(|e| CliError::Setup(e.to_string()))?,
+        program_args: vec!["scenario-worker".to_owned()],
+        resources: opts.resources,
+        journal: opts.journal,
+    })
+}
+
 pub(crate) fn coverage_limit(limit: Option<usize>) -> Result<Option<NonZeroUsize>, CliError> {
     limit
         .map(|n| NonZeroUsize::new(n).ok_or_else(|| usage("--coverage-limit must be at least 1")))
