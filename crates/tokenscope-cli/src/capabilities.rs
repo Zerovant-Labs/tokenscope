@@ -13,7 +13,8 @@ use tokenscope_model::{
     Campaign, ObservedProgramInvocation,
     accounting::Reconciliation,
     campaign_analysis::{
-        CampaignCoverage, DifferentialComparison, STATEFUL_CHAIN_SCHEMA, StatefulChain,
+        CampaignCoverage, DifferentialComparison, SESSION_CHAIN_SCHEMA, STATEFUL_CHAIN_SCHEMA,
+        SessionChain, StatefulChain,
     },
     economic::{EconomicModelDeclaration, ModelCheck, examples},
     invocation_graph::InvocationGraph,
@@ -112,6 +113,23 @@ pub enum CapabilitiesCommand {
     /// A saved stateful chain document (see `tokenscope chain` to run one).
     Chain {
         /// A `tokenscope.stateful-chain` JSON document.
+        file: PathBuf,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: CapabilityFormat,
+    },
+    /// A saved session chain: links run in one persistent harness, with the state digests that prove the carry.
+    Session {
+        /// A `tokenscope.session-chain` JSON document.
+        file: PathBuf,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: CapabilityFormat,
+    },
+    /// A saved isolated-worker run: which scenarios completed, were interrupted or never started, the limits asked for
+    /// and whether each was enforced, unsupported or failed.
+    Workers {
+        /// A `tokenscope.worker-run` JSON document (written by an incomplete `run --workers`).
         file: PathBuf,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
@@ -247,12 +265,48 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
             emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
+        CapabilitiesCommand::Session { file, format } => {
+            let (json, text) = session_views_of(&read_json(&file)?, &label(&file))?;
+            emit(format, json, text, out)?;
+            Ok(EXIT_OK)
+        }
+        CapabilitiesCommand::Workers { file, format } => {
+            let text = tokenscope_core::read_document(&file)
+                .map_err(|e| usage(format!("{}: {e}", file.display())))?;
+            let (json, text) = workers_views_of(&text, &label(&file))?;
+            emit(format, json, text, out)?;
+            Ok(EXIT_OK)
+        }
         CapabilitiesCommand::Runtimes { file, format } => {
             let (json, text) = runtime_views(&file)?;
             emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
     }
+}
+
+/// JSON and text views of a saved session chain, after checking that its id matches its content.
+pub(crate) fn session_views_of(value: &Value, label: &str) -> Result<(String, String), CliError> {
+    check_schema(value, SESSION_CHAIN_SCHEMA, label)?;
+    let bad = |why: String| usage(format!("{label}: not a session chain: {why}"));
+    let links = serde_json::from_value(value["links"].clone()).map_err(|e| bad(e.to_string()))?;
+    let stopped =
+        serde_json::from_value(value["stopped"].clone()).map_err(|e| bad(e.to_string()))?;
+    let chain = SessionChain::new(links, stopped);
+    if value["chain_id"] != chain.id.as_str() {
+        return Err(bad(format!(
+            "its id {} does not match its content ({})",
+            value["chain_id"], chain.id
+        )));
+    }
+    Ok((chain.to_json(), chain.render()))
+}
+
+/// JSON and text views of a saved worker run. The reader refuses a wrong schema, version or inconsistent counts.
+pub(crate) fn workers_views_of(text: &str, label: &str) -> Result<(String, String), CliError> {
+    let run = tokenscope_core::isolated::WorkerRun::parse(text)
+        .map_err(|e| usage(format!("{label}: {e}")))?;
+    Ok((run.to_json(), run.render()))
 }
 
 /// JSON and text views of the observed coverage of a saved campaign.

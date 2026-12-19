@@ -369,3 +369,52 @@ fn a_coverage_limit_records_observed_locations_and_never_a_percentage() {
     assert_ne!(code, 0);
     fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn a_saved_worker_run_shows_each_failure_and_what_was_enforced() {
+    let (code, text, err) = run(&["workers", &ex("worker-run.json")]);
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        text.contains("not_started") || text.contains("interrupted") || text.contains("completed"),
+        "{text}"
+    );
+    let j = json(&["workers", &ex("worker-run.json")]);
+    assert_eq!(j["schema"], "tokenscope.worker-run");
+    // Counts that do not match the slots are refused, not shown.
+    let mut doc: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(ex("worker-run.json")).unwrap()).unwrap();
+    doc["completed"] = serde_json::json!(999);
+    let dir = std::env::temp_dir().join(format!("ts-workers-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let edited = dir.join("worker-run.json");
+    fs::write(&edited, doc.to_string()).unwrap();
+    let (code, _, err) = run(&["workers", edited.to_str().unwrap()]);
+    fs::remove_dir_all(&dir).ok();
+    assert_eq!(code, 2, "{err}");
+}
+
+#[test]
+fn a_session_chain_shows_whether_state_was_carried_and_refuses_an_edit() {
+    let j = json(&["session", &ex("session-chain.json")]);
+    assert_eq!(j["schema"], "tokenscope.session-chain");
+    assert!(j["fully_carried"].is_boolean());
+    let mut doc: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(ex("session-chain.json")).unwrap()).unwrap();
+    doc["chain_id"] = serde_json::json!("sx_0000000000000000");
+    let dir = std::env::temp_dir().join(format!("ts-session-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let edited = dir.join("s.json");
+    fs::write(&edited, doc.to_string()).unwrap();
+    let (code, _, err) = run(&["session", edited.to_str().unwrap()]);
+    fs::remove_dir_all(&dir).ok();
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("does not match its content"), "{err}");
+}
+
+#[test]
+fn worker_limit_flags_need_workers_and_refuse_zero() {
+    let (code, _, err) = run_cmd(&["run", "--worker-memory-mb", "64"]);
+    assert_ne!(code, 0, "{err}");
+    let (code, _, err) = run_cmd(&["run", "--workers", "2", "--worker-cpu-seconds", "0"]);
+    assert_ne!(code, 0, "{err}");
+}

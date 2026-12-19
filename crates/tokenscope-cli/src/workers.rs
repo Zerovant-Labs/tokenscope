@@ -29,6 +29,7 @@ pub(crate) struct WorkerOptions {
     timeout: Duration,
     attempts: u8,
     journal: Option<PathBuf>,
+    resources: tokenscope_core::isolated::ResourceLimits,
 }
 
 /// How an isolated run ended.
@@ -48,6 +49,7 @@ pub(crate) fn options(
     timeout_secs: u64,
     attempts: u8,
     journal: Option<PathBuf>,
+    (memory_mb, cpu_seconds, max_procs): (Option<u64>, Option<u64>, Option<u64>),
 ) -> Result<Option<WorkerOptions>, CliError> {
     let Some(workers) = workers else {
         return Ok(None);
@@ -65,7 +67,23 @@ pub(crate) fn options(
             "--scenario-timeout must be between 1 and 86400 seconds",
         ));
     }
+    let positive = |what: &str, v: Option<u64>| match v {
+        Some(0) => Err(usage(format!("{what} must be at least 1"))),
+        other => Ok(other),
+    };
+    let memory_mb = positive("--worker-memory-mb", memory_mb)?;
+    let resources = tokenscope_core::isolated::ResourceLimits {
+        memory_bytes: memory_mb
+            .map(|m| {
+                m.checked_mul(1024 * 1024)
+                    .ok_or_else(|| usage("--worker-memory-mb is too large"))
+            })
+            .transpose()?,
+        cpu_seconds: positive("--worker-cpu-seconds", cpu_seconds)?,
+        max_processes: positive("--worker-max-procs", max_procs)?,
+    };
     Ok(Some(WorkerOptions {
+        resources,
         workers,
         timeout: Duration::from_secs(timeout_secs),
         attempts,
@@ -99,6 +117,7 @@ pub(crate) fn run(
     let mut runner = ProcessRunner::new(program);
     runner.args = vec!["scenario-worker".to_owned()];
     runner.extended_invariants = extended;
+    runner.resources = opts.resources;
     let limits = WorkerLimits {
         max_workers: opts.workers,
         scenario_timeout: opts.timeout,
@@ -162,18 +181,26 @@ pub(crate) fn scenario_worker() -> Result<i32, CliError> {
 
 #[cfg(test)]
 mod tests {
+    const NONE: (Option<u64>, Option<u64>, Option<u64>) = (None, None, None);
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use super::*;
 
     #[test]
     fn options_are_bounded() {
-        assert!(options(None, 60, 2, None).unwrap().is_none());
-        assert!(options(Some(0), 60, 2, None).is_err());
-        assert!(options(Some(17), 60, 2, None).is_err());
-        assert!(options(Some(4), 0, 2, None).is_err());
-        assert!(options(Some(4), 60, 4, None).is_err());
-        assert!(options(Some(16), 60, 3, None).unwrap().is_some());
+        assert!(options(None, 60, 2, None, NONE).unwrap().is_none());
+        assert!(options(Some(0), 60, 2, None, NONE).is_err());
+        assert!(options(Some(17), 60, 2, None, NONE).is_err());
+        assert!(options(Some(4), 0, 2, None, NONE).is_err());
+        assert!(options(Some(4), 60, 4, None, NONE).is_err());
+        assert!(options(Some(16), 60, 3, None, NONE).unwrap().is_some());
+        assert!(options(Some(2), 60, 2, None, (Some(0), None, None)).is_err());
+        let o = options(Some(2), 60, 2, None, (Some(512), Some(30), None))
+            .unwrap()
+            .unwrap();
+        assert_eq!(o.resources.memory_bytes, Some(512 * 1024 * 1024));
+        assert_eq!(o.resources.cpu_seconds, Some(30));
+        assert_eq!(o.resources.max_processes, None);
         assert!(coverage_limit(Some(0)).is_err());
         assert!(coverage_limit(None).unwrap().is_none());
     }
@@ -181,7 +208,7 @@ mod tests {
     #[test]
     fn a_cancelled_run_writes_no_campaign_but_keeps_a_worker_record() {
         let dir = std::env::temp_dir().join(format!("ts-workers-{}", std::process::id()));
-        let opts = options(Some(2), 30, 1, Some(dir.join("journal")))
+        let opts = options(Some(2), 30, 1, Some(dir.join("journal")), NONE)
             .unwrap()
             .unwrap();
         let scenarios = tokenscope_scenarios::builtin_suite("demo-escrow-vulnerable");

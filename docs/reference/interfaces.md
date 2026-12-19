@@ -14,7 +14,7 @@ else.
 | --- | --- | --- |
 | `doctor` | Verify the environment: the demo programs, the bundled Token-2022 program and a real execution. | Reads the program directory. Runs a local execution. |
 | `inspect` | Show a target's configuration, accounts, instructions and invariants. | Read-only. |
-| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. `--workers` runs each scenario in its own local worker process with a deadline, cancellation and a resume journal; `--coverage-limit` records observed program locations ([guide](../guides/assess.md#isolated-workers-and-observed-coverage-tokenscope-run)). |
+| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. `--workers` runs each scenario in its own local worker process with a deadline, cancellation and a resume journal; `--worker-memory-mb`, `--worker-cpu-seconds` and `--worker-max-procs` set per-worker limits and the worker record says which were enforced; `--coverage-limit` records observed program locations ([guide](../guides/assess.md#isolated-workers-and-observed-coverage-tokenscope-run)). |
 | `replay` | Re-run one scenario file. | Executes locally. `--against` compares a saved campaign. |
 | `minimize` | Minimize a finding's scenario while its invariant stays violated. | Executes locally. Writes the result. |
 | `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. `--junit-policy` and `--declaration` add the [strict and declaration results](../../FORMAT.md#junit-evidence-policy). |
@@ -78,7 +78,7 @@ code and header.
 | `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
 | `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
 | `POST /api/assess/{pilot,history,compare,verify,compat,retests}` | Read-only views of saved assessment documents sent in the body (see below). |
-| `POST /api/capabilities/{graph,chain,runtimes,coverage,differential}` | Read-only views of saved capability documents sent in the body (see below). |
+| `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` | Read-only views of saved capability documents sent in the body (see below). |
 | `GET /api/ready`, `GET /api/metrics` | Readiness and counters. Only when an access token is set. |
 | `OPTIONS` | `204` for any path. |
 

@@ -226,6 +226,9 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             attempts,
             journal,
             coverage_limit,
+            worker_memory_mb,
+            worker_cpu_seconds,
+            worker_max_procs,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -280,7 +283,13 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
                 declaration: declaration.as_deref().map(read_declaration).transpose()?,
-                workers: crate::workers::options(workers, scenario_timeout, attempts, journal)?,
+                workers: crate::workers::options(
+                    workers,
+                    scenario_timeout,
+                    attempts,
+                    journal,
+                    (worker_memory_mb, worker_cpu_seconds, worker_max_procs),
+                )?,
                 coverage_limit: crate::workers::coverage_limit(coverage_limit)?,
             };
             // Ctrl-C asks for cooperative cancellation: workers stop before their next

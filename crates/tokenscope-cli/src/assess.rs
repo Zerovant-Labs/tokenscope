@@ -123,6 +123,11 @@ fn read(path: &Path) -> Result<Vec<u8>, CliError> {
     std::fs::read(path).map_err(|e| fail(e.to_string()))
 }
 
+fn read_value(path: &Path) -> Result<serde_json::Value, CliError> {
+    serde_json::from_slice(&read(path)?)
+        .map_err(|e| CliError::Usage(format!("{}: {e}", path.display())))
+}
+
 fn print(
     result: Result<ProductOutput, ProductError>,
     format: AssessFormat,
@@ -299,8 +304,29 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
     if let Some(c) = file("stateful-chain.json") {
         pages.push(text_page("Chain", crate::capabilities::chain_views(&c)));
     }
+    if let Some(c) = file("session-chain.json") {
+        pages.push(text_page(
+            "Session",
+            read_value(&c)
+                .and_then(|v| crate::capabilities::session_views_of(&v, "session-chain.json")),
+        ));
+    }
+    if let Some(w) = file("worker-run.json") {
+        pages.push(text_page(
+            "Workers",
+            read(&w).and_then(|b| {
+                crate::capabilities::workers_views_of(
+                    &String::from_utf8_lossy(&b),
+                    "worker-run.json",
+                )
+            }),
+        ));
+    }
     if let Some(c) = file("campaign.json") {
-        pages.push(text_page("Coverage", crate::capabilities::coverage_views(&c)));
+        pages.push(text_page(
+            "Coverage",
+            crate::capabilities::coverage_views(&c),
+        ));
         if let Some(other) = file("campaign-other.json") {
             pages.push(text_page(
                 "Differential",

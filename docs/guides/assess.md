@@ -44,6 +44,8 @@ The same rule applies: the Framework's views are printed as the Framework return
 | --- | --- | --- |
 | `capabilities coverage CAMPAIGN` | Observed program locations a saved campaign reached, per binary and per step. Never a percentage (no denominator is established). A campaign that did not record coverage is `unavailable`, not zero. | `tokenscope capabilities coverage out/cp_*/campaign.json` |
 | `capabilities differential LEFT RIGHT` | Reproducible comparison of two saved campaigns, case by case: same, outcome differs, findings differ, only on one side. Executes nothing; the same two files give the same bytes. | `tokenscope capabilities differential vuln/cp_*/campaign.json fixed/cp_*/campaign.json` |
+| `capabilities session FILE` | A saved session chain (`tokenscope.session-chain`): links run in one persistent harness, with the state digests before and after each link that prove whether account state was carried. The id is recomputed and an edited document is refused. | `tokenscope capabilities session examples/assess/session-chain.json` |
+| `capabilities workers FILE` | A saved isolated-worker run (`tokenscope.worker-run`): which scenarios completed, were interrupted or never started, the limits asked for, and whether each limit was enforced, unsupported or failed on this platform. Counts that do not match the slots are refused. | `tokenscope capabilities workers examples/assess/worker-run.json` |
 | `capabilities chain FILE` | A saved stateful chain. The document's id is recomputed and an edited document is refused. | `tokenscope capabilities chain examples/assess/stateful-chain.json` |
 | `chain --step TARGET:SCENARIO ...` | **Runs** an ordered chain over one or more targets locally. Each link starts from the depositor balance the previous link ended with; every link uses a fresh harness and only that balance is carried, which the record states. Exit 1 if it stopped early. `--out FILE` writes the document to a new file. | `tokenscope chain --step demo-escrow-vulnerable:control-no-fee --step demo-escrow-corrected:fee-2pct-deposit` |
 
@@ -59,6 +61,15 @@ control on synthetic accounts: it is not a result for any customer program.
 | `--attempts N` | Attempts per scenario after a recoverable failure (1-3, default 2). |
 | `--journal DIR` | Each finished scenario is saved here as it completes, and ones already here are reused, so an interrupted run resumes. Use one directory per campaign configuration. |
 | Ctrl-C | Cancels: running workers are stopped, finished evidence stays in the journal. |
+| `--worker-memory-mb MIB`, `--worker-cpu-seconds N`, `--worker-max-procs N` | With `--workers`: per-worker limits applied through the shell's `ulimit` (address space, CPU time, process count). The worker record states for each whether it was **enforced**, **unsupported** or **failed** on this platform; a limit is never assumed. The process-count limit counts all of the user's processes, so a low value can block unrelated ones. |
 | `--coverage-limit N` | Records the unique program locations executed (up to N per run) in this process, for built-in escrow targets, so `capabilities coverage` shows a real number. |
 
 If any scenario does not complete, no campaign is written for that target; the worker record (`worker-run-TARGET.json`, schema `tokenscope.worker-run`) lists each scenario as completed, interrupted (exited, signaled, timed out, cancelled, result too large, start failed or bad result) or not started, the exit code is 3, and the message says how to resume. Memory limits are **not enforced** by the workers and the record says so.
+
+## Read-only HTTP views
+
+`tokenscope serve` also answers `POST /api/assess/{pilot,history,compare,verify,compat,retests}` and `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` with the same versioned JSON (or text with `?format=text`) as the commands, for a saved document sent in the body. They read no file on the server and execute nothing. See the [HTTP interface](../reference/interfaces.md#http-interface).
+
+## The TUI pages
+
+`tokenscope tui --assess DIR` adds a page for each of these files it finds in `DIR`: `stateful-chain.json` (Chain), `session-chain.json` (Session), `worker-run.json` (Workers), `campaign.json` (Coverage) and, with `campaign-other.json`, Differential.

@@ -168,6 +168,17 @@ pub enum Command {
         /// With `--workers`: attempts per scenario after a recoverable failure (1-3).
         #[arg(long, value_name = "N", default_value_t = 2, requires = "workers")]
         attempts: u8,
+        /// With `--workers`: address-space limit per worker, in MiB (`ulimit -v`). Reported as enforced, unsupported
+        /// or failed for this platform in the worker record; never assumed.
+        #[arg(long, value_name = "MIB", requires = "workers")]
+        worker_memory_mb: Option<u64>,
+        /// With `--workers`: CPU-time limit per worker, in seconds (`ulimit -t`).
+        #[arg(long, value_name = "SECONDS", requires = "workers")]
+        worker_cpu_seconds: Option<u64>,
+        /// With `--workers`: process-count limit per worker (`ulimit -u`). It counts all of the user's processes, so a
+        /// low value can block unrelated ones.
+        #[arg(long, value_name = "N", requires = "workers")]
+        worker_max_procs: Option<u64>,
         /// With `--workers`: keep each finished scenario here, and reuse what is already here, so an interrupted run
         /// resumes. Use one directory per campaign configuration.
         #[arg(long, value_name = "DIR", requires = "workers")]

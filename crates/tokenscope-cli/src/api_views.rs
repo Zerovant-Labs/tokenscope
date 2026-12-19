@@ -21,7 +21,15 @@ pub(crate) struct View {
 pub(crate) type Refusal = (u16, String);
 
 const ASSESS: &[&str] = &["pilot", "history", "compare", "verify", "compat", "retests"];
-const CAPABILITIES: &[&str] = &["graph", "chain", "runtimes", "coverage", "differential"];
+const CAPABILITIES: &[&str] = &[
+    "graph",
+    "chain",
+    "session",
+    "workers",
+    "runtimes",
+    "coverage",
+    "differential",
+];
 
 /// Whether `path` names one of the read-only view routes.
 pub(crate) fn is_view_path(path: &str) -> bool {
@@ -57,7 +65,9 @@ fn member(map: &serde_json::Map<String, Value>, name: &str) -> Result<Vec<u8>, R
     serde_json::to_vec(value).map_err(bad)
 }
 
-fn product_view(result: Result<product::ProductOutput, product::ProductError>) -> Result<View, Refusal> {
+fn product_view(
+    result: Result<product::ProductOutput, product::ProductError>,
+) -> Result<View, Refusal> {
     let out = result.map_err(bad)?;
     Ok(View {
         json: String::from_utf8_lossy(&out.json).into_owned(),
@@ -77,7 +87,10 @@ pub(crate) fn view(path: &str, query: &str, body: &[u8], now: u64) -> Result<Vie
     match (family, name) {
         ("assess", "pilot") => {
             let m = object(body)?;
-            product_view(product::pilot_report(&member(&m, "scope")?, &member(&m, "scan")?))
+            product_view(product::pilot_report(
+                &member(&m, "scope")?,
+                &member(&m, "scan")?,
+            ))
         }
         ("assess", "history") => {
             let m = object(body)?;
@@ -106,7 +119,8 @@ pub(crate) fn view(path: &str, query: &str, body: &[u8], now: u64) -> Result<Vie
         }
         ("assess", "retests") => product_view(product::retest_ledger(body)),
         ("capabilities", "graph") => {
-            let value: Value = serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            let value: Value =
+                serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
             let step = query
                 .split('&')
                 .find_map(|p| p.strip_prefix("step="))
@@ -115,11 +129,22 @@ pub(crate) fn view(path: &str, query: &str, body: &[u8], now: u64) -> Result<Vie
             pair(capabilities::graph_views_of(value, label, step))
         }
         ("capabilities", "chain") => {
-            let value: Value = serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            let value: Value =
+                serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
             pair(capabilities::chain_views_of(&value, label))
         }
+        ("capabilities", "session") => {
+            let value: Value =
+                serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            pair(capabilities::session_views_of(&value, label))
+        }
+        ("capabilities", "workers") => {
+            let text = std::str::from_utf8(body).map_err(|_| bad("the body is not UTF-8"))?;
+            pair(capabilities::workers_views_of(text, label))
+        }
         ("capabilities", "runtimes") => {
-            let value: Value = serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
+            let value: Value =
+                serde_json::from_slice(body).map_err(|e| bad(format!("invalid JSON: {e}")))?;
             pair(capabilities::runtime_views_of(&value, label))
         }
         ("capabilities", "coverage") => {
@@ -158,9 +183,16 @@ mod tests {
         serde_json::from_slice(&bytes).unwrap()
     }
 
+    fn fw(name: &str) -> Value {
+        let bytes = std::fs::read(format!("{DIR}campaign-analysis/{name}")).unwrap();
+        serde_json::from_slice(&bytes).unwrap()
+    }
+
     fn body(pairs: &[(&str, Value)]) -> Vec<u8> {
-        let map: serde_json::Map<String, Value> =
-            pairs.iter().map(|(k, v)| ((*k).to_owned(), v.clone())).collect();
+        let map: serde_json::Map<String, Value> = pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.clone()))
+            .collect();
         serde_json::to_vec(&Value::Object(map)).unwrap()
     }
 
@@ -170,7 +202,10 @@ mod tests {
             (
                 "/api/assess/pilot",
                 "",
-                body(&[("scope", doc("pilot-scope.json")), ("scan", doc("pilot-scan.json"))]),
+                body(&[
+                    ("scope", doc("pilot-scope.json")),
+                    ("scan", doc("pilot-scan.json")),
+                ]),
                 "tokenscope-scan",
             ),
             (
@@ -213,6 +248,18 @@ mod tests {
                 "tokenscope.stateful-chain",
             ),
             (
+                "/api/capabilities/session",
+                "",
+                serde_json::to_vec(&fw("session-chain.json")).unwrap(),
+                "tokenscope.session-chain",
+            ),
+            (
+                "/api/capabilities/workers",
+                "",
+                serde_json::to_vec(&fw("worker-run.json")).unwrap(),
+                "tokenscope.worker-run",
+            ),
+            (
                 "/api/capabilities/runtimes",
                 "",
                 serde_json::to_vec(&doc("runtime-comparison.json")).unwrap(),
@@ -221,7 +268,11 @@ mod tests {
         ];
         for (path, query, body, schema) in cases {
             let v = view(path, query, &body, 0).unwrap_or_else(|e| panic!("{path}: {e:?}"));
-            assert!(v.json.contains(schema), "{path}: {}", &v.json[..v.json.len().min(200)]);
+            assert!(
+                v.json.contains(schema),
+                "{path}: {}",
+                &v.json[..v.json.len().min(200)]
+            );
             assert!(!v.text.trim().is_empty(), "{path} has no text view");
         }
     }
@@ -239,7 +290,11 @@ mod tests {
         tampered["report"]["summary"] = Value::from("edited after signing");
         let edited = body(&[("document", tampered), ("signers", doc("signers.json"))]);
         if let Ok(v) = view("/api/assess/verify", "", &edited, 1) {
-            assert!(!v.json.contains("\"state\":\"authenticated\""), "{}", v.json);
+            assert!(
+                !v.json.contains("\"state\":\"authenticated\""),
+                "{}",
+                v.json
+            );
         }
     }
 
@@ -249,22 +304,35 @@ mod tests {
             ("/api/assess/pilot", &b"not json"[..]),
             ("/api/assess/pilot", b"[]"),
             ("/api/assess/pilot", b"{}"),
-            ("/api/capabilities/chain", b"{\"schema\":\"other\",\"schema_version\":1}"),
+            (
+                "/api/capabilities/chain",
+                b"{\"schema\":\"other\",\"schema_version\":1}",
+            ),
             ("/api/capabilities/differential", b"{\"left\":1}"),
             ("/api/capabilities/coverage", b"{}"),
         ] {
-            let e = view(path, "", input, 0).err().unwrap_or_else(|| panic!("{path} accepted bad input"));
+            let e = view(path, "", input, 0)
+                .err()
+                .unwrap_or_else(|| panic!("{path} accepted bad input"));
             assert_eq!(e.0, 400, "{path}");
         }
         assert_eq!(view("/api/assess/nope", "", b"{}", 0).err().unwrap().0, 404);
-        assert_eq!(view("/api/capabilities/graph", "step=x", b"{}", 0).err().unwrap().0, 400);
+        assert_eq!(
+            view("/api/capabilities/graph", "step=x", b"{}", 0)
+                .err()
+                .unwrap()
+                .0,
+            400
+        );
     }
 
     #[test]
     fn a_missing_graph_step_is_refused() {
         let run = serde_json::to_vec(&doc("sbf-run-share-ledger.json")).unwrap();
         assert!(view("/api/capabilities/graph", "step=1", &run, 0).is_ok());
-        let e = view("/api/capabilities/graph", "step=999", &run, 0).err().unwrap();
+        let e = view("/api/capabilities/graph", "step=999", &run, 0)
+            .err()
+            .unwrap();
         assert_eq!(e.0, 400);
         assert!(e.1.contains("does not exist"), "{}", e.1);
     }

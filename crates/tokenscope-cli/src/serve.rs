@@ -1012,9 +1012,13 @@ fn handle_view(path: &str, query: &str, body: &[u8]) -> HttpResponse {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    let text = parse_query(query).get("format").is_some_and(|f| f == "text");
+    let text = parse_query(query)
+        .get("format")
+        .is_some_and(|f| f == "text");
     match api_views::view(path, query, body, now) {
-        Ok(v) if text => HttpResponse::new(200, "OK", "text/plain; charset=utf-8", "no-store", v.text),
+        Ok(v) if text => {
+            HttpResponse::new(200, "OK", "text/plain; charset=utf-8", "no-store", v.text)
+        }
         Ok(v) => HttpResponse::json(200, "OK", v.json),
         Err((404, m)) => HttpResponse::error_json(404, "Not Found", &m),
         Err((_, m)) => HttpResponse::error_json(400, "Bad Request", &m),
