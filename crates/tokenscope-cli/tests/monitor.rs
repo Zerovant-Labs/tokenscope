@@ -175,7 +175,8 @@ fn send_refuses_https_and_a_remote_receiver_unless_allowed() {
         code, 0,
         "a remote https receiver needs --allow-non-loopback: {err}"
     );
-    for url in ["https://127.0.0.1:1/x"] {
+    {
+        let url = "https://127.0.0.1:1/x";
         let (code, out, err) = run(&[
             "send",
             "--state",
