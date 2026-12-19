@@ -288,7 +288,7 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
         (name.to_owned(), text)
     };
     if let Some(g) = file("invocation-graph.json") {
-        pages.push(text_page("Graph", crate::capabilities::graph_views(&g)));
+        pages.push(text_page("Graph", crate::capabilities::graph_views(&g, 1)));
     }
     if let Some(r) = file("runtime-comparison.json") {
         pages.push(text_page(

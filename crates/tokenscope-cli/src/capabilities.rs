@@ -10,6 +10,7 @@ use std::{
 use clap::{Subcommand, ValueEnum};
 use serde_json::Value;
 use tokenscope_model::{
+    ObservedProgramInvocation,
     accounting::Reconciliation,
     economic::{EconomicModelDeclaration, ModelCheck, examples},
     invocation_graph::InvocationGraph,
@@ -48,8 +49,12 @@ pub enum EconomicModel {
 pub enum CapabilitiesCommand {
     /// Invocation graph (calls between programs, with privilege evidence) from a saved graph JSON.
     Graph {
-        /// An invocation graph JSON, or a saved `tokenscope.invocation-graph` document.
+        /// An invocation graph JSON, a saved `tokenscope.invocation-graph` document, or the JSON that `sbf-run` prints.
         file: PathBuf,
+        /// For `sbf-run` output: which step (1-based). The graph is built from that step's observed invocations; signer
+        /// and writable evidence is not recorded there, so it shows as not observed.
+        #[arg(long, default_value_t = 1)]
+        step: usize,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
         format: CapabilityFormat,
@@ -136,8 +141,8 @@ fn emit(
 
 pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i32, CliError> {
     match command {
-        CapabilitiesCommand::Graph { file, format } => {
-            let (json, text) = graph_views(&file)?;
+        CapabilitiesCommand::Graph { file, step, format } => {
+            let (json, text) = graph_views(&file, step)?;
             emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
@@ -198,9 +203,34 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
 }
 
 /// JSON and text views of a saved invocation graph.
-pub(crate) fn graph_views(file: &Path) -> Result<(String, String), CliError> {
+pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), CliError> {
     let value = read_json(file)?;
     check_schema(&value, INVOCATION_GRAPH_SCHEMA, file)?;
+    if let Some(steps) = value.get("steps").and_then(Value::as_array) {
+        // `sbf-run` output: build the graph from one step's observed invocations.
+        let count = steps.len();
+        let chosen = step
+            .checked_sub(1)
+            .and_then(|i| steps.get(i))
+            .ok_or_else(|| {
+                usage(format!(
+                    "{}: step {step} does not exist; there are {count}",
+                    file.display()
+                ))
+            })?;
+        let calls: Vec<ObservedProgramInvocation> = serde_json::from_value(
+            chosen
+                .get("invocations")
+                .cloned()
+                .unwrap_or(Value::Array(Vec::new())),
+        )
+        .map_err(|e| usage(format!("{}: step {step} invocations: {e}", file.display())))?;
+        let graph = InvocationGraph::from_invocations(&calls, &[]);
+        return Ok((
+            invocation_graph_json(&graph),
+            render_invocation_graph(&graph),
+        ));
+    }
     let graph: InvocationGraph = serde_json::from_value(value)
         .map_err(|e| usage(format!("{}: not an invocation graph: {e}", file.display())))?;
     Ok((

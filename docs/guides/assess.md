@@ -29,7 +29,7 @@ The same rule applies: the Framework's views are printed as the Framework return
 
 | Command | Shows | Example |
 | --- | --- | --- |
-| `capabilities graph FILE` | Calls between programs by depth, with signer and writable evidence, and which calls have no established caller. | `tokenscope capabilities graph examples/assess/invocation-graph.json` |
+| `capabilities graph FILE [--step N]` | Calls between programs by depth, with signer and writable evidence, and which calls have no established caller. FILE is a saved graph, or the JSON that `tokenscope sbf-run --spec SPEC` prints (then `--step` picks the step; signer and writable evidence is not recorded in that output and shows as not observed). | `tokenscope capabilities graph examples/assess/sbf-run-share-ledger.json --step 1` |
 | `capabilities economic --model M [observations]` | Economic assurance of a **synthetic** model (`reserve-ledger`, `share-vault`): `held`, `violated` or `unavailable` per check. A check with no observation is unavailable, never held. Exit 1 if any check is violated. | `tokenscope capabilities economic --model reserve-ledger --fee-bps 100 --assets 90 --liabilities 100` |
 | `capabilities runtimes FILE` | One case recorded on two runtimes. A different version or lock is `incomparable` and no parity is stated; both outcomes are still shown. | `tokenscope capabilities runtimes examples/assess/runtime-comparison.json` |
 

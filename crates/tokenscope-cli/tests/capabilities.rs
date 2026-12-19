@@ -112,3 +112,14 @@ fn runtimes_state_no_parity_when_the_runtimes_differ() {
     let same = json(&["runtimes", &ex("runtime-same.json")]);
     assert_eq!(same["comparison"]["outcomes_equal"], false);
 }
+
+#[test]
+fn graph_reads_a_real_sbf_run_step_and_says_privilege_was_not_observed() {
+    let (code, text, err) = run(&["graph", &ex("sbf-run-share-ledger.json"), "--step", "1"]);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("target [succeeded]"));
+    assert!(text.contains("privilege not observed"));
+    let (code, _, err) = run(&["graph", &ex("sbf-run-share-ledger.json"), "--step", "99"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("there are 2"), "{err}");
+}
