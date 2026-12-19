@@ -18,6 +18,8 @@ python3 scripts/verify-local.py full    # adds the release build and the demo</c
 <p>See <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/local-verification.md">local verification</a>. A local result does not satisfy a hosted gate or the private verification.</p>
 <h2>The pilot report</h2>
 <p>The Scan pilot command writes a JSON report with the schema <code>tokenscope-scan.pilot-report.v1</code> (items, findings with evidence pointers, retest state). The <a href="demo.html">interactive example</a> reads one.</p>
+<h2>Pilot walkthrough</h2>
+<p>A scripted local run of intake, findings, evidence review, remediation and retest on synthetic data is described in the <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/guides/pilot-walkthrough.md">pilot walkthrough</a>. It needs the private Scan and Web repositories.</p>
 <h2>Building this site</h2>
 <pre><code>python3 scripts/build-site.py --out site/dist
 python3 scripts/build-site.py --check</code></pre>
