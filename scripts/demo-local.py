@@ -31,6 +31,7 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +59,20 @@ def say(text):
 def stack_running(api, env):
     code, out, _ = sh(["node", "staging/bringup.mjs", "status"], cwd=api, env=env)
     return code == 0 and bool(re.search(r"\bup\b|running", out, re.I)) and not re.search(r"\b(down|stopped|not running)\b", out, re.I)
+
+
+STACK_PORTS = {"customer API": 41901, "Keycloak": 41080, "Keycloak management": 41090, "OpenBao": 41200, "PostgreSQL": 41432}
+
+
+def ports_in_use():
+    """Staging ports something is already listening on. The ports are fixed, so another stack (this home's or any other) blocks a start."""
+    busy = []
+    for name, port in STACK_PORTS.items():
+        with socket.socket() as sock:
+            sock.settimeout(0.5)
+            if sock.connect_ex(("127.0.0.1", port)) == 0:
+                busy.append(f"{name} ({port})")
+    return busy
 
 
 def secrets_in(text):
@@ -99,6 +114,11 @@ def main(argv=None):
         if stack_running(api, env):
             say("   already running: left as it is")
         else:
+            busy = ports_in_use()
+            if busy:
+                say("   REFUSED: " + ", ".join(busy) + " already in use, and this home's stack is not the one running there.")
+                say("   Another staging stack (another checkout or STAGING_HOME) is probably running; stop it yourself, or point --home at it so it is reused.")
+                return 2
             for step in ("up", "seed"):
                 code, out, err = sh(["node", "staging/bringup.mjs", step], cwd=api, env=env)
                 started = started or step == "up"
