@@ -675,3 +675,20 @@ Scan only. Framework stays at `2db6f7b` and Web is not re-pinned. One adoption c
 **Checked here.** The metadata verifier passes and the locked CLI and TUI build. **Not checked here:** the Scan test suite was not rerun; its producer CI is the evidence (Scan PR 30 `verify`). The private Verify run for this PR repeats the fixture build, the full tests and the corpus replay.
 
 **Export boundary.** The owner's delegate approved exactly Scan `4f390e8` with Framework `2db6f7b` and Web `9f01a08` retained ([M04-16 receipt](decisions/m04-16-evaluation-export-approval.md)). No release is built, no visibility changes and `v0.2.0` is unaffected.
+
+### M04-17
+
+Framework and Scan. Web is not re-pinned. One adoption commit, applied with `scripts/adopt-components.py`, together with the refreshed website data.
+
+| Input | Value |
+| --- | --- |
+| Framework | `5804a996375b5ede850378764d79499537868176` ([PR 57](https://github.com/Zerovant-Labs/tokenscope-framework/pull/57), [PR 58](https://github.com/Zerovant-Labs/tokenscope-framework/pull/58)). The previous pin is `2db6f7b`. |
+| Scan | `29094339d5b3404a9bcb9013f3f51baa6b16ecf1` ([PR 32](https://github.com/Zerovant-Labs/tokenscope-scan/pull/32) to [PR 35](https://github.com/Zerovant-Labs/tokenscope-scan/pull/35); PR 35 aligns Scan to the new Framework revision, so the lock holds one). The previous pin is `4f390e8`. |
+| Fixtures manifest | Unchanged: the adoption tool found no change to the vendored fixture manifests. |
+| Cargo.lock | SHA-256 `f80f8767d8e7092a6ec5e03b8aa272f5cc6376c78f746cebb9b1ca588953f70d`. Only the Framework and Scan source lines move; no package was added or removed. |
+
+**Why these change.** Framework adds an invocation graph, synthetic economic-assurance controls, runtime identity and comparison, a stateful research platform with deterministic workers, and the E19 specification. Scan adds the pilot report, program lifecycle comparison, signed-report provenance, compatibility analysis and monitor-event delivery. **None of it is surfaced in this product's CLI, TUI or reports yet**: the pinned crates carry it, and nothing in report or CLI output changes with this adoption. The website's claims data is refreshed from the Framework's generated `docs/claims.json` at `5804a99`, so the limitations page now states what the invocation graph, economic checks and runtime identity do and do not show.
+
+**Checked here.** The metadata verifier passes and the locked CLI and TUI build against a single Framework identity and a single Scan identity. **Not checked here:** the Framework and Scan test suites (their own CI is the evidence); the CLI's behaviour was not re-measured beyond the build.
+
+**Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
