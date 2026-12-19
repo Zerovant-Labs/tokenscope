@@ -16,8 +16,11 @@
 <p>Each prints what its component returns and applies no rule of its own. All read saved synthetic files or take flags; none runs a scan or opens a connection.</p>
 <ul>
 <li><code>tokenscope assess pilot|history|compare|verify|compat|freshness|delivery|retests</code>. <code>verify</code> exits 1 unless the signature is authenticated.</li>
-<li><code>tokenscope capabilities graph|economic|runtimes</code>. A check with no observation is unavailable, never held; runtimes that differ in version or lock are incomparable and no parity is stated.</li>
-<li><code>tokenscope tui --assess DIR</code> shows the same results as read-only pages.</li>
+<li><code>tokenscope capabilities graph|economic|runtimes|coverage|differential|chain|session|workers</code>. A check with no observation is unavailable, never held; runtimes that differ in version or lock are incomparable and no parity is stated.</li>
+<li><code>tokenscope tui --assess DIR</code> shows the same results as read-only pages, including Chain, Session, Workers, Coverage and Differential.</li>
+<li><code>tokenscope run --workers N [--scenario-timeout S] [--attempts N] [--journal DIR] [--worker-memory-mb M] [--worker-cpu-seconds S] [--worker-max-procs N] [--coverage-limit N]</code> runs each scenario in its own local worker process. A completed run gives the same campaign as an in-process run. A limit is reported as enforced, unsupported or failed on this platform, never assumed; there are no network connections.</li>
+<li><code>tokenscope chain --step TARGET:SCENARIO ...</code> runs a chain across targets. Built-in escrow chains carry the depositor balance only; generic SBF session chains carry all tracked account state and record the state digests that show it.</li>
+<li><code>POST /api/assess/*</code> and <code>POST /api/capabilities/*</code> on <code>tokenscope serve</code> return the same JSON for a saved document in the body. They read no file and execute nothing.</li>
 </ul>
 <h2>Checks</h2>
 <pre><code>python3 scripts/verify-local.py fast    # formatting, lints, tests, script tests, workflow lint
