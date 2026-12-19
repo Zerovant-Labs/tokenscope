@@ -1,12 +1,12 @@
 # Binary-only distribution option
 
-Status: **the intended future model, subject to licensing and publication requirements; not used for any publication.** It is the model for a future release that keeps the Framework and Scan sources private. Nothing in it publishes a source, changes a repository's visibility, creates a production signing key or releases anything. The existing `v0.2.0` public evaluation snapshot is unchanged and still what public CI verifies.
+Status: **the intended future model, subject to licensing and publication requirements; not used for any publication.** It is the model for a future release that keeps the Framework and Scan sources private. **Current fact (checked 2026-12-19 with the GitHub API): `tokenscope`, `tokenscope-framework`, `tokenscope-scan` and `tokenscope-web` are public; only `tokenscope-integration` is private.** So "private" below describes the intended end state, which needs a visibility change that is not authorized (C07, deferred); until then the component sources are already readable by anyone, and this model protects nothing about them. Nothing in it publishes a source, changes a repository's visibility, creates a production signing key or releases anything. The existing `v0.2.0` public evaluation snapshot is unchanged and still what public CI verifies.
 
 ## What is offered
 
 Per platform, one archive built privately from the pinned sources, with its checksum sidecars, SBOM, build provenance, third-party notices, release notes, changelog and a signature. The archive holds only the `tokenscope` program, `LICENSE`, `SHA256SUMS` and the demo program fixtures (`programs/*.so`). It holds no Framework, Scan or Web source, no manifest and no repository metadata. `scripts/check-binary-distribution.py RELEASE_DIR` checks exactly that, offline.
 
-What stays private: the Framework and Scan repositories and their development, and the private Verify workflow that builds the archives (the Linux archive is built there, because public CI cannot fetch the sources). What the public repository already shows, and this option does not change: the product pins them by repository URL and revision in `Cargo.toml` and `integration/components.toml`.
+What would stay private in the intended model: the Framework and Scan repositories and their development, and the private Verify workflow that builds the archives. Today that workflow exists and builds the Linux archive; whether it is still needed once the sources are public is a separate decision. What the public repository already shows, and this option does not change: the product pins them by repository URL and revision in `Cargo.toml` and `integration/components.toml`.
 
 ## Third-party licence obligations
 
