@@ -8,7 +8,7 @@ Written while the V2 development phase is local-only. Nothing here is pushed, me
 | --- | --- | --- |
 | Framework | `0d2e497538c10c59602bf5241f3a4d7887c3b043` (branch `feat/v2-remaining`, based on `d30a710`) | local, not pushed |
 | Scan | `74b3f63ef355cb87287714b44ca7d09237b2f781` (branch `local/framework-v2-0d2e497`, no source change over `56dda82`); PR 41 (Framework `d30a710` alignment) is open and unmerged | local |
-| Web | `2d8090d7b00c30a38122792d4a6787a95acfc788` merged; local work (record data-key rotation, server-side pagination, organization rename) not yet received | pending |
+| Web | `2d8090d7b00c30a38122792d4a6787a95acfc788` merged; local branch `web/key-rotation-pagination-org` at `033d27ddc8e5a8f0c824966153da79db0d6645dd` (record data-key rotation route, server-side paging on every list route, organization rename), not pushed. Not done: the table's remaining-rows button does not fetch the next server page; no profile editing; the OIDC config is a template, not a generator | local |
 
 `integration/components.toml` and `Cargo.lock` still pin Framework `0b4c23d` and Scan `0f672be`. This branch compiles and passes its tests only with a local path patch for the eight Framework crates, kept outside the repository. `Cargo.lock` is never committed with the patch.
 
