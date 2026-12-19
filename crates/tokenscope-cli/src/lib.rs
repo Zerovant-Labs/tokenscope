@@ -6,6 +6,7 @@
 //! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
+mod api_views;
 pub mod assess;
 pub mod capabilities;
 mod commands;

@@ -143,14 +143,18 @@ fn read_json(path: &Path) -> Result<Value, CliError> {
     serde_json::from_slice(&bytes).map_err(|e| fail(e.to_string()))
 }
 
+/// Where a document came from, for error messages: a file path or a request body.
+fn label(path: &Path) -> String {
+    path.display().to_string()
+}
+
 /// A saved view document names its schema; a plain structure does not. A wrong schema or version is refused.
-fn check_schema(value: &Value, expected: &str, path: &Path) -> Result<(), CliError> {
+fn check_schema(value: &Value, expected: &str, label: &str) -> Result<(), CliError> {
     match value.get("schema").and_then(Value::as_str) {
         None => Ok(()),
         Some(s) if s == expected && value["schema_version"] == 1 => Ok(()),
         Some(s) => Err(usage(format!(
-            "{}: schema `{s}` version {} is not `{expected}` version 1",
-            path.display(),
+            "{label}: schema `{s}` version {} is not `{expected}` version 1",
             value["schema_version"]
         ))),
     }
@@ -255,9 +259,13 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
 
 /// JSON and text views of a saved stateful chain, after checking that its id matches its content.
 pub(crate) fn chain_views(file: &Path) -> Result<(String, String), CliError> {
-    let value = read_json(file)?;
-    check_schema(&value, STATEFUL_CHAIN_SCHEMA, file)?;
-    let bad = |why: String| usage(format!("{}: not a stateful chain: {why}", file.display()));
+    chain_views_of(&read_json(file)?, &label(file))
+}
+
+/// As [`chain_views`], for a document already in memory.
+pub(crate) fn chain_views_of(value: &Value, label: &str) -> Result<(String, String), CliError> {
+    check_schema(value, STATEFUL_CHAIN_SCHEMA, label)?;
+    let bad = |why: String| usage(format!("{label}: not a stateful chain: {why}"));
     let links = serde_json::from_value(value["links"].clone()).map_err(|e| bad(e.to_string()))?;
     let stopped =
         serde_json::from_value(value["stopped"].clone()).map_err(|e| bad(e.to_string()))?;
@@ -275,13 +283,26 @@ pub(crate) fn chain_views(file: &Path) -> Result<(String, String), CliError> {
 fn load_campaign(path: &Path) -> Result<Campaign, CliError> {
     let text = tokenscope_core::read_document(path)
         .map_err(|e| usage(format!("{}: {e}", path.display())))?;
-    Campaign::from_json(&text).map_err(|e| usage(format!("{}: {e}", path.display())))
+    campaign_of(&text, &label(path))
+}
+
+/// A campaign from its JSON text; `label` names the source in the error.
+pub(crate) fn campaign_of(text: &str, label: &str) -> Result<Campaign, CliError> {
+    Campaign::from_json(text).map_err(|e| usage(format!("{label}: {e}")))
 }
 
 /// JSON and text views of a saved invocation graph.
 pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), CliError> {
-    let value = read_json(file)?;
-    check_schema(&value, INVOCATION_GRAPH_SCHEMA, file)?;
+    graph_views_of(read_json(file)?, &label(file), step)
+}
+
+/// As [`graph_views`], for a document already in memory.
+pub(crate) fn graph_views_of(
+    value: Value,
+    label: &str,
+    step: usize,
+) -> Result<(String, String), CliError> {
+    check_schema(&value, INVOCATION_GRAPH_SCHEMA, label)?;
     if let Some(steps) = value.get("steps").and_then(Value::as_array) {
         // `sbf-run` output: build the graph from one step's observed invocations.
         let count = steps.len();
@@ -290,8 +311,7 @@ pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), 
             .and_then(|i| steps.get(i))
             .ok_or_else(|| {
                 usage(format!(
-                    "{}: step {step} does not exist; there are {count}",
-                    file.display()
+                    "{label}: step {step} does not exist; there are {count}"
                 ))
             })?;
         let calls: Vec<ObservedProgramInvocation> = serde_json::from_value(
@@ -300,7 +320,7 @@ pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), 
                 .cloned()
                 .unwrap_or(Value::Array(Vec::new())),
         )
-        .map_err(|e| usage(format!("{}: step {step} invocations: {e}", file.display())))?;
+        .map_err(|e| usage(format!("{label}: step {step} invocations: {e}")))?;
         let graph = InvocationGraph::from_invocations(&calls, &[]);
         return Ok((
             invocation_graph_json(&graph),
@@ -308,7 +328,7 @@ pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), 
         ));
     }
     let graph: InvocationGraph = serde_json::from_value(value)
-        .map_err(|e| usage(format!("{}: not an invocation graph: {e}", file.display())))?;
+        .map_err(|e| usage(format!("{label}: not an invocation graph: {e}")))?;
     Ok((
         invocation_graph_json(&graph),
         render_invocation_graph(&graph),
@@ -317,23 +337,27 @@ pub(crate) fn graph_views(file: &Path, step: usize) -> Result<(String, String), 
 
 /// JSON and text views of a saved two-runtime comparison.
 pub(crate) fn runtime_views(file: &Path) -> Result<(String, String), CliError> {
-    let value = read_json(file)?;
-    check_schema(&value, RUNTIME_COMPARISON_SCHEMA, file)?;
+    runtime_views_of(&read_json(file)?, &label(file))
+}
+
+/// As [`runtime_views`], for a document already in memory.
+pub(crate) fn runtime_views_of(value: &Value, label: &str) -> Result<(String, String), CliError> {
+    check_schema(value, RUNTIME_COMPARISON_SCHEMA, label)?;
     let side = |name: &str| -> Result<(RuntimeIdentity, String), CliError> {
         let s = value
             .get(name)
-            .ok_or_else(|| usage(format!("{}: `{name}` is missing", file.display())))?;
+            .ok_or_else(|| usage(format!("{label}: `{name}` is missing")))?;
         let runtime: RuntimeIdentity = serde_json::from_value(s["runtime"].clone())
-            .map_err(|e| usage(format!("{}: `{name}.runtime`: {e}", file.display())))?;
+            .map_err(|e| usage(format!("{label}: `{name}.runtime`: {e}")))?;
         let outcome = s["outcome"]
             .as_str()
-            .ok_or_else(|| usage(format!("{}: `{name}.outcome` is not text", file.display())))?
+            .ok_or_else(|| usage(format!("{label}: `{name}.outcome` is not text")))?
             .to_owned();
         Ok((runtime, outcome))
     };
     let case = value["case"]
         .as_str()
-        .ok_or_else(|| usage(format!("{}: `case` is not text", file.display())))?
+        .ok_or_else(|| usage(format!("{label}: `case` is not text")))?
         .to_owned();
     let (left, left_outcome) = side("left")?;
     let (right, right_outcome) = side("right")?;

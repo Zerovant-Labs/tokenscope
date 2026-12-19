@@ -77,8 +77,26 @@ code and header.
 | `GET /health` | Liveness only. |
 | `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
 | `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
+| `POST /api/assess/{pilot,history,compare,verify,compat,retests}` | Read-only views of saved assessment documents sent in the body (see below). |
+| `POST /api/capabilities/{graph,chain,runtimes,coverage,differential}` | Read-only views of saved capability documents sent in the body (see below). |
 | `GET /api/ready`, `GET /api/metrics` | Readiness and counters. Only when an access token is set. |
 | `OPTIONS` | `204` for any path. |
+
+The `assess` and `capabilities` routes are additions to contract v1: new routes,
+no change to an existing route, status code or header. They take the saved
+document as the JSON body, and answer with the JSON that the
+[`tokenscope assess`](../guides/assess.md) and `tokenscope capabilities`
+commands print, or plain text with `?format=text`. `pilot` takes
+`{"scope", "scan"}`, `history` takes `{"history", "assessed_slot"?}`, `compare`
+takes `{"earlier", "later"}`, `verify` takes `{"document", "signers", "at"?}`
+(the server's clock when `at` is absent), `compat` takes `{"scope"}`, `retests`
+takes the ledger itself, and `differential` takes `{"left", "right"}`
+campaigns. `graph` takes `?step=N` for saved `sbf-run` output. They read no file
+on the server, execute nothing and store nothing, and every one is subject to
+the same access token, origin, rate and body limits as the other `/api/` routes.
+A refused document is `400` with `{"error": ...}`; a wrong method is `405`.
+Monitor freshness and delivery state read local state files, so they stay
+command-line only.
 
 The browser consumer's reference is the Web component's
 [HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/http-contract-v1.md)
