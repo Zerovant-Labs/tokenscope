@@ -28,6 +28,7 @@ else.
 | `scan` | Scan a deployed program by ID or explorer link. | Read-only RPC to the configured endpoints. Runs the program in the local SVM. |
 | `serve` | Run the HTTP API and the embedded scanner page. | Opens a listener. See the HTTP interface. |
 | `assess` | Pilot, program-history, report-comparison, signed-report authenticity, compatibility, monitor-freshness, delivery-state and retest-ledger results from saved synthetic files. [Guide](../guides/assess.md) | Reads the named files only (8 MiB each). Runs no scan and opens no connection. `verify` exits 1 unless the signature is authenticated. `--format json` prints the versioned document. |
+| `capabilities` | Invocation graph, economic checks on a synthetic model and two-runtime comparison, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
 | `completion` | Print a shell completion script. | Prints only. |
 
 `tokenscope --version` prints the version. `serve` takes one option, `--bind`,

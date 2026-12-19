@@ -21,3 +21,17 @@ Exit codes: 0 success, 1 `verify` not authenticated, 2 unreadable or invalid inp
 
 Trust notes: monitor state is a local, unsigned file; delivery HMAC authenticates the sender, not the observation; "current" means no
 tracked change was seen, not that behavior is unchanged.
+
+## Framework capabilities: `tokenscope capabilities`
+
+The same rule applies: the Framework's views are printed as the Framework returns them (`tokenscope_model::surface`), as text or
+`--format json` with a `schema` and `schema_version`. Unknown, unavailable and incomparable results stay as they are.
+
+| Command | Shows | Example |
+| --- | --- | --- |
+| `capabilities graph FILE` | Calls between programs by depth, with signer and writable evidence, and which calls have no established caller. | `tokenscope capabilities graph examples/assess/invocation-graph.json` |
+| `capabilities economic --model M [observations]` | Economic assurance of a **synthetic** model (`reserve-ledger`, `share-vault`): `held`, `violated` or `unavailable` per check. A check with no observation is unavailable, never held. Exit 1 if any check is violated. | `tokenscope capabilities economic --model reserve-ledger --fee-bps 100 --assets 90 --liabilities 100` |
+| `capabilities runtimes FILE` | One case recorded on two runtimes. A different version or lock is `incomparable` and no parity is stated; both outcomes are still shown. | `tokenscope capabilities runtimes examples/assess/runtime-comparison.json` |
+
+`tokenscope tui --assess examples/assess` shows these as the Graph and Runtimes pages beside the Scan pages. The economic model is a
+control on synthetic accounts: it is not a result for any customer program.

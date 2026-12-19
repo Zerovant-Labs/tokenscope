@@ -280,6 +280,22 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
     if let Some(l) = file("delivery-state.json") {
         pages.push(page("Delivery", facade(product::delivery_state(&l))));
     }
+    let text_page = |name: &str, r: Result<(String, String), CliError>| {
+        let text = match r {
+            Ok((_, text)) => text.trim_end().to_owned(),
+            Err(e) => format!("Could not be shown: {e}"),
+        };
+        (name.to_owned(), text)
+    };
+    if let Some(g) = file("invocation-graph.json") {
+        pages.push(text_page("Graph", crate::capabilities::graph_views(&g)));
+    }
+    if let Some(r) = file("runtime-comparison.json") {
+        pages.push(text_page(
+            "Runtimes",
+            crate::capabilities::runtime_views(&r),
+        ));
+    }
     if let Some(r) = file("retest-ledger.json") {
         pages.push(page(
             "Retests",

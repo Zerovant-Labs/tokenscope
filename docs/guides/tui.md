@@ -147,7 +147,7 @@ tokenscope tui --assess examples/assess --snapshot 7
 ```
 
 Shows each [`tokenscope assess`](assess.md) result as one page: pilot, history, compare, authenticity, compatibility, freshness,
-delivery and retests, for whichever standard example files are in the directory. Each page is the text the matching command prints, so
+delivery, invocation graph, runtime comparison and retests, for whichever standard example files are in the directory. Each page is the text the matching command prints, so
 the screen and the command cannot disagree. A page whose file cannot be read says why. Keys: `1`-`9`, Tab, `h`/`l` change page;
 `j`/`k`, PageUp/PageDown scroll; `q` quits. Nothing runs and nothing is written. `--snapshot N` prints page N. `--assess` conflicts
 with every other option except `--snapshot`.

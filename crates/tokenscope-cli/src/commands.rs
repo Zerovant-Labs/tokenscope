@@ -408,6 +408,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             crate::isolate::serve_worker(out).map_err(|e| CliError::Setup(e.to_string()))?;
             Ok(EXIT_OK)
         }
+        Command::Capabilities { command } => crate::capabilities::run(command, out),
         Command::Assess { command } => crate::assess::run(command, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;

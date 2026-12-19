@@ -1,0 +1,23 @@
+{
+  "case": "share-ledger/withdraw",
+  "left": {
+    "runtime": {
+      "schema_version": 1,
+      "name": "mollusk",
+      "version": "0.16.2",
+      "features": [],
+      "lock_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "outcome": "pass"
+  },
+  "right": {
+    "runtime": {
+      "schema_version": 1,
+      "name": "mollusk",
+      "version": "0.16.2",
+      "features": [],
+      "lock_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "outcome": "fail"
+  }
+}

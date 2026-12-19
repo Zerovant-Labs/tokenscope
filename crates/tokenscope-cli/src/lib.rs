@@ -7,6 +7,7 @@
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
 pub mod assess;
+pub mod capabilities;
 mod commands;
 mod evidence_view;
 mod isolate;
@@ -343,6 +344,12 @@ pub enum Command {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
+    },
+    /// Invocation graph, economic checks and runtime comparison from saved files or synthetic models.
+    Capabilities {
+        /// The view to show.
+        #[command(subcommand)]
+        command: capabilities::CapabilitiesCommand,
     },
     /// Pilot, lifecycle, authenticity, compatibility and monitoring results from saved synthetic files.
     Assess {
