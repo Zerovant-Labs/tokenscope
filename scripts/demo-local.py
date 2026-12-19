@@ -137,6 +137,8 @@ def main(argv=None):
     ap.add_argument("--instance", metavar="NAME", help="an isolated stack: its own data directory and a free block of 20 ports chosen for it, so several agents can run demonstrations side by side")
     ap.add_argument("--port-base", type=int, help="place the stack's ports at this base (needs 20 free ports; a home that was already set up keeps its own ports)")
     ap.add_argument("--out", type=Path, default=Path("demo-package"), help="where the sanitized package is written (must be new or empty)")
+    ap.add_argument("--monitor-bin", type=Path, help="Scan's tokenscope-scan-monitor binary: also run Web's receiver end to end against Scan's real sender (needs --monitor-fixtures)")
+    ap.add_argument("--monitor-fixtures", type=Path, help="Scan's fixtures/monitoring directory")
     ap.add_argument("--keep-running", action="store_true", help="leave the stack running afterwards")
     a = ap.parse_args(argv)
     if a.instance is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,31}", a.instance):
@@ -152,6 +154,14 @@ def main(argv=None):
         if p is not None and not p.exists():
             say(f"missing {what}: {p}")
             return 2
+    if (a.monitor_bin is None) != (a.monitor_fixtures is None):
+        say("--monitor-bin and --monitor-fixtures go together")
+        return 2
+    if a.monitor_bin is not None:
+        for what, p in (("monitor binary", a.monitor_bin), ("monitoring fixtures", a.monitor_fixtures), ("Web delivery script", a.web_checkout / "scripts/scan-delivery-e2e.mjs")):
+            if not p.exists():
+                say(f"missing {what}: {p}")
+                return 2
     if sh(["node", "--version"])[0]:
         say("node is required")
         return 2
@@ -217,6 +227,17 @@ def main(argv=None):
                 say("   -" + line)
             return 1
         say(f"   consistent: {world['records']['intake']['engagement_reference']}, finding {result['finding_keys'][0]}, closed and retested")
+
+        if a.monitor_bin is not None:
+            # Web's own script: an in-process receiver on random loopback ports and a temporary directory, so it needs neither
+            # the stack's ports nor its data, and stops nothing it did not start.
+            say("   delivery: Scan's real sender against Web's receiver (delivery and replay, unregistered subscription, refused sources, sender killed, receiver down)")
+            code, out, err = sh(["node", "scripts/scan-delivery-e2e.mjs", str(a.monitor_bin.resolve()), str(a.monitor_fixtures.resolve())], cwd=a.web_checkout, env=env)
+            (a.out / "delivery-e2e.txt").write_text(out)
+            if code:
+                say(f"   FAIL delivery: {(err or out).strip()[-400:]}")
+                return 1
+            say(f"   {out.count(chr(10) + 'ok  ') + out.startswith('ok  ')} delivery checks passed (log: delivery-e2e.txt)")
 
         say("5/6 package: sanitized assessment package")
         files = {}
