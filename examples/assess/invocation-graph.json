@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {"index": 0, "program_id": "11111111111111111111111111111112", "program_label": "demo-escrow", "depth": 1, "outcome": "succeeded",
+     "privilege": {"state": "observed", "signers": ["payer"], "writable": ["vault"]}},
+    {"index": 1, "program_id": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "program_label": "token-2022", "depth": 2, "outcome": "succeeded",
+     "privilege": {"state": "observed", "signers": ["payer"], "writable": ["vault", "mint"]}},
+    {"index": 2, "program_id": "unknown-callee", "program_label": "orphan", "depth": 4, "outcome": "not_succeeded",
+     "privilege": {"state": "unobserved", "reason": "the step recorded no account metas"}}
+  ],
+  "edges": [{"parent": 0, "child": 1}],
+  "unresolved": [{"child": 2, "reason": {"reason": "no_caller", "depth": 4}}],
+  "max_depth": 4,
+  "dropped": 0,
+  "dependencies": {"demo-escrow": ["token-2022"]}
+}

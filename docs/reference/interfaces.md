@@ -21,12 +21,14 @@ else.
 | `scenarios` | List the predefined control scenarios and their identities. | Read-only. Runs and loads nothing. |
 | `declaration` | Validate a PROFILE-1 declaration and print what it requires. | Read-only. |
 | `view` | Show a saved campaign, trace, report, redacted report or batch result. | Read-only. |
-| `tui` | Open the terminal UI: a live campaign, or with `--import`, `--compare` or `--spec` a read-only view. | Live mode executes locally and writes only on the export key. The other modes execute and write nothing. [Guide](../guides/tui.md) |
+| `tui` | Open the terminal UI: a live campaign, or with `--import`, `--compare`, `--spec` or `--assess` a read-only view. | Live mode executes locally and writes only on the export key. The other modes execute and write nothing. `--assess DIR` shows the saved `assess` results as pages. [Guide](../guides/tui.md) |
 | `corpus` | Manage the regression corpus: list, add, replay. | `add` writes a case. `replay` executes locally. |
 | `sbf-run` | Run a target-agnostic SBF batch spec. | Executes the spec's program locally. |
 | `sbf-session` | Run a persistent newline-delimited JSON-RPC worker over standard input and output. | Executes locally. No network listener. |
 | `scan` | Scan a deployed program by ID or explorer link. | Read-only RPC to the configured endpoints. Runs the program in the local SVM. |
 | `serve` | Run the HTTP API and the embedded scanner page. | Opens a listener. See the HTTP interface. |
+| `assess` | Pilot, program-history, report-comparison, signed-report authenticity, compatibility, monitor-freshness, delivery-state and retest-ledger results from saved synthetic files. [Guide](../guides/assess.md) | Reads the named files only (8 MiB each). Runs no scan and opens no connection. `verify` exits 1 unless the signature is authenticated. `--format json` prints the versioned document. |
+| `capabilities` | Invocation graph, economic checks on a synthetic model and two-runtime comparison, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
 | `completion` | Print a shell completion script. | Prints only. |
 
 `tokenscope --version` prints the version. `serve` takes one option, `--bind`,

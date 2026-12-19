@@ -356,7 +356,11 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             import,
             compare,
             spec,
+            assess,
         } => {
+            if let Some(dir) = assess {
+                return tui_assess(&dir, snapshot, out);
+            }
             if let Some(path) = spec {
                 return tui_preview(&path, snapshot, out);
             }
@@ -404,6 +408,8 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             crate::isolate::serve_worker(out).map_err(|e| CliError::Setup(e.to_string()))?;
             Ok(EXIT_OK)
         }
+        Command::Capabilities { command } => crate::capabilities::run(command, out),
+        Command::Assess { command } => crate::assess::run(command, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut crate::Cli::command(), "tokenscope", out);
@@ -1826,6 +1832,43 @@ fn without_padding(page: &str) -> String {
 
 /// Display a trusted saved campaign. The file is read and validated, never executed.
 /// `tui --spec`: a read-only preview. Nothing is deployed or executed.
+fn tui_assess(dir: &Path, snapshot: Option<String>, out: &mut dyn Write) -> Result<i32> {
+    let pages = crate::assess::pages_from_dir(dir)?
+        .into_iter()
+        .map(|(name, text)| tokenscope_tui::DocumentPage { name, text })
+        .collect::<Vec<_>>();
+    let app = tokenscope_tui::App::from_documents(dir.display().to_string(), pages);
+    match snapshot.as_deref() {
+        Some(n) => {
+            let mut app = app;
+            let page: usize = n
+                .parse()
+                .map_err(|_| usage(format!("--assess takes a page number, not `{n}`")))?;
+            let count = app.document.as_ref().map_or(0, |d| d.pages.len());
+            if page == 0 || page > count {
+                return Err(usage(format!(
+                    "page {page} does not exist; there are {count}"
+                )));
+            }
+            if let Some(d) = app.document.as_mut() {
+                d.page = page - 1;
+            }
+            let page = tokenscope_tui::snapshot_saved(
+                app,
+                tokenscope_tui::Screen::Dashboard,
+                140,
+                COMPARISON_SNAPSHOT_ROWS,
+            );
+            write!(out, "{}", without_padding(&page))?;
+        }
+        None => {
+            tokenscope_tui::run_interactive_saved(app)
+                .map_err(|e| CliError::Setup(format!("terminal error: {e}")))?;
+        }
+    }
+    Ok(EXIT_OK)
+}
+
 fn tui_preview(path: &Path, snapshot: Option<String>, out: &mut dyn Write) -> Result<i32> {
     let preview = tokenscope_tui::driver::load_preview(path, env!("TOKENSCOPE_BUILD_LOCK_SHA256"))
         .map_err(usage)?;

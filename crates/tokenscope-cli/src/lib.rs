@@ -6,6 +6,8 @@
 //! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
+pub mod assess;
+pub mod capabilities;
 mod commands;
 mod evidence_view;
 mod isolate;
@@ -287,6 +289,14 @@ pub enum Command {
             conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare"]
         )]
         spec: Option<PathBuf>,
+        /// Show assessment results read-only from a directory of saved synthetic files, one page per result
+        /// (see `tokenscope assess`). `--snapshot` takes a page number. Nothing runs and nothing is written.
+        #[arg(
+            long,
+            value_name = "DIR",
+            conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare", "spec"]
+        )]
+        assess: Option<PathBuf>,
     },
     /// Manage the regression corpus.
     Corpus {
@@ -334,6 +344,18 @@ pub enum Command {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
+    },
+    /// Invocation graph, economic checks and runtime comparison from saved files or synthetic models.
+    Capabilities {
+        /// The view to show.
+        #[command(subcommand)]
+        command: capabilities::CapabilitiesCommand,
+    },
+    /// Pilot, lifecycle, authenticity, compatibility and monitoring results from saved synthetic files.
+    Assess {
+        /// The assessment to run.
+        #[command(subcommand)]
+        command: assess::AssessCommand,
     },
     /// Generate shell autocompletion script.
     Completion {

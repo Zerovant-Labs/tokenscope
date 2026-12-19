@@ -692,3 +692,20 @@ Framework and Scan. Web is not re-pinned. One adoption commit, applied with `scr
 **Checked here.** The metadata verifier passes and the locked CLI and TUI build against a single Framework identity and a single Scan identity. **Not checked here:** the Framework and Scan test suites (their own CI is the evidence); the CLI's behaviour was not re-measured beyond the build.
 
 **Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
+
+### M04-18
+
+Framework and Scan. Web is not re-pinned. Adopted together with the product commands that use them.
+
+| Input | Value |
+| --- | --- |
+| Framework | `0b4c23dec4eca490a0fdba02321d731e3b56a616` ([PR 59](https://github.com/Zerovant-Labs/tokenscope-framework/pull/59), capability surfaces). The previous pin is `5804a99`. |
+| Scan | `0f672be2453aae46c4d5639f659d14da91904f33` ([PR 36](https://github.com/Zerovant-Labs/tokenscope-scan/pull/36) product facade, [PR 37](https://github.com/Zerovant-Labs/tokenscope-scan/pull/37) delivery recovery, [PR 38](https://github.com/Zerovant-Labs/tokenscope-scan/pull/38) aligns Scan to the new Framework revision). The previous pin is `29094339`. |
+| Fixtures manifest | Unchanged. |
+| Cargo.lock | SHA-256 `e9d44cf063bf3973cd06cd6af6ef539f483d11e8f950ce0c79efad340295e527`. Only the Framework and Scan source lines move; no package was added or removed. |
+
+**Why this changes.** Scan adds `tokenscope_scan::product` (pilot, history, compare, signed-report verification, compatibility, monitor freshness, retests, and delivery state), and a durable monitor sender with idempotent acknowledgements. Framework adds versioned views of the invocation graph, economic checks and runtime comparison. The product now shows these as `tokenscope assess`, `tokenscope capabilities` and `tokenscope tui --assess` ([guide](guides/assess.md)). The rules stay in Scan; the product prints what the facade returns.
+
+**Checked here.** The metadata verifier passes. The CLI and TUI build, clippy is clean, and the CLI and TUI test suites pass, including the new `assess` and assessment-view tests. The delivery example was produced by running the real Scan sender against the real Scan receiver on loopback with the synthetic secret. **Not checked here:** the Scan test suite (PR 37 `verify` on head `18f6c67` and PR 38 on `8a80a07` are the evidence; Framework's own CI for PR 59); `cargo audit` was not rerun locally.
+
+**Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
