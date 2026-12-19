@@ -38,5 +38,14 @@ The same rule applies: the Framework's views are printed as the Framework return
 | `capabilities economic --model M [observations]` | Economic assurance of a **synthetic** model (`reserve-ledger`, `share-vault`): `held`, `violated` or `unavailable` per check. A check with no observation is unavailable, never held. Exit 1 if any check is violated. | `tokenscope capabilities economic --model reserve-ledger --fee-bps 100 --assets 90 --liabilities 100` |
 | `capabilities runtimes FILE` | One case recorded on two runtimes. A different version or lock is `incomparable` and no parity is stated; both outcomes are still shown. | `tokenscope capabilities runtimes examples/assess/runtime-comparison.json` |
 
-`tokenscope tui --assess examples/assess` shows these as the Graph and Runtimes pages beside the Scan pages. The economic model is a
+### Campaign analysis and stateful chains
+
+| Command | Shows | Example |
+| --- | --- | --- |
+| `capabilities coverage CAMPAIGN` | Observed program locations a saved campaign reached, per binary and per step. Never a percentage (no denominator is established). A campaign that did not record coverage is `unavailable`, not zero. | `tokenscope capabilities coverage out/cp_*/campaign.json` |
+| `capabilities differential LEFT RIGHT` | Reproducible comparison of two saved campaigns, case by case: same, outcome differs, findings differ, only on one side. Executes nothing; the same two files give the same bytes. | `tokenscope capabilities differential vuln/cp_*/campaign.json fixed/cp_*/campaign.json` |
+| `capabilities chain FILE` | A saved stateful chain. The document's id is recomputed and an edited document is refused. | `tokenscope capabilities chain examples/assess/stateful-chain.json` |
+| `chain --step TARGET:SCENARIO ...` | **Runs** an ordered chain over one or more targets locally. Each link starts from the depositor balance the previous link ended with; every link uses a fresh harness and only that balance is carried, which the record states. Exit 1 if it stopped early. `--out FILE` writes the document to a new file. | `tokenscope chain --step demo-escrow-vulnerable:control-no-fee --step demo-escrow-corrected:fee-2pct-deposit` |
+
+`tokenscope tui --assess examples/assess` shows these as the Graph, Chain and Runtimes pages beside the Scan pages. The economic model is a
 control on synthetic accounts: it is not a result for any customer program.

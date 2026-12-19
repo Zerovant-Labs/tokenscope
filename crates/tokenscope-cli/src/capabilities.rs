@@ -10,8 +10,11 @@ use std::{
 use clap::{Subcommand, ValueEnum};
 use serde_json::Value;
 use tokenscope_model::{
-    ObservedProgramInvocation,
+    Campaign, ObservedProgramInvocation,
     accounting::Reconciliation,
+    campaign_analysis::{
+        CampaignCoverage, DifferentialComparison, STATEFUL_CHAIN_SCHEMA, StatefulChain,
+    },
     economic::{EconomicModelDeclaration, ModelCheck, examples},
     invocation_graph::InvocationGraph,
     runtime_identity::RuntimeIdentity,
@@ -83,6 +86,33 @@ pub enum CapabilitiesCommand {
         /// The fee that was observed.
         #[arg(long, requires = "fee_amount")]
         observed_fee: Option<u128>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: CapabilityFormat,
+    },
+    /// Observed coverage of a saved campaign: unique program locations reached. Never a percentage; where the
+    /// campaign did not record coverage it says `unavailable`.
+    Coverage {
+        /// A saved `campaign.json`.
+        campaign: PathBuf,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: CapabilityFormat,
+    },
+    /// Reproducible differential comparison of two saved campaigns (left, then right). Executes nothing.
+    Differential {
+        /// Left `campaign.json`.
+        left: PathBuf,
+        /// Right `campaign.json`.
+        right: PathBuf,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: CapabilityFormat,
+    },
+    /// A saved stateful chain document (see `tokenscope chain` to run one).
+    Chain {
+        /// A `tokenscope.stateful-chain` JSON document.
+        file: PathBuf,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
         format: CapabilityFormat,
@@ -194,12 +224,58 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
                 EXIT_OK
             })
         }
+        CapabilitiesCommand::Coverage { campaign, format } => {
+            let c = load_campaign(&campaign)?;
+            let report = CampaignCoverage::from_campaign(&c);
+            emit(format, report.to_json(), report.render(), out)?;
+            Ok(EXIT_OK)
+        }
+        CapabilitiesCommand::Differential {
+            left,
+            right,
+            format,
+        } => {
+            let (l, r) = (load_campaign(&left)?, load_campaign(&right)?);
+            let report = DifferentialComparison::compare(&l, &r);
+            emit(format, report.to_json(), report.render(), out)?;
+            Ok(EXIT_OK)
+        }
+        CapabilitiesCommand::Chain { file, format } => {
+            let (json, text) = chain_views(&file)?;
+            emit(format, json, text, out)?;
+            Ok(EXIT_OK)
+        }
         CapabilitiesCommand::Runtimes { file, format } => {
             let (json, text) = runtime_views(&file)?;
             emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
     }
+}
+
+/// JSON and text views of a saved stateful chain, after checking that its id matches its content.
+pub(crate) fn chain_views(file: &Path) -> Result<(String, String), CliError> {
+    let value = read_json(file)?;
+    check_schema(&value, STATEFUL_CHAIN_SCHEMA, file)?;
+    let bad = |why: String| usage(format!("{}: not a stateful chain: {why}", file.display()));
+    let links = serde_json::from_value(value["links"].clone()).map_err(|e| bad(e.to_string()))?;
+    let stopped =
+        serde_json::from_value(value["stopped"].clone()).map_err(|e| bad(e.to_string()))?;
+    let chain = StatefulChain::new(links, stopped);
+    // The id derives from the links and the stop reason: a document edited after it was written does not match.
+    if value["chain_id"] != chain.id.as_str() {
+        return Err(bad(format!(
+            "its id {} does not match its content ({})",
+            value["chain_id"], chain.id
+        )));
+    }
+    Ok((chain.to_json(), chain.render()))
+}
+
+fn load_campaign(path: &Path) -> Result<Campaign, CliError> {
+    let text = tokenscope_core::read_document(path)
+        .map_err(|e| usage(format!("{}: {e}", path.display())))?;
+    Campaign::from_json(&text).map_err(|e| usage(format!("{}: {e}", path.display())))
 }
 
 /// JSON and text views of a saved invocation graph.
@@ -275,3 +351,55 @@ pub const SCHEMAS: [&str; 3] = [
     ECONOMIC_CHECKS_SCHEMA,
     RUNTIME_COMPARISON_SCHEMA,
 ];
+
+/// `tokenscope chain`: run an ordered chain of scenarios over one or more targets, each link starting from the depositor
+/// balance the previous link ended with. Each link runs in a fresh harness: only that balance is carried, and the record
+/// says so. Executes locally and writes the chain document only if `--out` is given.
+pub(crate) fn run_chain_command(
+    steps: &[String],
+    format: CapabilityFormat,
+    out_file: Option<&Path>,
+    out: &mut dyn Write,
+) -> Result<i32, CliError> {
+    use tokenscope_core::{
+        Engine,
+        chain::{ChainStep, run_chain},
+    };
+    let mut plan = Vec::new();
+    for step in steps {
+        let (target, name) = step
+            .split_once(':')
+            .filter(|(t, n)| !t.is_empty() && !n.is_empty())
+            .ok_or_else(|| usage(format!("`{step}` is not TARGET:SCENARIO")))?;
+        let scenario = tokenscope_scenarios::builtin_suite(target)
+            .into_iter()
+            .find(|s| s.name == name)
+            .ok_or_else(|| {
+                usage(format!(
+                    "no built-in scenario `{name}` for target `{target}` (see `tokenscope scenarios --target {target}`)"
+                ))
+            })?;
+        plan.push(ChainStep {
+            target: target.to_owned(),
+            scenario,
+        });
+    }
+    let engine = Engine::new();
+    let outcome = run_chain(&engine, &plan);
+    if let Some(path) = out_file {
+        if path.exists() {
+            return Err(usage(format!(
+                "{} exists; it is not overwritten",
+                path.display()
+            )));
+        }
+        std::fs::write(path, outcome.chain.to_json())
+            .map_err(|e| CliError::Setup(format!("{}: {e}", path.display())))?;
+    }
+    emit(format, outcome.chain.to_json(), outcome.chain.render(), out)?;
+    Ok(if outcome.chain.stopped.is_some() {
+        EXIT_VIOLATIONS
+    } else {
+        EXIT_OK
+    })
+}

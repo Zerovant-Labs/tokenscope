@@ -345,6 +345,19 @@ pub enum Command {
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
     },
+    /// Run an ordered chain of scenarios over one or more targets, each link starting from the depositor balance the
+    /// previous one ended with. Executes locally. Exit 1 if the chain stopped before its last link.
+    Chain {
+        /// A link as TARGET:SCENARIO, in order (repeat the flag). Scenario names are the built-in suite's.
+        #[arg(long = "step", value_name = "TARGET:SCENARIO", required = true)]
+        steps: Vec<String>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: capabilities::CapabilityFormat,
+        /// Also write the chain document to this new file.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Invocation graph, economic checks and runtime comparison from saved files or synthetic models.
     Capabilities {
         /// The view to show.

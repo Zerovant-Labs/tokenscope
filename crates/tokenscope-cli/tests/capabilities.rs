@@ -145,3 +145,124 @@ fn the_real_mollusk_comparison_is_incomparable_and_keeps_both_outcomes() {
         assert!(j["comparison"].get("outcomes_equal").is_none());
     }
 }
+
+fn campaign(target: &str, dir: &std::path::Path) -> String {
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args(["run", "--target", target, "--count", "0", "--out"])
+        .arg(dir)
+        .env_remove("RUST_LOG")
+        .output()
+        .expect("spawn tokenscope");
+    assert!(
+        matches!(o.status.code(), Some(0 | 1)),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let id = fs::read_dir(dir).unwrap().next().unwrap().unwrap().path();
+    id.join("campaign.json").to_str().unwrap().to_owned()
+}
+
+#[test]
+fn differential_comparison_of_two_real_campaigns_is_reproducible_and_executes_nothing() {
+    let dir = std::env::temp_dir().join(format!("ts-diff-{}", std::process::id()));
+    let (l, r) = (
+        campaign("demo-escrow-vulnerable", &dir.join("l")),
+        campaign("demo-escrow-corrected", &dir.join("r")),
+    );
+    let (code, text, err) = run(&["differential", &l, &r]);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("8 of 14 cases differ"), "{text}");
+    assert!(text.contains("fee-2pct-deposit outcome_differs: invariant_violation / pass"));
+    let a = json(&["differential", &l, &r]);
+    let b = json(&["differential", &l, &r]);
+    assert_eq!(a, b, "byte-reproducible");
+    assert_eq!(a["schema"], "tokenscope.differential-comparison");
+    let same = run(&["differential", &l, &l]).1;
+    assert!(same.contains("0 of 14 cases differ"));
+    let cov = json(&["coverage", &l]);
+    assert_eq!(cov["schema"], "tokenscope.campaign-coverage");
+    assert_eq!(
+        cov["status"], "unavailable",
+        "coverage was not recorded by this campaign"
+    );
+    fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn a_chain_carries_the_depositor_balance_between_targets_and_refuses_bad_steps() {
+    let o = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+            .arg("chain")
+            .args(args)
+            .env_remove("RUST_LOG")
+            .output()
+            .unwrap();
+        (
+            o.status.code().unwrap(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        )
+    };
+    let steps = [
+        "--step",
+        "demo-escrow-vulnerable:control-no-fee",
+        "--step",
+        "demo-escrow-corrected:fee-2pct-deposit",
+    ];
+    let (code, text, err) = o(&steps);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("2 links over 2 targets"));
+    assert!(text.contains("from link 0 balance"));
+    let mut j = steps.to_vec();
+    j.extend(["--format", "json"]);
+    let (_, a, _) = o(&j);
+    let (_, b, _) = o(&j);
+    assert_eq!(a, b, "deterministic");
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&a).unwrap()["schema"],
+        "tokenscope.stateful-chain"
+    );
+    let (code, _, err) = o(&["--step", "demo-escrow-vulnerable:no-such-scenario"]);
+    assert_eq!(code, 2, "{err}");
+    let (code, _, _) = o(&["--step", "nocolon"]);
+    assert_eq!(code, 2);
+    let dir = std::env::temp_dir().join(format!("ts-chain-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("chain.json");
+    let mut w = steps.to_vec();
+    w.extend(["--out", file.to_str().unwrap()]);
+    assert_eq!(o(&w).0, 0);
+    assert_eq!(o(&w).0, 2, "an existing file is not overwritten");
+    let (code, text, err) = run(&["chain", file.to_str().unwrap()]);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("2 links over 2 targets"));
+    fs::remove_dir_all(dir).ok();
+}
+
+#[test]
+fn an_edited_chain_document_is_refused() {
+    let dir = std::env::temp_dir().join(format!("ts-chain-edit-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("chain.json");
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args([
+            "chain",
+            "--step",
+            "demo-escrow-vulnerable:control-no-fee",
+            "--format",
+            "json",
+            "--out",
+        ])
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0));
+    let text = fs::read_to_string(&file).unwrap();
+    let edited = text.replacen("\"pass\"", "\"invariant_violation\"", 1);
+    assert_ne!(text, edited);
+    fs::write(&file, edited).unwrap();
+    let (code, _, err) = run(&["chain", file.to_str().unwrap()]);
+    assert_eq!(code, 2);
+    assert!(err.contains("does not match its content"), "{err}");
+    fs::remove_dir_all(dir).ok();
+}
