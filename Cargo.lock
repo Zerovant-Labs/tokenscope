@@ -2004,8 +2004,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6a5e8cab76a62dbf011db72d9fbdbb17af32adacaffb796e868dfde1402b466"
 dependencies = [
  "bincode",
+ "hex",
  "mollusk-svm-error",
  "mollusk-svm-result",
+ "sha2 0.10.9",
  "solana-account",
  "solana-bpf-loader-program",
  "solana-clock 3.2.1",
@@ -4690,7 +4692,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "tokenscope-adapter"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "serde",
  "serde_json",
@@ -4730,8 +4732,10 @@ dependencies = [
 [[package]]
 name = "tokenscope-core"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
+ "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "tokenscope-adapter",
  "tokenscope-invariants",
@@ -4742,7 +4746,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-executor"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "log",
  "mollusk-svm",
@@ -4753,9 +4757,11 @@ dependencies = [
  "solana-account",
  "solana-instruction 3.5.1",
  "solana-program-pack",
+ "solana-program-runtime",
  "solana-pubkey 4.4.0",
  "solana-svm-log-collector",
  "solana-system-interface",
+ "solana-transaction-context",
  "spl-token-2022-interface",
  "thiserror 2.0.21",
  "tokenscope-model",
@@ -4764,15 +4770,17 @@ dependencies = [
 [[package]]
 name = "tokenscope-invariants"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
+ "serde",
+ "serde_json",
  "tokenscope-model",
 ]
 
 [[package]]
 name = "tokenscope-model"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "serde",
  "serde_json",
@@ -4783,7 +4791,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-report"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "serde",
  "serde_json",
@@ -4794,11 +4802,12 @@ dependencies = [
 [[package]]
 name = "tokenscope-scan"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=0f672be2453aae46c4d5639f659d14da91904f33#0f672be2453aae46c4d5639f659d14da91904f33"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-scan.git?rev=b80383dd6888b77875e78f17a8dd9cc55960b2c5#b80383dd6888b77875e78f17a8dd9cc55960b2c5"
 dependencies = [
  "bs58",
  "flate2",
  "ring",
+ "rustls",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -4808,12 +4817,13 @@ dependencies = [
  "tokenscope-executor",
  "tokenscope-model",
  "ureq",
+ "webpki-roots",
 ]
 
 [[package]]
 name = "tokenscope-scenarios"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "tokenscope-model",
 ]
@@ -4821,7 +4831,7 @@ dependencies = [
 [[package]]
 name = "tokenscope-shrinker"
 version = "0.1.0"
-source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=0b4c23dec4eca490a0fdba02321d731e3b56a616#0b4c23dec4eca490a0fdba02321d731e3b56a616"
+source = "git+https://github.com/Zerovant-Labs/tokenscope-framework.git?rev=6bebbbe66237f4e060e849f9aefde1b90339fa49#6bebbbe66237f4e060e849f9aefde1b90339fa49"
 dependencies = [
  "thiserror 2.0.21",
  "tokenscope-model",

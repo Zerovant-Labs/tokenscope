@@ -709,3 +709,21 @@ Framework and Scan. Web is not re-pinned. Adopted together with the product comm
 **Checked here.** The metadata verifier passes. The CLI and TUI build, clippy is clean, and the CLI and TUI test suites pass, including the new `assess` and assessment-view tests. The delivery example was produced by running the real Scan sender against the real Scan receiver on loopback with the synthetic secret. **Not checked here:** the Scan test suite (PR 37 `verify` on head `18f6c67` and PR 38 on `8a80a07` are the evidence; Framework's own CI for PR 59); `cargo audit` was not rerun locally.
 
 **Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
+
+### M04-19
+
+Framework, Scan and Web. Adopted together with the V2 product commands that use them.
+
+| Input | Value |
+| --- | --- |
+| Framework | `6bebbbe66237f4e060e849f9aefde1b90339fa49` ([PR 63](https://github.com/Zerovant-Labs/tokenscope-framework/pull/63): session chains, content-identity differential, worker evidence and limits, cgroup v2 where delegated). The previous pin is `0b4c23d`. |
+| Scan | `b80383dd6888b77875e78f17a8dd9cc55960b2c5` ([PR 42](https://github.com/Zerovant-Labs/tokenscope-scan/pull/42): product operations, HTTPS receivers, byte views, aligned to the new Framework revision). The previous pin is `0f672be`. |
+| Web | `10e7181d4d91dd807e2ed3b3b48654923f48278b` ([PR 60](https://github.com/Zerovant-Labs/tokenscope-web/pull/60): server-side paging, filtering and finding states, key rotation, profile editing). The embedded `web.html` is byte-identical (digest `277a51ae…`), so only the revision moves. The previous pin is `9f01a08`. |
+| Fixtures manifest | Revision follows Framework; the vendored manifests are unchanged. |
+| Cargo.lock | SHA-256 `bf19b65b7495afc280ffe848c96fc7a72415ec7efaa249693c6de4a4732351b0`. Only the Framework and Scan source lines move. |
+
+**Why this changes.** The product now surfaces these capabilities: `report --analysis`, `monitor` commands, `run --workers` and `tui --workers` with worker limits, `--declaration` identity gating and requirement evidence, and the read-only `/api/assess` and `/api/capabilities` views.
+
+**Checked here.** The metadata verifier passes, clippy is clean on the workspace, and the full workspace test suite passes against the real pins with bootstrapped fixtures. **Not checked here:** real cgroup v2 enforcement and the Windows refusal (untested on every host so far); Linux and Windows runs of the product suite beyond CI; the private Verify run.
+
+**Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.

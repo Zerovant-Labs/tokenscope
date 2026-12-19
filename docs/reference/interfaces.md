@@ -14,7 +14,7 @@ else.
 | --- | --- | --- |
 | `doctor` | Verify the environment: the demo programs, the bundled Token-2022 program and a real execution. | Reads the program directory. Runs a local execution. |
 | `inspect` | Show a target's configuration, accounts, instructions and invariants. | Read-only. |
-| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. |
+| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. `--workers` runs each scenario in its own local worker process with a deadline, cancellation and a resume journal; `--worker-memory-mb`, `--worker-cpu-seconds` and `--worker-max-procs` set per-worker limits and the worker record says which were enforced; `--coverage-limit` records observed program locations ([guide](../guides/assess.md#isolated-workers-and-observed-coverage-tokenscope-run)). |
 | `replay` | Re-run one scenario file. | Executes locally. `--against` compares a saved campaign. |
 | `minimize` | Minimize a finding's scenario while its invariant stays violated. | Executes locally. Writes the result. |
 | `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. `--junit-policy` and `--declaration` add the [strict and declaration results](../../FORMAT.md#junit-evidence-policy). |
@@ -28,7 +28,8 @@ else.
 | `scan` | Scan a deployed program by ID or explorer link. | Read-only RPC to the configured endpoints. Runs the program in the local SVM. |
 | `serve` | Run the HTTP API and the embedded scanner page. | Opens a listener. See the HTTP interface. |
 | `assess` | Pilot, program-history, report-comparison, signed-report authenticity, compatibility, monitor-freshness, delivery-state and retest-ledger results from saved synthetic files. [Guide](../guides/assess.md) | Reads the named files only (8 MiB each). Runs no scan and opens no connection. `verify` exits 1 unless the signature is authenticated. `--format json` prints the versioned document. |
-| `capabilities` | Invocation graph, economic checks on a synthetic model and two-runtime comparison, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
+| `chain` | Run an ordered chain of built-in scenarios over one or more targets; each link starts from the previous link's final depositor balance. | Executes locally. `--out` writes one new file. Exit 1 if the chain stopped early. |
+| `capabilities` | Invocation graph, economic checks on a synthetic model, two-runtime comparison, campaign coverage, differential comparison and stateful chains, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
 | `completion` | Print a shell completion script. | Prints only. |
 
 `tokenscope --version` prints the version. `serve` takes one option, `--bind`,
@@ -76,8 +77,29 @@ code and header.
 | `GET /health` | Liveness only. |
 | `GET /api/scan`, `GET /api/scan.txt`, `POST /api/scan` | A scan report as JSON or plain text. |
 | `POST /api/sbf-run` | Execute a batch spec against bytecode fetched by program ID. The execution route. |
+| `POST /api/assess/{pilot,history,compare,verify,compat,retests,freshness,delivery,subscriptions,status}` | Read-only views of saved assessment documents sent in the body (see below). |
+| `POST /api/capabilities/{graph,chain,session,workers,runtimes,coverage,differential}` | Read-only views of saved capability documents sent in the body (see below). |
 | `GET /api/ready`, `GET /api/metrics` | Readiness and counters. Only when an access token is set. |
 | `OPTIONS` | `204` for any path. |
+
+The `assess` and `capabilities` routes are additions to contract v1: new routes,
+no change to an existing route, status code or header. They take the saved
+document as the JSON body, and answer with the JSON that the
+[`tokenscope assess`](../guides/assess.md) and `tokenscope capabilities`
+commands print, or plain text with `?format=text`. `pilot` takes
+`{"scope", "scan"}`, `history` takes `{"history", "assessed_slot"?}`, `compare`
+takes `{"earlier", "later"}`, `verify` takes `{"document", "signers", "at"?}`
+(the server's clock when `at` is absent), `compat` takes `{"scope"}`, `retests`
+takes the ledger itself, and `differential` takes `{"left", "right"}`
+campaigns. `graph` takes `?step=N` for saved `sbf-run` output. They read no file
+on the server, execute nothing and store nothing, and every one is subject to
+the same access token, origin, rate and body limits as the other `/api/` routes.
+A refused document is `400` with `{"error": ...}`; a wrong method is `405`.
+`freshness` takes `{"state", "latest_finalized_slot"?}`, `delivery` takes the
+ledger, `subscriptions` takes the monitor state, and `status` takes
+`{"state", "ledger"?}`. Sending, subscribing, polling, signing and key creation
+change state or use keys, so they stay command-line only
+(`tokenscope monitor`).
 
 The browser consumer's reference is the Web component's
 [HTTP contract v1](https://github.com/Zerovant-Labs/tokenscope-web/blob/bbd298ab3dc1db1d1a429bc96a13fc84d7aaf777/docs/http-contract-v1.md)

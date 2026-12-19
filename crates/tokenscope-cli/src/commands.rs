@@ -221,6 +221,16 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             specs,
             config,
             declaration,
+            workers,
+            scenario_timeout,
+            attempts,
+            journal,
+            coverage_limit,
+            worker_memory_mb,
+            worker_cpu_seconds,
+            worker_max_procs,
+            worker_require,
+            worker_allow_approximate,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -275,6 +285,18 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 extended,
                 specs,
                 declaration: declaration.as_deref().map(read_declaration).transpose()?,
+                workers: crate::workers::allow_approximate(
+                    crate::workers::options(
+                        workers,
+                        scenario_timeout,
+                        attempts,
+                        journal,
+                        (worker_memory_mb, worker_cpu_seconds, worker_max_procs),
+                        &worker_require,
+                    )?,
+                    &worker_allow_approximate,
+                )?,
+                coverage_limit: crate::workers::coverage_limit(coverage_limit)?,
             };
             // Ctrl-C asks for cooperative cancellation: workers stop before their next
             // scenario, a running one finishes, and the stopped target writes no artifact.
@@ -301,7 +323,30 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             junit_policy,
             declaration,
             assessed_at,
+            analysis,
+            against,
+            attach,
+            history,
         } => {
+            if analysis {
+                if !matches!(format, Format::Json | Format::Text | Format::Markdown) {
+                    return Err(usage("--analysis needs --format text, markdown or json"));
+                }
+                if junit_policy != JunitPolicyArg::Legacy || declaration.is_some() {
+                    return Err(usage(
+                        "--analysis does not combine with the JUnit policy or a declaration",
+                    ));
+                }
+                return report_with_analysis(
+                    &campaign_id,
+                    format,
+                    out_dir(out_path),
+                    against.as_deref(),
+                    &attach,
+                    history.as_deref(),
+                    out,
+                );
+            }
             let strict = junit_policy == JunitPolicyArg::RequireCompleteEvidence;
             if strict && format != Format::Junit {
                 return Err(usage("--junit-policy applies to --format junit only"));
@@ -334,6 +379,17 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             format,
         } => list_scenarios(&target, suite.as_deref(), format, out),
         Command::View { path, kind, format } => {
+            if matches!(kind, crate::ViewKind::Analysis) {
+                let text = tokenscope_core::read_document(&path)
+                    .map_err(|e| usage(format!("{}: {e}", path.display())))?;
+                let (json, rendered) =
+                    crate::analysis::document(&text, &path.display().to_string())?;
+                match format {
+                    ViewFormat::Json => writeln!(out, "{}", json.trim_end())?,
+                    ViewFormat::Text => write!(out, "{rendered}")?,
+                }
+                return Ok(EXIT_OK);
+            }
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
                 ViewFormat::Json => write!(out, "{}", render_view_json(&imported.view))?,
@@ -357,6 +413,13 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             compare,
             spec,
             assess,
+            workers,
+            scenario_timeout,
+            attempts,
+            worker_memory_mb,
+            worker_cpu_seconds,
+            worker_require,
+            worker_allow_approximate,
         } => {
             if let Some(dir) = assess {
                 return tui_assess(&dir, snapshot, out);
@@ -379,6 +442,19 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                 out_dir: out_dir(out_path),
                 corpus_dir: corpus_dir(corpus),
                 program_dir: None,
+                workers: crate::workers::allow_approximate(
+                    crate::workers::options(
+                        workers,
+                        scenario_timeout,
+                        attempts,
+                        None,
+                        (worker_memory_mb, worker_cpu_seconds, None),
+                        &worker_require,
+                    )?,
+                    &worker_allow_approximate,
+                )?
+                .map(crate::workers::tui_plan)
+                .transpose()?,
             };
             tui(opts, snapshot, out)
         }
@@ -408,8 +484,15 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             crate::isolate::serve_worker(out).map_err(|e| CliError::Setup(e.to_string()))?;
             Ok(EXIT_OK)
         }
+        Command::Chain {
+            steps,
+            format,
+            out: file,
+        } => crate::capabilities::run_chain_command(&steps, format, file.as_deref(), out),
         Command::Capabilities { command } => crate::capabilities::run(command, out),
+        Command::ScenarioWorker => crate::workers::scenario_worker(),
         Command::Assess { command } => crate::assess::run(command, out),
+        Command::Monitor { command } => crate::monitor::run(command, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut crate::Cli::command(), "tokenscope", out);
@@ -676,6 +759,8 @@ struct RunSpec {
     extended: bool,
     specs: Vec<PathBuf>,
     declaration: Option<Declaration>,
+    workers: Option<crate::workers::WorkerOptions>,
+    coverage_limit: Option<NonZeroUsize>,
 }
 
 /// Refuse a declared run for anything but the one built-in escrow the declaration names.
@@ -892,7 +977,33 @@ fn run_campaigns(
             }
             scenarios
         };
-        let campaign = if spec.declaration.is_some() {
+        let campaign = if let Some(opts) = &spec.workers {
+            let declared = match &spec.declaration {
+                Some(d) => Some((
+                    &engine,
+                    PropertyRequirements::from_profile(&d.profile)
+                        .map_err(|e| usage(e.to_string()))?,
+                )),
+                None => None,
+            };
+            match crate::workers::run(
+                opts,
+                declared,
+                &t,
+                spec.seed,
+                spec.extended,
+                &scenarios,
+                cancelled,
+                &out_path,
+                out,
+            )? {
+                crate::workers::Outcome::Complete(campaign) => Some(campaign),
+                crate::workers::Outcome::Incomplete => return Ok(EXIT_SETUP),
+            }
+        } else if let Some(limit) = spec.coverage_limit {
+            let observed = crate::workers::observing(&t, limit)?;
+            observed.run_campaign_parallel(&t, spec.seed, &scenarios, jobs, cancelled)
+        } else if spec.declaration.is_some() {
             engine
                 .run_campaign_checked(&t, spec.seed, &scenarios, jobs, cancelled)
                 .map_err(checked_err)?
@@ -1069,6 +1180,49 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Markdown => write!(out, "{}", render_markdown(&campaign))?,
         Format::Sarif => write!(out, "{}", render_sarif(&campaign))?,
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
+    }
+    Ok(EXIT_OK)
+}
+
+/// `report --analysis`: the usual report, then the read-only analysis of the same campaign.
+fn report_with_analysis(
+    id: &str,
+    format: Format,
+    dir: PathBuf,
+    against: Option<&str>,
+    attach: &[PathBuf],
+    history: Option<&Path>,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    let campaign = stored_campaign(id, &dir)?;
+    let other = against.map(|a| stored_campaign(a, &dir)).transpose()?;
+    let analysis = crate::analysis::build(&crate::analysis::Inputs {
+        campaign: &campaign,
+        against: other.as_ref(),
+        out_dir: &dir,
+        attach,
+        history,
+    })?;
+    match format {
+        Format::Json => {
+            let report: serde_json::Value = serde_json::from_str(&render_json(&campaign))
+                .map_err(|e| CliError::Setup(e.to_string()))?;
+            let doc = serde_json::json!({ "report": report, "analysis": analysis.json });
+            writeln!(
+                out,
+                "{}",
+                serde_json::to_string_pretty(&doc).map_err(|e| CliError::Setup(e.to_string()))?
+            )?;
+        }
+        Format::Markdown => {
+            write!(
+                out,
+                "{}\n## Analysis\n\n```text{}```\n",
+                render_markdown(&campaign),
+                analysis.text
+            )?;
+        }
+        _ => write!(out, "{}{}", render_text(&campaign), analysis.text)?,
     }
     Ok(EXIT_OK)
 }
@@ -2167,6 +2321,8 @@ mod cancellation_tests {
             extended: false,
             specs: Vec::new(),
             declaration: None,
+            workers: None,
+            coverage_limit: None,
         }
     }
 

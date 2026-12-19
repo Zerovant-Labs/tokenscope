@@ -237,8 +237,8 @@ fn provenance_line<'a>(runs: impl Iterator<Item = Option<&'a ExecutionProvenance
     )
 }
 
-/// Width below which the nine tab titles no longer fit and only the current one is shown.
-const FULL_TAB_WIDTH: u16 = 112;
+/// Width below which the ten tab titles no longer fit and only the current one is shown.
+const FULL_TAB_WIDTH: u16 = 126;
 
 /// Text from files, logs or programs, made safe to draw: control characters and characters that
 /// reorder or hide text are written out as visible escapes instead of reaching the terminal.
@@ -630,7 +630,7 @@ pub fn draw(frame: &mut Frame, app: &App) {
     if app.is_read_only() {
         saved::draw(frame, app, body);
         let hint =
-            "1-9/Tab screens  j/k move  / filter  PgUp/PgDn scroll  ? help  q quit  (read-only)";
+            "1-9, 0/Tab screens  j/k move  / filter  PgUp/PgDn scroll  ? help  q quit  (read-only)";
         frame.render_widget(footer_line(app, hint, footer.width), footer);
         return;
     }
@@ -644,8 +644,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
         Screen::Corpus => corpus(frame, app, body),
         Screen::Reports => reports(frame, app, body),
         Screen::Help => help(frame, app, body),
+        Screen::Analysis => analysis(frame, app, body),
     }
-    let hint = "1-9/Tab screens  j/k move  / filter  c cancel  r rerun  t target  x extended  e export  p replay  ? help  q quit";
+    let hint = "1-9, 0/Tab screens  j/k move  / filter  c cancel  r rerun  t target  x extended  e export  p replay  ? help  q quit";
     frame.render_widget(footer_line(app, hint, footer.width), footer);
 }
 
@@ -1659,6 +1660,14 @@ fn operating_notes() -> Vec<Line<'static>> {
     ]
 }
 
+fn analysis(frame: &mut Frame, app: &App, area: Rect) {
+    let lines = crate::analysis::lines(app).into_iter().map(plain).collect();
+    frame.render_widget(
+        para(lines, "Analysis (read-only; PgUp/PgDn scroll)", app.scroll),
+        area,
+    );
+}
+
 fn help(frame: &mut Frame, app: &App, area: Rect) {
     let o = &app.opts;
     let inv_ids: Vec<_> = app.invariant_catalog().into_iter().map(|d| d.id).collect();
@@ -1756,6 +1765,16 @@ mod saved {
             ),
             Screen::Reports => reports(frame, app, area),
             Screen::Help => help(frame, app, area),
+            Screen::Analysis => frame.render_widget(
+                para(
+                    vec![plain(
+                        "The analysis screen reads this machine's output directory, which a saved view does not use. Use `tokenscope capabilities` or `view --kind analysis` on a saved document.",
+                    )],
+                    "Analysis",
+                    app.scroll,
+                ),
+                area,
+            ),
         }
     }
 

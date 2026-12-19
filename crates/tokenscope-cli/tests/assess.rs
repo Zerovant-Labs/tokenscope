@@ -74,20 +74,72 @@ fn history_compare_compat_freshness_retests() {
     assert!(t.contains("Movement is not read as improvement"));
     let (t, _) = both(&["compat", &ex("compat-scope.json")]);
     assert!(t.contains("Compatibility analysis"));
-    let (t, _) = both(&[
+    let (t, j) = both(&[
         "freshness",
         &ex("monitor-state.json"),
         "--latest-slot",
-        "999999999",
+        "4100",
     ]);
-    assert!(t.contains("Stale"));
+    for state in ["Current", "Stale", "Unknown, never observed"] {
+        assert!(t.contains(state), "{state}: {t}");
+    }
     assert!(t.contains("not signed"));
+    assert!(t.contains("This is not the same as unchanged"));
+    assert!(j.is_object());
     let (t, _) = both(&["retests", &ex("retest-ledger.json")]);
-    assert!(t.contains("none"));
+    for line in [
+        "sub-2:1: approved, not run by Scan",
+        "sub-3:2: pending",
+        "sub-4:3: declined",
+    ] {
+        assert!(t.contains(line), "{line}: {t}");
+    }
+}
+
+fn manifest(dir: &str) -> serde_json::Value {
+    let text = std::fs::read_to_string(ex(&format!("{dir}/manifest.json"))).expect("manifest");
+    serde_json::from_str(&text).expect("manifest JSON")
 }
 
 #[test]
-fn verify_exits_one_unless_authenticated() {
+fn every_signed_example_gives_the_state_its_manifest_names() {
+    let m = manifest("signed");
+    let signers = ex("signed/signers.json");
+    for case in m["cases"].as_array().unwrap() {
+        let file = ex(&format!("signed/{}", case["file"].as_str().unwrap()));
+        let at = m["now"].to_string();
+        let (code, text, err) = run(&[
+            "verify",
+            &file,
+            "--signers",
+            &signers,
+            "--at",
+            &at,
+            "--format",
+            "json",
+        ]);
+        let j: serde_json::Value =
+            serde_json::from_str(&text).unwrap_or_else(|e| panic!("{file}: {e}: {err}"));
+        let state = case["state"].as_str().unwrap();
+        assert_eq!(j["authentication"]["state"], state, "{file}");
+        assert_eq!(code, i32::from(state != "authenticated"), "{file}");
+        if let Some(reason) = case["reason"].as_str() {
+            assert!(text.contains(reason), "{file}: {reason}");
+        }
+    }
+}
+
+#[test]
+fn an_authenticated_report_verifies_without_a_time_and_a_clock_before_signing_does_not() {
+    let (code, text, _) = run(&[
+        "verify",
+        &ex("signed-pilot-report.json"),
+        "--signers",
+        &ex("signers.json"),
+    ]);
+    assert_eq!(code, 0, "{text}");
+    assert!(text.contains("authenticated: signed with key synthetic-example-open"));
+    assert!(text.contains("not that the report is right"));
     let (code, text, _) = run(&[
         "verify",
         &ex("signed-pilot-report.json"),
@@ -97,7 +149,39 @@ fn verify_exits_one_unless_authenticated() {
         "1",
     ]);
     assert_eq!(code, 1);
-    assert!(text.contains("REJECTED"));
+    assert!(text.contains("outside_key_period"));
+}
+
+#[test]
+fn every_compare_pair_shows_the_movement_its_manifest_names() {
+    let m = manifest("compare");
+    for case in m["cases"].as_array().unwrap() {
+        let file = |k: &str| {
+            ex(&format!(
+                "compare/{}",
+                m["reports"][case[k].as_str().unwrap()]["report"]
+                    .as_str()
+                    .unwrap()
+            ))
+        };
+        let (earlier, later) = (file("earlier"), file("later"));
+        let (code, text, err) = run(&["compare", &earlier, &later]);
+        assert_eq!(code, 0, "{}: {err}", case["name"]);
+        for needle in case["text_contains"].as_array().unwrap() {
+            assert!(
+                text.contains(needle.as_str().unwrap()),
+                "{}: {needle}: {text}",
+                case["name"]
+            );
+        }
+        for needle in case["text_absent"].as_array().into_iter().flatten() {
+            assert!(
+                !text.contains(needle.as_str().unwrap()),
+                "{}: {needle}",
+                case["name"]
+            );
+        }
+    }
 }
 
 #[test]

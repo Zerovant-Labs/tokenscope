@@ -108,14 +108,14 @@
   },
   "provenance": {
     "algorithm": "ed25519",
-    "key_id": "synthetic-publisher-2026a",
+    "key_id": "synthetic-example-open",
     "payload_schema": "tokenscope-scan.pilot-report.v1",
     "payload_sha256": "644a264260a2d02654a21cf9490901c3b13734943197bcb6d0285e20b99bf3fa",
     "producer": "tokenscope-scan",
     "producer_version": "0.1.0",
-    "signed_at": 1500,
+    "signed_at": 1700000000,
     "version": 1
   },
   "schema": "tokenscope-scan.signed-report.v1",
-  "signature": "ae76e1c86afcc864100e6fbe9f18471fa3671710480af7c6c6e621c29caf851c7debceaad90d47d025aef99de8b6f7e0ef7669416c92804900fac49a799a4c08"
+  "signature": "836bfba09720a4bc7abde90e645342e8d87078dc42eca51ff97e051e131b3fa23557e1e617a1d1d136954d20ad4448f77b29f166dc5703ba40d59596b1665403"
 }

@@ -6,6 +6,7 @@
 //! read-only with [`App::from_saved`]: that path starts no campaign worker and ignores every key
 //! that would run, export or replay.
 
+pub mod analysis;
 pub mod app;
 pub mod driver;
 pub mod runner;

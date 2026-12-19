@@ -1,0 +1,234 @@
+{
+  "target_id": "share-ledger-corrected",
+  "accounts": {
+    "share-ledger-corrected": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+    "token_legacy": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    "reported_shares": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+    "target": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+    "system": "11111111111111111111111111111111",
+    "token2022": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "associated_token": "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+    "issued_shares": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+    "payer": "EjMKBUSDiFnRtgb5iW4a9HjWCsta2RqxVftBYc61uQJt"
+  },
+  "raw_initial": {
+    "accounts": [
+      {
+        "address": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+        "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+        "lamports": 946560,
+        "executable": false,
+        "data_hex": "0000000000000000",
+        "data_len": 8
+      },
+      {
+        "address": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+        "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+        "lamports": 946560,
+        "executable": false,
+        "data_hex": "0000000000000000",
+        "data_len": 8
+      }
+    ],
+    "total_lamports": 1893120
+  },
+  "steps": [
+    {
+      "status": "ok",
+      "revert_reason": "",
+      "compute_units": 134,
+      "logs": [
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk invoke [1]",
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk consumed 134 of 1400000 compute units",
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk success"
+      ],
+      "value_flows": [
+        {
+          "asset": "fixture_shares",
+          "account": "issued_shares",
+          "role": "protocol",
+          "owner": "issued_shares",
+          "before": 0,
+          "after": 7,
+          "delta": 7,
+          "kind": "shares"
+        },
+        {
+          "asset": "fixture_shares",
+          "account": "reported_shares",
+          "role": "protocol",
+          "owner": "reported_shares",
+          "before": 0,
+          "after": 7,
+          "delta": 7,
+          "kind": "shares"
+        }
+      ],
+      "state_deltas": [
+        {
+          "var_name": "issued_shares",
+          "contract": "issued_shares",
+          "before": 0,
+          "after": 7
+        },
+        {
+          "var_name": "reported_shares",
+          "contract": "reported_shares",
+          "before": 0,
+          "after": 7
+        }
+      ],
+      "privilege_changes": [],
+      "raw_before": {
+        "accounts": [
+          {
+            "address": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0000000000000000",
+            "data_len": 8
+          },
+          {
+            "address": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0000000000000000",
+            "data_len": 8
+          }
+        ],
+        "total_lamports": 1893120
+      },
+      "raw_after": {
+        "accounts": [
+          {
+            "address": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0700000000000000",
+            "data_len": 8
+          },
+          {
+            "address": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0700000000000000",
+            "data_len": 8
+          }
+        ],
+        "total_lamports": 1893120
+      },
+      "instruction_count": 1,
+      "invocations": [
+        {
+          "program_id": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+          "program_label": "target",
+          "depth": 1,
+          "succeeded": true
+        }
+      ]
+    },
+    {
+      "status": "ok",
+      "revert_reason": "",
+      "compute_units": 134,
+      "logs": [
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk invoke [1]",
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk consumed 134 of 1400000 compute units",
+        "Program GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk success"
+      ],
+      "value_flows": [
+        {
+          "asset": "fixture_shares",
+          "account": "issued_shares",
+          "role": "protocol",
+          "owner": "issued_shares",
+          "before": 7,
+          "after": 14,
+          "delta": 7,
+          "kind": "shares"
+        },
+        {
+          "asset": "fixture_shares",
+          "account": "reported_shares",
+          "role": "protocol",
+          "owner": "reported_shares",
+          "before": 7,
+          "after": 14,
+          "delta": 7,
+          "kind": "shares"
+        }
+      ],
+      "state_deltas": [
+        {
+          "var_name": "issued_shares",
+          "contract": "issued_shares",
+          "before": 7,
+          "after": 14
+        },
+        {
+          "var_name": "reported_shares",
+          "contract": "reported_shares",
+          "before": 7,
+          "after": 14
+        }
+      ],
+      "privilege_changes": [],
+      "raw_before": {
+        "accounts": [
+          {
+            "address": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0700000000000000",
+            "data_len": 8
+          },
+          {
+            "address": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0700000000000000",
+            "data_len": 8
+          }
+        ],
+        "total_lamports": 1893120
+      },
+      "raw_after": {
+        "accounts": [
+          {
+            "address": "5eCvCb9SK2hEdfcxdF4Y9SUYCfATuDmsSDHwGXg8zWzV",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0e00000000000000",
+            "data_len": 8
+          },
+          {
+            "address": "89eMKbhm9sV784xk31r7hQy2ghMC3VXK8d2chRqEk6u5",
+            "owner": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+            "lamports": 946560,
+            "executable": false,
+            "data_hex": "0e00000000000000",
+            "data_len": 8
+          }
+        ],
+        "total_lamports": 1893120
+      },
+      "instruction_count": 1,
+      "invocations": [
+        {
+          "program_id": "GM45UzYPEw74RFtjSvALCUqkdDfRENFKd5yVrFrcNYbk",
+          "program_label": "target",
+          "depth": 1,
+          "succeeded": true
+        }
+      ]
+    }
+  ],
+  "findings": []
+}

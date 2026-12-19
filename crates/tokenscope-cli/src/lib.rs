@@ -6,13 +6,17 @@
 //! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
+mod analysis;
+mod api_views;
 pub mod assess;
 pub mod capabilities;
 mod commands;
 mod evidence_view;
 mod isolate;
+pub mod monitor;
 mod ops;
 mod serve;
+mod workers;
 
 use std::{ffi::OsString, io::Write, path::PathBuf};
 
@@ -70,6 +74,9 @@ pub enum ViewKind {
     RedactedReport,
     /// Saved generic SBF batch output.
     Batch,
+    /// A saved analysis document chosen by its `schema` (graph, chains, session chain, worker run, runtime
+    /// comparison, coverage, differential, economic checks), or a campaign (its observed coverage).
+    Analysis,
 }
 
 /// Output format of a saved-evidence view.
@@ -150,6 +157,61 @@ pub enum Command {
         /// refused before anything runs.
         #[arg(long, value_name = "PROFILE_JSON", conflicts_with_all = ["config", "specs"])]
         declaration: Option<PathBuf>,
+        /// Run each scenario in its own local worker process, up to this many at once (1-16). A scenario that
+        /// crashes, exceeds `--scenario-timeout` or is cancelled is reported, and the evidence of the others is
+        /// kept. Needs the built-in targets (no `--spec` or `--declaration`).
+        #[arg(long, value_name = "N", conflicts_with_all = ["config", "specs", "coverage_limit"])]
+        workers: Option<usize>,
+        /// With `--workers`: wall-clock deadline for one scenario in one attempt, in seconds.
+        #[arg(
+            long,
+            value_name = "SECONDS",
+            default_value_t = 60,
+            requires = "workers"
+        )]
+        scenario_timeout: u64,
+        /// With `--workers`: attempts per scenario after a recoverable failure (1-3).
+        #[arg(long, value_name = "N", default_value_t = 2, requires = "workers")]
+        attempts: u8,
+        /// With `--workers`: address-space limit per worker, in MiB (`ulimit -v`). Reported as enforced, unsupported
+        /// or failed for this platform in the worker record; never assumed.
+        #[arg(long, value_name = "MIB", requires = "workers")]
+        worker_memory_mb: Option<u64>,
+        /// With `--workers`: CPU-time limit per worker, in seconds (`ulimit -t`).
+        #[arg(long, value_name = "SECONDS", requires = "workers")]
+        worker_cpu_seconds: Option<u64>,
+        /// With `--workers`: process-count limit per worker (`ulimit -u`). It counts all of the user's processes, so a
+        /// low value can block unrelated ones.
+        #[arg(long, value_name = "N", requires = "workers")]
+        worker_max_procs: Option<u64>,
+        /// With `--workers`: which of the worker limits are mandatory (`memory`, `cpu`, `processes`; comma separated).
+        /// A mandatory limit that the platform cannot enforce, or that has no value, refuses the run before any worker
+        /// starts. A limit that is not mandatory is only reported.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_require: Vec<String>,
+        /// With `--workers`: let these mandatory limits be met approximately (`memory`: the watchdog that polls the
+        /// worker's resident size). Without it a mandatory limit that only an approximation can satisfy refuses the
+        /// run before any worker starts.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_allow_approximate: Vec<String>,
+        /// With `--workers`: keep each finished scenario here, and reuse what is already here, so an interrupted run
+        /// resumes. Use one directory per campaign configuration.
+        #[arg(long, value_name = "DIR", requires = "workers")]
+        journal: Option<PathBuf>,
+        /// Record observed program locations (up to this many per run) so `capabilities coverage` shows them.
+        /// Built-in escrow targets only; runs in this process.
+        #[arg(long, value_name = "LOCATIONS", conflicts_with_all = ["config", "specs", "declaration"])]
+        coverage_limit: Option<usize>,
         /// Output directory for artifacts (default: `tokenscope-out` or `$TOKENSCOPE_OUT`).
         #[arg(long)]
         out: Option<PathBuf>,
@@ -207,6 +269,20 @@ pub enum Command {
         /// Unix seconds at which the declaration's validity is judged (default: now).
         #[arg(long, value_name = "SECONDS", requires = "declaration")]
         assessed_at: Option<u64>,
+        /// Append the read-only analysis: observed coverage, worker records found in the output directory, and what
+        /// `--against`, `--attach` and `--history` name. Text, markdown and JSON (`{report, analysis}`) only.
+        #[arg(long)]
+        analysis: bool,
+        /// With `--analysis`: a second stored campaign to compare against (differential comparison).
+        #[arg(long, value_name = "CAMPAIGN_ID", requires = "analysis")]
+        against: Option<String>,
+        /// With `--analysis`: a saved analysis document to show with the report (graph, chain, session chain, worker
+        /// run, runtime comparison, economic checks). Repeatable.
+        #[arg(long, value_name = "FILE", requires = "analysis")]
+        attach: Vec<PathBuf>,
+        /// With `--analysis`: a program upgrade history to show with the report.
+        #[arg(long, value_name = "FILE", requires = "analysis")]
+        history: Option<PathBuf>,
     },
     /// List the predefined local control scenarios with their identities and recorded
     /// expectations. Read-only: nothing is generated, run or loaded.
@@ -297,6 +373,45 @@ pub enum Command {
             conflicts_with_all = ["target", "seed", "count", "suite", "no_suite", "extended", "out", "corpus", "import", "compare", "spec"]
         )]
         assess: Option<PathBuf>,
+        /// Run each scenario in its own local worker process, up to this many at once (1-16); the live Analysis screen
+        /// shows active and queued workers, failures and limit status. Built-in targets only.
+        #[arg(long, value_name = "N", conflicts_with_all = ["import", "compare", "assess", "spec"])]
+        workers: Option<usize>,
+        /// With `--workers`: deadline for one scenario in one attempt, in seconds.
+        #[arg(
+            long,
+            value_name = "SECONDS",
+            default_value_t = 60,
+            requires = "workers"
+        )]
+        scenario_timeout: u64,
+        /// With `--workers`: attempts per scenario after a recoverable failure (1-3).
+        #[arg(long, value_name = "N", default_value_t = 2, requires = "workers")]
+        attempts: u8,
+        /// With `--workers`: address-space limit per worker, in MiB.
+        #[arg(long, value_name = "MIB", requires = "workers")]
+        worker_memory_mb: Option<u64>,
+        /// With `--workers`: CPU-time limit per worker, in seconds.
+        #[arg(long, value_name = "SECONDS", requires = "workers")]
+        worker_cpu_seconds: Option<u64>,
+        /// With `--workers`: which limits are mandatory (`memory`, `cpu`, `processes`; comma separated).
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_require: Vec<String>,
+        /// With `--workers`: let these mandatory limits be met approximately (`memory`: the watchdog that polls the
+        /// worker's resident size). Without it a mandatory limit that only an approximation can satisfy refuses the
+        /// run before any worker starts.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_allow_approximate: Vec<String>,
     },
     /// Manage the regression corpus.
     Corpus {
@@ -339,17 +454,40 @@ pub enum Command {
     /// Internal: run one provider workload read from standard input.
     #[command(hide = true, name = "serve-worker")]
     ServeWorker,
+    /// Internal: run one scenario read from standard input for `run --workers`.
+    #[command(hide = true, name = "scenario-worker")]
+    ScenarioWorker,
     /// Run the HTTP API and live web scanner UI for Program ID checks.
     Serve {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
     },
+    /// Run an ordered chain of scenarios over one or more targets, each link starting from the depositor balance the
+    /// previous one ended with. Executes locally. Exit 1 if the chain stopped before its last link.
+    Chain {
+        /// A link as TARGET:SCENARIO, in order (repeat the flag). Scenario names are the built-in suite's.
+        #[arg(long = "step", value_name = "TARGET:SCENARIO", required = true)]
+        steps: Vec<String>,
+        /// Output format.
+        #[arg(long, value_enum, default_value = "text")]
+        format: capabilities::CapabilityFormat,
+        /// Also write the chain document to this new file.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Invocation graph, economic checks and runtime comparison from saved files or synthetic models.
     Capabilities {
         /// The view to show.
         #[command(subcommand)]
         command: capabilities::CapabilitiesCommand,
+    },
+    /// Scan's local monitoring operations and synthetic report signing: send, subscribe, poll, subscriptions, status
+    /// and signing. Nothing reaches a network unless given a URL; keys are synthetic development keys only.
+    Monitor {
+        /// Operation.
+        #[command(subcommand)]
+        command: monitor::MonitorCommand,
     },
     /// Pilot, lifecycle, authenticity, compatibility and monitoring results from saved synthetic files.
     Assess {

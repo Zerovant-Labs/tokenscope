@@ -123,6 +123,11 @@ fn read(path: &Path) -> Result<Vec<u8>, CliError> {
     std::fs::read(path).map_err(|e| fail(e.to_string()))
 }
 
+fn read_value(path: &Path) -> Result<serde_json::Value, CliError> {
+    serde_json::from_slice(&read(path)?)
+        .map_err(|e| CliError::Usage(format!("{}: {e}", path.display())))
+}
+
 fn print(
     result: Result<ProductOutput, ProductError>,
     format: AssessFormat,
@@ -280,6 +285,14 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
     if let Some(l) = file("delivery-state.json") {
         pages.push(page("Delivery", facade(product::delivery_state(&l))));
     }
+    if let Some(m) = file("monitor-state.json") {
+        pages.push(page("Subscriptions", facade(product::subscriptions(&m))));
+        let ledger = file("delivery-state.json");
+        pages.push(page(
+            "Delivery status",
+            facade(product::delivery_status(&m, ledger.as_deref())),
+        ));
+    }
     let text_page = |name: &str, r: Result<(String, String), CliError>| {
         let text = match r {
             Ok((_, text)) => text.trim_end().to_owned(),
@@ -288,13 +301,46 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
         (name.to_owned(), text)
     };
     if let Some(g) = file("invocation-graph.json") {
-        pages.push(text_page("Graph", crate::capabilities::graph_views(&g)));
+        pages.push(text_page("Graph", crate::capabilities::graph_views(&g, 1)));
     }
     if let Some(r) = file("runtime-comparison.json") {
         pages.push(text_page(
             "Runtimes",
             crate::capabilities::runtime_views(&r),
         ));
+    }
+    if let Some(c) = file("stateful-chain.json") {
+        pages.push(text_page("Chain", crate::capabilities::chain_views(&c)));
+    }
+    if let Some(c) = file("session-chain.json") {
+        pages.push(text_page(
+            "Session",
+            read_value(&c)
+                .and_then(|v| crate::capabilities::session_views_of(&v, "session-chain.json")),
+        ));
+    }
+    if let Some(w) = file("worker-run.json") {
+        pages.push(text_page(
+            "Workers",
+            read(&w).and_then(|b| {
+                crate::capabilities::workers_views_of(
+                    &String::from_utf8_lossy(&b),
+                    "worker-run.json",
+                )
+            }),
+        ));
+    }
+    if let Some(c) = file("campaign.json") {
+        pages.push(text_page(
+            "Coverage",
+            crate::capabilities::coverage_views(&c),
+        ));
+        if let Some(other) = file("campaign-other.json") {
+            pages.push(text_page(
+                "Differential",
+                crate::capabilities::differential_views(&c, &other),
+            ));
+        }
     }
     if let Some(r) = file("retest-ledger.json") {
         pages.push(page(

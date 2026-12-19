@@ -28,6 +28,8 @@ use crate::commands::CliError;
 
 use crate::{isolate::Isolation, ops::Stats};
 
+use crate::api_views;
+
 const INDEX_HTML: &str = include_str!("../../../integration/web/web.html");
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_ACTIVE_WORKERS: usize = 8;
@@ -992,10 +994,34 @@ pub(crate) fn route_request(
         ("GET", "/api/scan.txt") => handle_get_scan(query, true, source),
         ("POST", "/api/scan") => handle_post_scan(body, source),
         ("POST", "/api/sbf-run") => handle_post_sbf_run(body, source),
+        ("POST", p) if api_views::is_view_path(p) => handle_view(p, query, body),
+        (_, p) if api_views::is_view_path(p) => HttpResponse::error_json(
+            405,
+            "Method Not Allowed",
+            "this view takes POST with the saved document as the body",
+        ),
         (_, "/" | "/index.html" | "/health" | "/api/scan" | "/api/scan.txt" | "/api/sbf-run") => {
             HttpResponse::error_json(405, "Method Not Allowed", "unsupported HTTP method")
         }
         _ => HttpResponse::error_json(404, "Not Found", "unknown endpoint"),
+    }
+}
+
+/// A read-only view of a saved document in the request body. Executes nothing and reads no file.
+fn handle_view(path: &str, query: &str, body: &[u8]) -> HttpResponse {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let text = parse_query(query)
+        .get("format")
+        .is_some_and(|f| f == "text");
+    match api_views::view(path, query, body, now) {
+        Ok(v) if text => {
+            HttpResponse::new(200, "OK", "text/plain; charset=utf-8", "no-store", v.text)
+        }
+        Ok(v) => HttpResponse::json(200, "OK", v.json),
+        Err((404, m)) => HttpResponse::error_json(404, "Not Found", &m),
+        Err((_, m)) => HttpResponse::error_json(400, "Bad Request", &m),
     }
 }
 
