@@ -60,7 +60,7 @@ The CLI has its own environment check. `tokenscope doctor` verifies the demo
 programs, the bundled Token-2022 program and a real execution, and exits `3` when
 the programs are missing. It concerns local runs, not the provider.
 
-## Protected readiness (specification)
+## Protected readiness
 
 `/health` stays an unauthenticated liveness route and does not change. A hosted
 deployment needs a separate readiness signal that runs the checks above and
@@ -71,14 +71,13 @@ reports them to an authorized caller only.
   `401`, as for every other `/api/*` request.
 - **Response:** an overall ready flag and one pass or fail per check, with no
   version, hostname, path, endpoint or secret in it.
-- **Status:** not implemented and not part of HTTP v1. Adding it is a provider
-  change that needs master acceptance and a versioned fixture before any
-  consumer relies on it. The [interface reference](../reference/interfaces.md#not-available)
-  lists it as not available.
+- **Status:** implemented as `GET /api/ready` (200 with the per-check result, or 503 when not ready). It exists only
+  when an access token is set; without one the route answers 404. See the
+  [interface reference](../reference/interfaces.md).
 
-## Metrics (specification)
+## Metrics
 
-No metric is exported. Resource and request data available today come from the
+`GET /api/metrics` (access token required) exports the provider's own counters. Resource data still comes from the
 platform and a reverse proxy: container CPU, memory, process count and restarts,
 and the proxy's request counts, statuses and latency. The provider writes no
 request log. The metrics a provider change would add are listed in

@@ -168,7 +168,7 @@ host, three times. The three runs gave identical results: **26 PASS, 2 GAP,
 | Cancellation | With all eight workers held by a hung upstream, `SIGTERM` stopped the provider in 0.004 s with the port closed and no survivors. | Held. |
 | Cancellation | Three seconds after every client disconnected, the provider was still saturated. | **GAP** |
 | Artifacts | 300 benign requests created no files in the provider's working or temporary directory. Two runs into separate output directories wrote 30 files each, all inside those directories. | Held. |
-| Artifacts | A second run with different program bytes into the **same** output directory replaced the first run's `campaign.json` with exit `0`. | **GAP** |
+| Artifacts | A second run with different program bytes into the **same** output directory replaced the first run's `campaign.json` with exit `0`. | **GAP** when measured. Fixed since: the run is refused (setup error, the earlier campaign is kept), and the terminal UI export refuses the same way. |
 | Recovery | A `SIGKILL`ed provider left nothing running. A replacement started on the same port in 0.03 s. The access policy survived the restart. A provider killed while saturated was replaced cleanly. | All held. |
 
 ### The two gaps
@@ -179,8 +179,9 @@ host, three times. The three runs gave identical results: **26 PASS, 2 GAP,
   deadline enforced outside the provider.
 - **Tenants collide in a shared output directory.** Campaign IDs derive from the
   inputs, not from the build or the caller. Two callers that run the same
-  scenario name the same directory, and the later run replaces the earlier one
-  silently. Give every tenant its own output directory, and treat an ID as an
+  scenario name the same directory. A later run with a different result is now
+  refused and the earlier one is kept, so nothing is replaced silently, but
+  tenants still contend for one name. Give every tenant its own output directory, and treat an ID as an
   identifier of inputs, never of a tenant.
 
 ### Properties to know
@@ -214,8 +215,8 @@ The container boundary and the isolation checks were measured on Linux
 isolation check gave 26 passes, no failures and two gaps in the product as built:
 
 - A client that disconnects does not cancel the work it started.
-- Tenants sharing an output directory replace each other's campaign. **Give each tenant its own
-  output directory.**
+- Tenants sharing an output directory contend for one campaign name; a different result is refused, not
+  replaced. **Give each tenant its own output directory.**
 
 Access denial, public mode, recovery after a kill and writes staying inside each run's own output
 directory passed. No deployment exists, and these gaps block accepting one.
