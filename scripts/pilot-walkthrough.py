@@ -93,8 +93,14 @@ def stage_web(web, reports):
     return check_web(doc), doc
 
 
-def stage_lifecycle():
-    code, out, err = run([sys.executable, "-B", str(HERE / "engagement-lifecycle.py")])
+def stage_lifecycle(web_doc, reports, out):
+    """The lifecycle checker runs over the records this walkthrough produced, not over invented ones."""
+    if web_doc is None:
+        return ["skipped: the web stage produced no walkthrough JSON"], []
+    (out / "web-walkthrough.json").write_text(json.dumps(web_doc, indent=2) + "\n")
+    code, out_, err = run([sys.executable, "-B", str(HERE / "engagement-lifecycle.py"), "--from-walkthrough", str(out / "web-walkthrough.json"),
+                           "--report1", str(reports["1"]), "--report2", str(reports["2"])])
+    out = out_
     return ([] if code == 0 else [f"engagement-lifecycle.py exited {code}: {(out + err).strip()[-200:]}"]), out.strip().splitlines()[-1:] 
 
 
@@ -117,12 +123,12 @@ def main(argv=None):
         p1, reports = stage_scan(a.scan_bin, fixtures, out)
         results.append(("scan", p1, "pilot reports for first assessment, changed program and unchanged program match the stored reports"))
         if len(reports) == len(CASES):
-            p2, _ = stage_web(a.web_checkout, reports)
+            p2, web_doc = stage_web(a.web_checkout, reports)
         else:
-            p2 = ["skipped: the scan stage did not produce every report"]
+            p2, web_doc = ["skipped: the scan stage did not produce every report"], None
         results.append(("web", p2, "intake, report, review, remediation, second report, refused retest on wrong evidence, retest passed"))
-        p3, _ = stage_lifecycle()
-        results.append(("lifecycle", p3, "synthetic engagement records agree across the stages"))
+        p3, _ = stage_lifecycle(web_doc, reports, out)
+        results.append(("lifecycle", p3, "the engagement id, evidence digests, program digests, finding keys and review, remediation and retest ids from stages 1 and 2 carry through every lifecycle record"))
     bad = any(p for _, p, _ in results)
     if a.json:
         print(json.dumps({"stages": [{"stage": n, "ok": not p, "problems": p} for n, p, _ in results], "ok": not bad}, indent=2))
