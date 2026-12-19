@@ -229,9 +229,8 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
             })
         }
         CapabilitiesCommand::Coverage { campaign, format } => {
-            let c = load_campaign(&campaign)?;
-            let report = CampaignCoverage::from_campaign(&c);
-            emit(format, report.to_json(), report.render(), out)?;
+            let (json, text) = coverage_views(&campaign)?;
+            emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
         CapabilitiesCommand::Differential {
@@ -239,9 +238,8 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
             right,
             format,
         } => {
-            let (l, r) = (load_campaign(&left)?, load_campaign(&right)?);
-            let report = DifferentialComparison::compare(&l, &r);
-            emit(format, report.to_json(), report.render(), out)?;
+            let (json, text) = differential_views(&left, &right)?;
+            emit(format, json, text, out)?;
             Ok(EXIT_OK)
         }
         CapabilitiesCommand::Chain { file, format } => {
@@ -255,6 +253,18 @@ pub(crate) fn run(command: CapabilitiesCommand, out: &mut dyn Write) -> Result<i
             Ok(EXIT_OK)
         }
     }
+}
+
+/// JSON and text views of the observed coverage of a saved campaign.
+pub(crate) fn coverage_views(campaign: &Path) -> Result<(String, String), CliError> {
+    let report = CampaignCoverage::from_campaign(&load_campaign(campaign)?);
+    Ok((report.to_json(), report.render()))
+}
+
+/// JSON and text views of the differential comparison of two saved campaigns.
+pub(crate) fn differential_views(left: &Path, right: &Path) -> Result<(String, String), CliError> {
+    let report = DifferentialComparison::compare(&load_campaign(left)?, &load_campaign(right)?);
+    Ok((report.to_json(), report.render()))
 }
 
 /// JSON and text views of a saved stateful chain, after checking that its id matches its content.

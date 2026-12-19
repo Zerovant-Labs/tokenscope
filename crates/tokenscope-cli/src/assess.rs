@@ -296,6 +296,18 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
             crate::capabilities::runtime_views(&r),
         ));
     }
+    if let Some(c) = file("stateful-chain.json") {
+        pages.push(text_page("Chain", crate::capabilities::chain_views(&c)));
+    }
+    if let Some(c) = file("campaign.json") {
+        pages.push(text_page("Coverage", crate::capabilities::coverage_views(&c)));
+        if let Some(other) = file("campaign-other.json") {
+            pages.push(text_page(
+                "Differential",
+                crate::capabilities::differential_views(&c, &other),
+            ));
+        }
+    }
     if let Some(r) = file("retest-ledger.json") {
         pages.push(page(
             "Retests",
