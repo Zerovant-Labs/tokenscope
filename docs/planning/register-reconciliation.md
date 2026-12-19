@@ -51,6 +51,10 @@ What remains here: **E19** stays dependent on O22, whose review is an owner-appr
 
 - **M04**: component adoption. M04-14 (Framework `e38ccc2`, Scan `b7d38d9`) is merged; M04-15 (Framework `2db6f7b`, Scan `f191f08`) is merged; M04-16 (Scan `4f390e8`) is in review.
 
+## Supplementary work
+
+Advanced work beyond the 246 tasks (invocation graph, runtime comparison, report signing, monitoring delivery, reviewer workspace, one-command demonstration, alert drill and others) is tracked in the [supplementary milestone register](supplementary-milestones.md) with its own IDs. It changes none of the counts above. **Repository visibility, checked 2026-12-19:** `tokenscope`, `tokenscope-framework`, `tokenscope-scan` and `tokenscope-web` are public and only `tokenscope-integration` is private; C07 (making the components private) remains deferred and not authorized. **Identifiers:** WEB21 (customer workspace states, with V16) and WEB22 (public pages) keep their registered meanings; the later Web work that was also called WEB21 and WEB25 in Web's own notes is cited here by its pull request, not by a new task ID. **M04:** M04-16 is merged; M04-17 (Framework `5804a99`, Scan after it re-pins Framework) is pending.
+
 ## Real versus fake, once
 
 Real on loopback with throwaway credentials, one machine: OpenBao 2.7.4, MinIO, Keycloak 26.8.3, Prometheus 3.17, Alertmanager 0.35.1, node_exporter, a TLS 1.2 and 1.3 handshake. Never real: an off-host backup, a production key service, a production certificate, a reviewed identity provider, a mailbox, a production signing identity.
