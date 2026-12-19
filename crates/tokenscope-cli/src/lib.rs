@@ -6,6 +6,7 @@
 //! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
+pub mod assess;
 mod commands;
 mod evidence_view;
 mod isolate;
@@ -334,6 +335,12 @@ pub enum Command {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
         #[arg(long, default_value = "127.0.0.1:8080")]
         bind: String,
+    },
+    /// Pilot, lifecycle, authenticity, compatibility and monitoring results from saved synthetic files.
+    Assess {
+        /// The assessment to run.
+        #[command(subcommand)]
+        command: assess::AssessCommand,
     },
     /// Generate shell autocompletion script.
     Completion {
