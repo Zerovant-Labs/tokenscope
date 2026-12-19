@@ -12,6 +12,13 @@
 <tr><td>Reports</td><td><code>report</code> (text, JSON, Markdown, JUnit, SARIF), <code>tui</code></td></tr>
 </tbody></table></div>
 <p>Artifact formats and exit codes: <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/FORMAT.md">FORMAT.md</a>. HTTP: <a href="https://github.com/Zerovant-Labs/tokenscope/blob/main/docs/http-contract.md">contract v1</a>.</p>
+<h2>Assessment and capability commands</h2>
+<p>Each prints what its component returns and applies no rule of its own. All read saved synthetic files or take flags; none runs a scan or opens a connection.</p>
+<ul>
+<li><code>tokenscope assess pilot|history|compare|verify|compat|freshness|delivery|retests</code>. <code>verify</code> exits 1 unless the signature is authenticated.</li>
+<li><code>tokenscope capabilities graph|economic|runtimes</code>. A check with no observation is unavailable, never held; runtimes that differ in version or lock are incomparable and no parity is stated.</li>
+<li><code>tokenscope tui --assess DIR</code> shows the same results as read-only pages.</li>
+</ul>
 <h2>Checks</h2>
 <pre><code>python3 scripts/verify-local.py fast    # formatting, lints, tests, script tests, workflow lint
 python3 scripts/verify-local.py full    # adds the release build and the demo</code></pre>

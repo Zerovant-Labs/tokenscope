@@ -10,6 +10,7 @@
 <ul>
 <li>Runs <code>run</code>, <code>replay</code>, <code>minimize</code> and <code>corpus</code> campaigns against built-in escrow targets and registered generic specs, and records traces and reports (text, JSON, Markdown, JUnit, SARIF).</li>
 <li>Profiles a deployed program with <code>scan</code> and evaluates applicable Token-2022 fee comparisons; <code>serve</code> exposes a local scanner page and batch API.</li>
+<li>Shows saved assessment results with <code>assess</code> (pilot, upgrade history, report comparison, signed-report authenticity, compatibility, monitor freshness and delivery, retests) and <code>capabilities</code> (invocation graph, economic checks on a synthetic model, two-runtime comparison), in text or versioned JSON, and read-only in <code>tui --assess</code>. They read saved synthetic files, run no scan and state unknown, unavailable and incomparable results as such.</li>
 <li>Keeps the evidence in a form a reviewer can check, and states what was not checked.</li>
 </ul>
 <h2>What it does not do</h2>
