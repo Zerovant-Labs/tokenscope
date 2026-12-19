@@ -4,7 +4,12 @@
 writes nothing. Every command takes `--format text` (default) or `--format json` (the versioned document from Scan). Unknown and
 unassessed results stay unknown; none is shown as zero or as passing.
 
-Runnable inputs are in [`examples/assess/`](../../examples/assess/).
+Runnable inputs are in [`examples/assess/`](../../examples/assess/). Variants copied from Scan's `fixtures/examples` (revision `046d9b9`),
+each directory with a `manifest.json` of the expected results that the tests check:
+
+- `signed/`: authenticated, tampered (`payload_digest_mismatch`), revoked key, unknown key and unsigned reports, with the signers file.
+- `monitor/`: four subscriptions (current, stale, never observed, changed metadata) and a retest ledger with approved, pending and declined requests.
+- `compare/`: finding disappears, finding appears, program digest differs and nothing changed.
 
 | Command | Answers | Example |
 | --- | --- | --- |
