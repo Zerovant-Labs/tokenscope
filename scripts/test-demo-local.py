@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Test scripts/demo-local.py without starting a stack: usage errors, the credential screen, and that it never resets data."""
+
+import importlib.util
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("demo", Path(__file__).with_name("demo-local.py"))
+demo = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(demo)
+
+
+class DemoLocal(unittest.TestCase):
+    def run_main(self, args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = demo.main(args)
+        return code, out.getvalue()
+
+    def test_missing_prerequisites_are_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as t:
+            code, text = self.run_main(["--scan-bin", t + "/none", "--web-checkout", t + "/none", "--out", t + "/o"])
+        self.assertEqual(code, 2)
+        self.assertIn("missing", text)
+
+    def test_credential_screen(self):
+        self.assertTrue(demo.secrets_in('{"password": "hunter2hunter2"}'))
+        self.assertTrue(demo.secrets_in("Authorization: Bearer abcdefghijklmnop12345"))
+        self.assertTrue(demo.secrets_in("-----BEGIN PRIVATE KEY-----"))
+        self.assertEqual(demo.secrets_in('{"engagement_id": "eng_14289e6b5ed4f832", "sha256": "' + "a" * 64 + '"}'), [])
+
+    def test_script_never_resets_or_deletes_data(self):
+        text = Path(demo.__file__).read_text()
+        for forbidden in ('"reset"', "rmtree", ".unlink(", "os.remove"):
+            self.assertNotIn(forbidden, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -3,6 +3,7 @@
 
 import copy
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,6 +60,59 @@ class Lifecycle(unittest.TestCase):
         w = lc.build(t.name)
         w["dirs"]["after"] = w["dirs"]["before"]
         self.assertTrue(any("identical" in p or "retest revision" in p for p in lc.consistency(w)))
+
+
+FIX = Path(__file__).with_name("fixtures") / "pilot-lifecycle"
+
+
+class FromWalkthrough(unittest.TestCase):
+    """The lifecycle built from a recorded Web walkthrough and Scan's two reports (synthetic fixtures from Scan a2e23c0 and Web a931fd9)."""
+
+    def build(self, web=None, r1=None, r2=None):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        web = web or json.loads((FIX / "web-walkthrough.json").read_text())
+        return lc.build_from_walkthrough(t.name, web, r1 or FIX / "pilot-report-1.json", r2 or FIX / "pilot-report-2.json")
+
+    def problems(self, world):
+        return lc.stage_problems(world) + lc.consistency(world)
+
+    def test_recorded_walkthrough_is_consistent_and_carries_its_identifiers(self):
+        w = self.build()
+        self.assertEqual(self.problems(w), [])
+        web = w["walkthrough"]["web"]
+        r = w["records"]
+        self.assertEqual(r["intake"]["engagement_reference"], "ENG-" + web["engagement_id"][4:].upper())
+        self.assertEqual(r["retest"]["finding_id"], web["finding_keys"][0])
+        self.assertEqual(r["intake"]["target"]["elf_sha256"], web["program_digests"]["first"])
+        self.assertEqual(r["report_v2"]["artifact_sha256"], web["program_digests"]["second"])
+
+    def refused(self, mutate, text):
+        web = json.loads((FIX / "web-walkthrough.json").read_text())
+        mutate(web)
+        found = self.problems(self.build(web))
+        self.assertTrue(any(text in p for p in found), (text, found))
+
+    def test_changed_evidence_digest_is_refused(self):
+        self.refused(lambda w: w["evidence"][0].update(sha256="0" * 64), "not the digest of the report given")
+
+    def test_unrelated_program_digest_is_refused(self):
+        self.refused(lambda w: w["evidence"][1].update(observed_program_sha256="1" * 64), "differs from the one in Scan's report")
+
+    def test_other_finding_key_is_refused(self):
+        def swap(w):
+            w["finding_keys"] = ["f" * 16]
+        self.refused(swap, "finding keys")
+
+    def test_missing_remediation_id_is_refused(self):
+        self.refused(lambda w: w["remediation_ids"].clear(), "review, remediation or retest id")
+
+    def test_unclosed_finding_is_refused(self):
+        self.refused(lambda w: w["findings"][0].update(final_status="open"), "not closed")
+
+    def test_same_report_twice_shows_no_remediation(self):
+        found = self.problems(self.build(r2=FIX / "pilot-report-1.json"))
+        self.assertTrue(found)
 
 
 if __name__ == "__main__":
