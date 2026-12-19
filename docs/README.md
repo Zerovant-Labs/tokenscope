@@ -14,6 +14,7 @@
 | Required properties and evidence | [Declarations, `run --declaration` and the two-result report](../FORMAT.md#required-property-declarations), [recording design and record](decisions/required-property-evidence-integration.md), and [saved coverage view](development-status.md#tui15--coverage-evidence-view). |
 | Configuration preview | [`tokenscope tui --spec`](decisions/local-generic-configuration.md#read-only-preview-as-implemented): read-only; generic execution in the terminal UI is disabled. |
 | Local checks and CI scope | [Local verification and what hosted CI runs](local-verification.md). |
+| Release signers | [Onboarding, rotation and revocation](release-signer-onboarding.md), rehearsed with `scripts/rehearse-key-rotation.py`. |
 | Local demonstration | [One command](guides/local-demo.md): stack, synthetic reviewer, engagement, review, remediation, retest, withdrawal, sanitized package. |
 | Pilot walkthrough | [Scripted synthetic pilot flow](guides/pilot-walkthrough.md): findings, evidence review, remediation and retest. |
 | Product website | Static site in `site/`, built offline by `scripts/build-site.py` from recorded component data (`site/data/SOURCES.json`); [deployment preparation](site-deployment.md) (domain, security headers, nginx). Nothing is published or hosted. |
