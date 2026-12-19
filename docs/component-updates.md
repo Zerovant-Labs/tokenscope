@@ -692,3 +692,20 @@ Framework and Scan. Web is not re-pinned. One adoption commit, applied with `scr
 **Checked here.** The metadata verifier passes and the locked CLI and TUI build against a single Framework identity and a single Scan identity. **Not checked here:** the Framework and Scan test suites (their own CI is the evidence); the CLI's behaviour was not re-measured beyond the build.
 
 **Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
+
+### M04-18
+
+Scan only. Framework stays at `5804a99`; Web is not re-pinned. Adopted together with the product commands that use it.
+
+| Input | Value |
+| --- | --- |
+| Framework | `5804a996375b5ede850378764d79499537868176`, unchanged. |
+| Scan | `59da024609759126d836b136129aeb35c15006f1` ([PR 36](https://github.com/Zerovant-Labs/tokenscope-scan/pull/36) product facade, [PR 37](https://github.com/Zerovant-Labs/tokenscope-scan/pull/37) delivery recovery). The previous pin is `29094339`. |
+| Fixtures manifest | Unchanged. |
+| Cargo.lock | SHA-256 `f65da2e00818b04f9f4d4a71603d84a1337bb64947147b256e33a7f803d1b674`. Only the Scan source line moves; no package was added or removed. |
+
+**Why this changes.** Scan adds `tokenscope_scan::product` (pilot, history, compare, signed-report verification, compatibility, monitor freshness, retests, and delivery state), and a durable monitor sender with idempotent acknowledgements. The product now shows these as `tokenscope assess` and `tokenscope tui --assess` ([guide](guides/assess.md)). The rules stay in Scan; the product prints what the facade returns.
+
+**Checked here.** The metadata verifier passes. The CLI and TUI build, clippy is clean, and the CLI and TUI test suites pass, including the new `assess` and assessment-view tests. The delivery example was produced by running the real Scan sender against the real Scan receiver on loopback with the synthetic secret. **Not checked here:** the Scan test suite (PR 37 `verify` on head `18f6c67` is the evidence); `cargo audit` was not rerun locally.
+
+**Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
