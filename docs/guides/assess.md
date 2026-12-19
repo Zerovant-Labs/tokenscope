@@ -49,3 +49,16 @@ The same rule applies: the Framework's views are printed as the Framework return
 
 `tokenscope tui --assess examples/assess` shows these as the Graph, Chain and Runtimes pages beside the Scan pages. The economic model is a
 control on synthetic accounts: it is not a result for any customer program.
+
+### Isolated workers and observed coverage (`tokenscope run`)
+
+| Flag | Effect |
+| --- | --- |
+| `--workers N` | Each scenario runs in its own local worker process (this binary's hidden `scenario-worker` command), up to N at once (1-16). When every scenario completes the campaign is **byte-identical** to the in-process one (same id). Built-in targets only; refused with `--spec`, `--declaration`, `--config` or `--coverage-limit`. |
+| `--scenario-timeout SECONDS` | Wall-clock deadline for one scenario in one attempt (default 60). A scenario over it is killed with its process group and reported as `timed_out`. |
+| `--attempts N` | Attempts per scenario after a recoverable failure (1-3, default 2). |
+| `--journal DIR` | Each finished scenario is saved here as it completes, and ones already here are reused, so an interrupted run resumes. Use one directory per campaign configuration. |
+| Ctrl-C | Cancels: running workers are stopped, finished evidence stays in the journal. |
+| `--coverage-limit N` | Records the unique program locations executed (up to N per run) in this process, for built-in escrow targets, so `capabilities coverage` shows a real number. |
+
+If any scenario does not complete, no campaign is written for that target; the worker record (`worker-run-TARGET.json`, schema `tokenscope.worker-run`) lists each scenario as completed, interrupted (exited, signaled, timed out, cancelled, result too large, start failed or bad result) or not started, the exit code is 3, and the message says how to resume. Memory limits are **not enforced** by the workers and the record says so.

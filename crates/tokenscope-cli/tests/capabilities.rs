@@ -365,11 +365,6 @@ fn a_coverage_limit_records_observed_locations_and_never_a_percentage() {
         cov["denominator"].to_string().contains("not established"),
         "{cov}"
     );
-    assert!(
-        cov.to_string().to_lowercase().find("percent").is_none()
-            || cov.to_string().contains("not a percentage")
-            || true
-    );
     let (code, _, _) = run_cmd(&["--target", "nope", "--coverage-limit", "5"]);
     assert_ne!(code, 0);
     fs::remove_dir_all(dir).ok();

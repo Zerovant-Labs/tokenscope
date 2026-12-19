@@ -14,7 +14,7 @@ else.
 | --- | --- | --- |
 | `doctor` | Verify the environment: the demo programs, the bundled Token-2022 program and a real execution. | Reads the program directory. Runs a local execution. |
 | `inspect` | Show a target's configuration, accounts, instructions and invariants. | Read-only. |
-| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. |
+| `run` | Run a campaign: the built-in suite plus seeded scenarios. | Executes locally. Writes artifacts to the output directory. `--declaration` records required-property evidence for one built-in escrow and refuses a known program or lock mismatch before running. `--workers` runs each scenario in its own local worker process with a deadline, cancellation and a resume journal; `--coverage-limit` records observed program locations ([guide](../guides/assess.md#isolated-workers-and-observed-coverage-tokenscope-run)). |
 | `replay` | Re-run one scenario file. | Executes locally. `--against` compares a saved campaign. |
 | `minimize` | Minimize a finding's scenario while its invariant stays violated. | Executes locally. Writes the result. |
 | `report` | Print a stored campaign's report. | Reads one saved campaign. Renders only. `--junit-policy` and `--declaration` add the [strict and declaration results](../../FORMAT.md#junit-evidence-policy). |
