@@ -134,7 +134,7 @@ These do not exist at this revision. Do not build on them.
 | --- | --- |
 | Configured alerts or an uptime monitor | Not set up. `/health` is liveness only. |
 | Versioned HTTP routes | Not implemented. The routes carry no version prefix. |
-| A new read-only route for saved evidence or profiles | None exists. Any addition needs master acceptance and a versioned fixture first. |
+| Routes that read server-side files or run anything | None. The read-only `/api/assess/*` and `/api/capabilities/*` routes take saved documents in the request body and read no server file. |
 | Running a generic spec in the terminal UI | Disabled. `tui --spec` only previews. |
 | A compatibility disposition | No command produces one. |
 | Hosted execution | Not enabled. |
