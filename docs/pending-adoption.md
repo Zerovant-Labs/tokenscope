@@ -8,7 +8,7 @@ Written while the V2 development phase is local-only. Nothing here is pushed, me
 | --- | --- | --- |
 | Framework | `63c1af55a6fdbfdfb4caaadc3df86e7eea1069bb` (branch `feat/v2-gaps`, on `feat/v2-remaining` `0d2e497`, on merged `d30a710`) | local, not pushed |
 | Scan | `7c2bce939b14fe83d3679decda67d5535665381a` (branch `local/product-ops-bytes`; over `main` `56dda82`; PR 41 is open and unmerged) | local, not pushed |
-| Web | `aeb1669da812a02798947d10d4389d8bf17bc85b` (branch `web/key-rotation-pagination-org`, on merged `2d8090d`) | local, not pushed |
+| Web | `f6d02c396a5f8019ca37a1ca68199d12498d480c` (branch `web/key-rotation-pagination-org`, on merged `2d8090d`) | local, not pushed |
 
 `integration/components.toml` and `Cargo.lock` still pin Framework `0b4c23d` and Scan `0f672be`. This branch builds only against local checkouts: `python3 scripts/local-integration.py --framework ../tokenscope-framework --scan ../tokenscope-scan --write`, then `cargo --config target/local-integration.toml ...` (the configuration is written under the git-ignored `target/`). `Cargo.lock` is changed by such a build and is never committed; `scripts/local-integration.py --restore-lock` restores it.
 
