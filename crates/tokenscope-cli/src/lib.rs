@@ -6,6 +6,7 @@
 //! not reproduce as expected. `view` only reads saved evidence: it exits `0`, or `2` for an
 //! unreadable, oversized, malformed or unsupported file, and never reflects findings in the code.
 
+mod analysis;
 mod api_views;
 pub mod assess;
 pub mod capabilities;
@@ -72,6 +73,9 @@ pub enum ViewKind {
     RedactedReport,
     /// Saved generic SBF batch output.
     Batch,
+    /// A saved analysis document chosen by its `schema` (graph, chains, session chain, worker run, runtime
+    /// comparison, coverage, differential, economic checks), or a campaign (its observed coverage).
+    Analysis,
 }
 
 /// Output format of a saved-evidence view.
@@ -244,6 +248,20 @@ pub enum Command {
         /// Unix seconds at which the declaration's validity is judged (default: now).
         #[arg(long, value_name = "SECONDS", requires = "declaration")]
         assessed_at: Option<u64>,
+        /// Append the read-only analysis: observed coverage, worker records found in the output directory, and what
+        /// `--against`, `--attach` and `--history` name. Text, markdown and JSON (`{report, analysis}`) only.
+        #[arg(long)]
+        analysis: bool,
+        /// With `--analysis`: a second stored campaign to compare against (differential comparison).
+        #[arg(long, value_name = "CAMPAIGN_ID", requires = "analysis")]
+        against: Option<String>,
+        /// With `--analysis`: a saved analysis document to show with the report (graph, chain, session chain, worker
+        /// run, runtime comparison, economic checks). Repeatable.
+        #[arg(long, value_name = "FILE", requires = "analysis")]
+        attach: Vec<PathBuf>,
+        /// With `--analysis`: a program upgrade history to show with the report.
+        #[arg(long, value_name = "FILE", requires = "analysis")]
+        history: Option<PathBuf>,
     },
     /// List the predefined local control scenarios with their identities and recorded
     /// expectations. Read-only: nothing is generated, run or loaded.

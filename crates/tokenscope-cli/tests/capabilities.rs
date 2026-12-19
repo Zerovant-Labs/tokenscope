@@ -418,3 +418,123 @@ fn worker_limit_flags_need_workers_and_refuse_zero() {
     let (code, _, err) = run_cmd(&["run", "--workers", "2", "--worker-cpu-seconds", "0"]);
     assert_ne!(code, 0, "{err}");
 }
+
+fn tokenscope(args: &[&str]) -> (i32, String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_tokenscope"))
+        .args(args)
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+    (
+        o.status.code().unwrap(),
+        String::from_utf8_lossy(&o.stdout).into_owned(),
+        String::from_utf8_lossy(&o.stderr).into_owned(),
+    )
+}
+
+#[test]
+fn a_report_can_carry_the_read_only_analysis_and_a_view_shows_any_analysis_document() {
+    let dir = std::env::temp_dir().join(format!("ts-analysis-{}", std::process::id()));
+    let o = dir.to_str().unwrap();
+    let (a, _, e) = run_cmd(&[
+        "--target",
+        "demo-escrow-vulnerable",
+        "--count",
+        "0",
+        "--out",
+        o,
+    ]);
+    assert!(a == 0 || a == 1, "{e}");
+    let (id, _) = campaign_text(&dir);
+    let (b, _, e) = run_cmd(&[
+        "--target",
+        "demo-escrow-corrected",
+        "--count",
+        "0",
+        "--out",
+        o,
+    ]);
+    assert!(b == 0 || b == 1, "{e}");
+    let other = fs::read_dir(&dir)
+        .unwrap()
+        .map(|d| d.unwrap().file_name().to_string_lossy().into_owned())
+        .find(|n| n.starts_with("cp_") && *n != id)
+        .expect("two campaigns");
+
+    // Plain `report` is unchanged: the analysis is opt-in.
+    let (code, plain, err) = tokenscope(&["report", &id, "--format", "text", "--out", o]);
+    assert_eq!(code, 0, "{err}");
+    assert!(!plain.contains("Analysis (read-only"));
+
+    let (code, text, err) = tokenscope(&[
+        "report",
+        &id,
+        "--format",
+        "text",
+        "--out",
+        o,
+        "--analysis",
+        "--against",
+        &other,
+        "--attach",
+        &ex("stateful-chain.json"),
+        "--attach",
+        &ex("worker-run.json"),
+        "--attach",
+        &ex("runtime-comparison.json"),
+        "--history",
+        &ex("history.json"),
+    ]);
+    assert_eq!(code, 0, "{err}");
+    for needle in [
+        "Analysis (read-only",
+        "Observed coverage",
+        "Differential comparison",
+        "Attached stateful-chain.json",
+        "Attached worker-run.json",
+        "Attached runtime-comparison.json",
+        "Program upgrade history",
+        "Worker records",
+    ] {
+        assert!(text.contains(needle), "missing `{needle}` in:\n{text}");
+    }
+    let (code, json, err) = tokenscope(&[
+        "report",
+        &id,
+        "--format",
+        "json",
+        "--out",
+        o,
+        "--analysis",
+        "--against",
+        &other,
+    ]);
+    assert_eq!(code, 0, "{err}");
+    let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert!(v["report"].is_object() && v["analysis"]["coverage"].is_object());
+    assert!(v["analysis"]["differential"].is_object());
+
+    // Refusals: the flags need --analysis; sarif cannot carry it; an unknown schema is not shown.
+    assert_ne!(
+        tokenscope(&["report", &id, "--out", o, "--against", &other]).0,
+        0
+    );
+    assert_eq!(
+        tokenscope(&["report", &id, "--out", o, "--format", "sarif", "--analysis"]).0,
+        2
+    );
+    let (code, _, err) = tokenscope(&["view", &ex("signers.json"), "--kind", "analysis"]);
+    assert_eq!(code, 2, "{err}");
+
+    // `view --kind analysis` chooses the reader from the document's own schema.
+    for (file, needle) in [
+        ("invocation-graph.json", "Invocations:"),
+        ("session-chain.json", "Session chain"),
+        ("worker-run.json", "scenarios"),
+    ] {
+        let (code, text, err) = tokenscope(&["view", &ex(file), "--kind", "analysis"]);
+        assert_eq!(code, 0, "{file}: {err}");
+        assert!(text.contains(needle), "{file}: {text}");
+    }
+    fs::remove_dir_all(dir).ok();
+}

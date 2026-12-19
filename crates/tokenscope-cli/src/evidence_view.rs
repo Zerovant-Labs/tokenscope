@@ -22,6 +22,10 @@ impl From<ViewKind> for EvidenceKind {
             ViewKind::Report => Self::Report,
             ViewKind::RedactedReport => Self::RedactedReport,
             ViewKind::Batch => Self::Batch,
+            // Shown by `analysis`, never through the VIEW-1 projection.
+            ViewKind::Analysis => {
+                unreachable!("an analysis document is not a VIEW-1 evidence kind")
+            }
         }
     }
 }

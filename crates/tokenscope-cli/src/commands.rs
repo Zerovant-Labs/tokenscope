@@ -317,7 +317,30 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             junit_policy,
             declaration,
             assessed_at,
+            analysis,
+            against,
+            attach,
+            history,
         } => {
+            if analysis {
+                if !matches!(format, Format::Json | Format::Text | Format::Markdown) {
+                    return Err(usage("--analysis needs --format text, markdown or json"));
+                }
+                if junit_policy != JunitPolicyArg::Legacy || declaration.is_some() {
+                    return Err(usage(
+                        "--analysis does not combine with the JUnit policy or a declaration",
+                    ));
+                }
+                return report_with_analysis(
+                    &campaign_id,
+                    format,
+                    out_dir(out_path),
+                    against.as_deref(),
+                    &attach,
+                    history.as_deref(),
+                    out,
+                );
+            }
             let strict = junit_policy == JunitPolicyArg::RequireCompleteEvidence;
             if strict && format != Format::Junit {
                 return Err(usage("--junit-policy applies to --format junit only"));
@@ -350,6 +373,17 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             format,
         } => list_scenarios(&target, suite.as_deref(), format, out),
         Command::View { path, kind, format } => {
+            if matches!(kind, crate::ViewKind::Analysis) {
+                let text = tokenscope_core::read_document(&path)
+                    .map_err(|e| usage(format!("{}: {e}", path.display())))?;
+                let (json, rendered) =
+                    crate::analysis::document(&text, &path.display().to_string())?;
+                match format {
+                    ViewFormat::Json => writeln!(out, "{}", json.trim_end())?,
+                    ViewFormat::Text => write!(out, "{rendered}")?,
+                }
+                return Ok(EXIT_OK);
+            }
             let imported = crate::evidence_view::load(&path, kind).map_err(usage)?;
             match format {
                 ViewFormat::Json => write!(out, "{}", render_view_json(&imported.view))?,
@@ -1110,6 +1144,49 @@ fn report(id: &str, format: Format, dir: PathBuf, out: &mut dyn Write) -> Result
         Format::Markdown => write!(out, "{}", render_markdown(&campaign))?,
         Format::Sarif => write!(out, "{}", render_sarif(&campaign))?,
         Format::Junit => write!(out, "{}", render_junit(&campaign))?,
+    }
+    Ok(EXIT_OK)
+}
+
+/// `report --analysis`: the usual report, then the read-only analysis of the same campaign.
+fn report_with_analysis(
+    id: &str,
+    format: Format,
+    dir: PathBuf,
+    against: Option<&str>,
+    attach: &[PathBuf],
+    history: Option<&Path>,
+    out: &mut dyn Write,
+) -> Result<i32> {
+    let campaign = stored_campaign(id, &dir)?;
+    let other = against.map(|a| stored_campaign(a, &dir)).transpose()?;
+    let analysis = crate::analysis::build(&crate::analysis::Inputs {
+        campaign: &campaign,
+        against: other.as_ref(),
+        out_dir: &dir,
+        attach,
+        history,
+    })?;
+    match format {
+        Format::Json => {
+            let report: serde_json::Value = serde_json::from_str(&render_json(&campaign))
+                .map_err(|e| CliError::Setup(e.to_string()))?;
+            let doc = serde_json::json!({ "report": report, "analysis": analysis.json });
+            writeln!(
+                out,
+                "{}",
+                serde_json::to_string_pretty(&doc).map_err(|e| CliError::Setup(e.to_string()))?
+            )?;
+        }
+        Format::Markdown => {
+            write!(
+                out,
+                "{}\n## Analysis\n\n```text{}```\n",
+                render_markdown(&campaign),
+                analysis.text
+            )?;
+        }
+        _ => write!(out, "{}{}", render_text(&campaign), analysis.text)?,
     }
     Ok(EXIT_OK)
 }
