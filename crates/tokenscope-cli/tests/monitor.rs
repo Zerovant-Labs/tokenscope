@@ -133,7 +133,49 @@ fn send_refuses_https_and_a_remote_receiver_unless_allowed() {
     fs::write(&secret, "a-synthetic-shared-secret-of-at-least-32-bytes\n").unwrap();
     let state = ex("monitor/state-four-subscriptions.json");
     let delivery = dir.join("delivery.json");
-    for url in ["https://127.0.0.1:1/x", "http://203.0.113.9:9/x"] {
+    // Remote plaintext is refused even when remote receivers are allowed; a remote https receiver needs the flag.
+    for extra in [&[][..], &["--allow-non-loopback"][..]] {
+        let (code, out, err) = run(&[
+            &[
+                "send",
+                "--state",
+                &state,
+                "--delivery-state",
+                delivery.to_str().unwrap(),
+                "--consumer",
+                "c",
+                "--url",
+                "http://203.0.113.9:9/x",
+                "--secret-file",
+                secret.to_str().unwrap(),
+            ][..],
+            extra,
+        ]
+        .concat());
+        assert_ne!(code, 0, "{out}");
+        assert!(
+            err.contains("https"),
+            "the refusal says a remote receiver needs https: {err}"
+        );
+    }
+    let (code, _, err) = run(&[
+        "send",
+        "--state",
+        &state,
+        "--delivery-state",
+        delivery.to_str().unwrap(),
+        "--consumer",
+        "c",
+        "--url",
+        "https://203.0.113.9:9/x",
+        "--secret-file",
+        secret.to_str().unwrap(),
+    ]);
+    assert_ne!(
+        code, 0,
+        "a remote https receiver needs --allow-non-loopback: {err}"
+    );
+    for url in ["https://127.0.0.1:1/x"] {
         let (code, out, err) = run(&[
             "send",
             "--state",
@@ -147,7 +189,13 @@ fn send_refuses_https_and_a_remote_receiver_unless_allowed() {
             "--secret-file",
             secret.to_str().unwrap(),
         ]);
-        assert_ne!(code, 0, "{url}: {out}");
+        // https to a loopback host is allowed: with nothing listening the run stops and says so.
+        assert_eq!(code, 0, "{url}: {err}");
+        assert!(out.contains("stopped"), "{url}: {out}");
+        assert!(
+            !out.contains("a-synthetic-shared-secret"),
+            "the secret is never printed"
+        );
         assert!(
             !err.contains("a-synthetic-shared-secret"),
             "the secret is never printed"

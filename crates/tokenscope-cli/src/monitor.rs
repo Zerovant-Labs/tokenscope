@@ -1,7 +1,7 @@
 //! `tokenscope monitor`: Scan's local monitoring operations and synthetic report signing.
 //!
-//! Nothing here reaches a network unless it is told where: `send` posts to the receiver URL given (loopback unless
-//! `--allow-non-loopback`, and plain http only), and `subscribe` and `poll` read accounts from the `--rpc-url` given.
+//! Nothing here reaches a network unless it is told where: `send` posts to the receiver URL given (plain http only to
+//! loopback; a remote receiver needs https and `--allow-non-loopback`), and `subscribe` and `poll` read accounts from the `--rpc-url` given.
 //! Keys are synthetic development keys only: signing refuses a seed file or key id that is not marked synthetic.
 //! Secrets and seeds are read from files and never printed.
 
@@ -51,9 +51,14 @@ pub enum MonitorCommand {
         /// File holding the shared secret (at least 32 bytes). Never printed.
         #[arg(long)]
         secret_file: PathBuf,
-        /// Allow a receiver that is not loopback. There is no TLS, so the signed contents travel unencrypted.
-        #[arg(long)]
+        /// Allow a receiver that is not loopback. A remote receiver must be `https` (certificate and host name are
+        /// always validated); plaintext `http` is refused for any host that is not loopback, even with this flag.
+        #[arg(long, alias = "allow-remote")]
         allow_non_loopback: bool,
+        /// An extra certificate authority (PEM) to trust for an `https` receiver, such as a private CA. The
+        /// platform's usual roots are trusted as well. Validation cannot be turned off.
+        #[arg(long, value_name = "FILE")]
+        ca_file: Option<PathBuf>,
         /// Tries per event for transient failures.
         #[arg(long, default_value_t = 3)]
         attempts: u32,
@@ -225,12 +230,14 @@ pub(crate) fn run(command: MonitorCommand, out: &mut dyn Write) -> Result<i32, C
             url,
             secret_file,
             allow_non_loopback,
+            ca_file,
             attempts,
             format,
         } => {
             let mut request =
                 SendRequest::new(&state, &delivery_state, &consumer, &url, &secret_file);
             request.allow_non_loopback = allow_non_loopback;
+            request.ca_file = ca_file.as_deref();
             request.max_attempts = attempts;
             print(product::send(&request), format, out)?;
         }

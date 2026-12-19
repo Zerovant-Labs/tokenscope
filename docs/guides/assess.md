@@ -82,7 +82,7 @@ Scan's local monitoring operations and synthetic report signing. Nothing reaches
 
 | Command | What it does |
 | --- | --- |
-| `monitor send --state S --delivery-state D --consumer C --url URL --secret-file F` | Delivers the saved events to a receiver, resuming from the consumer's cursor. Plain `http` and loopback only; `--allow-non-loopback` permits another host (there is no TLS, so contents travel unencrypted). The secret is read from the file and never printed. |
+| `monitor send --state S --delivery-state D --consumer C --url URL --secret-file F` | Delivers the saved events to a receiver, resuming from the consumer's cursor. Plain `http` goes only to loopback. A remote receiver must be `https` and needs `--allow-non-loopback` (alias `--allow-remote`); certificate and host name are always validated (platform roots plus an optional `--ca-file`), and remote `http` is refused even with the flag. A failed handshake stops the run as a `tls` failure and is not retried. The secret is read from the file and never printed. |
 | `monitor subscribe --state S --report R --cluster C --rpc-url URL [--account ADDR]...` | Subscribes to a program from a saved synthetic scan report, reading its accounts from the endpoint given. No default endpoint exists. |
 | `monitor poll --state S SUBSCRIPTION --cluster C --rpc-url URL` | Polls one subscription once and records any change as an event. |
 | `monitor subscriptions`, `monitor unsubscribe`, `monitor prune`, `monitor status [--ledger L]` | Subscription management and delivery status. A missing state file is refused, never created. |
