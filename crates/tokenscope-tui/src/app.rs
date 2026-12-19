@@ -26,7 +26,7 @@ use tokenscope_scenarios::SuiteSelection;
 
 use crate::runner::RunEvent;
 
-/// The nine screens.
+/// The ten screens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     /// Campaign state and progress.
@@ -47,11 +47,13 @@ pub enum Screen {
     Reports,
     /// Settings, capabilities and shortcuts.
     Help,
+    /// Progress, observed coverage, worker status and limits, chains, differential and economic findings.
+    Analysis,
 }
 
 impl Screen {
     /// All screens in tab order (digit keys 1..=9).
-    pub const ALL: [Screen; 9] = [
+    pub const ALL: [Screen; 10] = [
         Screen::Dashboard,
         Screen::Scenarios,
         Screen::Execution,
@@ -61,6 +63,7 @@ impl Screen {
         Screen::Corpus,
         Screen::Reports,
         Screen::Help,
+        Screen::Analysis,
     ];
 
     /// Short title.
@@ -75,6 +78,7 @@ impl Screen {
             Self::Corpus => "Corpus",
             Self::Reports => "Reports",
             Self::Help => "Help",
+            Self::Analysis => "Analysis",
         }
     }
 
@@ -82,7 +86,10 @@ impl Screen {
     pub fn parse(s: &str) -> Option<Screen> {
         let s = s.to_ascii_lowercase();
         Screen::ALL.iter().copied().enumerate().find_map(|(i, sc)| {
-            (sc.title().eq_ignore_ascii_case(&s) || s == (i + 1).to_string()).then_some(sc)
+            (sc.title().eq_ignore_ascii_case(&s)
+                || s == (i + 1).to_string()
+                || (s == "0" && sc == Screen::Analysis))
+                .then_some(sc)
         })
     }
 
@@ -731,6 +738,7 @@ impl App {
         match key.code {
             KeyCode::Char('q') => self.should_quit = true,
             KeyCode::Char(d @ '1'..='9') => self.goto(Screen::ALL[d as usize - '1' as usize]),
+            KeyCode::Char('0') => self.goto(Screen::Analysis),
             KeyCode::Char('?') => self.goto(Screen::Help),
             KeyCode::Tab => self.goto(Screen::ALL[(self.screen.index() + 1) % Screen::ALL.len()]),
             KeyCode::BackTab => {

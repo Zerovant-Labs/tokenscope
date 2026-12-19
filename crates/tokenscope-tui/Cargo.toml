@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 ratatui = "0.30"
+serde_json.workspace = true
 # Only for the strict configuration reader and its byte limits, used by the read-only preview.
 tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
 tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "0b4c23dec4eca490a0fdba02321d731e3b56a616" }
