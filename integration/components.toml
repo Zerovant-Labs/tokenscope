@@ -14,7 +14,7 @@ rev = "b80383dd6888b77875e78f17a8dd9cc55960b2c5"
 
 [web]
 url = "https://github.com/Zerovant-Labs/tokenscope-web.git"
-rev = "10e7181d4d91dd807e2ed3b3b48654923f48278b"
+rev = "e1c66995c6f28ad94f0455b0ae2e4672879573d6"
 http_contract_version = 1
 bundle_sha256 = "277a51ae97ca626ff9c0c93c2f980134880c9bea9128ac5b427c3301f604a6fe"
 

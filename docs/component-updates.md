@@ -727,3 +727,13 @@ Framework, Scan and Web. Adopted together with the V2 product commands that use 
 **Checked here.** The metadata verifier passes, clippy is clean on the workspace, and the full workspace test suite passes against the real pins with bootstrapped fixtures. **Not checked here:** real cgroup v2 enforcement and the Windows refusal (untested on every host so far); Linux and Windows runs of the product suite beyond CI; the private Verify run.
 
 **Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
+
+### M04-20
+
+Web only. Framework and Scan are not re-pinned (Framework PR 64 is documentation only).
+
+| Input | Value |
+| --- | --- |
+| Web | `e1c66995c6f28ad94f0455b0ae2e4672879573d6` ([PR 61](https://github.com/Zerovant-Labs/tokenscope-web/pull/61): public-bundle check, exact notice count, paged retest history and evidence dropdowns). The embedded `web.html` is byte-identical (digest `277a51ae…`), so only the revision moves. The previous pin is `10e7181`. |
+
+**Export boundary.** Updating a pin never approves a revision for evaluation export; no export approval is made here.
