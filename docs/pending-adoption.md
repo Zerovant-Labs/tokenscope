@@ -4,13 +4,13 @@ Written while the V2 development phase is local-only. Nothing here is pushed, me
 
 ## Revisions this branch was built against
 
-| Component | Revision | State |
+| Component | Local revision | State |
 | --- | --- | --- |
-| Framework | `0d2e497538c10c59602bf5241f3a4d7887c3b043` (branch `feat/v2-remaining`, based on `d30a710`) | local, not pushed |
-| Scan | `f549a801aeedc1dd9cffd9d430c100ba7b34c6f5` (branch `local/product-ops-bytes`, over `b93ef9f` product operations and `74b3f63` Framework alignment); PR 41 (Framework `d30a710` alignment) is open and unmerged | local |
-| Web | `2d8090d7b00c30a38122792d4a6787a95acfc788` merged; local branch `web/key-rotation-pagination-org` at `033d27ddc8e5a8f0c824966153da79db0d6645dd` (record data-key rotation route, server-side paging on every list route, organization rename), not pushed. Not done: the table's remaining-rows button does not fetch the next server page; no profile editing; the OIDC config is a template, not a generator | local |
+| Framework | `4ac55f90e17b2458036971e1d7f295e3fe8267fe` (branch `feat/v2-gaps`, on `feat/v2-remaining` `0d2e497`, on merged `d30a710`) | local, not pushed |
+| Scan | `21d7f7053c38c277708f24848781938c8b63c75c` (branch `local/product-ops-bytes`; over `main` `56dda82`; PR 41 is open and unmerged) | local, not pushed |
+| Web | `aeb1669da812a02798947d10d4389d8bf17bc85b` (branch `web/key-rotation-pagination-org`, on merged `2d8090d`) | local, not pushed |
 
-`integration/components.toml` and `Cargo.lock` still pin Framework `0b4c23d` and Scan `0f672be`. This branch compiles and passes its tests only with a local path patch for the eight Framework crates, kept outside the repository. `Cargo.lock` is never committed with the patch.
+`integration/components.toml` and `Cargo.lock` still pin Framework `0b4c23d` and Scan `0f672be`. This branch builds only against local checkouts: `python3 scripts/local-integration.py --framework ../tokenscope-framework --scan ../tokenscope-scan --write`, then `cargo --config target/local-integration.toml ...` (the configuration is written under the git-ignored `target/`). `Cargo.lock` is changed by such a build and is never committed; `scripts/local-integration.py --restore-lock` restores it.
 
 ## Steps once the components are pushed and merged
 

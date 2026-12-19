@@ -412,7 +412,34 @@ fn a_session_chain_shows_whether_state_was_carried_and_refuses_an_edit() {
 }
 
 #[test]
+fn a_worker_run_carries_requirement_evidence_and_an_escrow_session_shows_its_digests() {
+    let j = json(&["workers", &ex("worker-run.json")]);
+    assert!(j["property_requirements"].is_object(), "{j}");
+    let slots = j["slots"].as_array().unwrap();
+    assert!(
+        slots.iter().any(|s| s.get("property_evidence").is_some()),
+        "a slot states its evidence: {j}"
+    );
+    let j = json(&["session", &ex("escrow-session-chain.json")]);
+    assert_eq!(j["schema"], "tokenscope.session-chain");
+    let (code, text, err) = run(&["session", &ex("escrow-session-chain.json")]);
+    assert_eq!(code, 0, "{err}");
+    assert!(text.contains("carried"), "{text}");
+}
+
+#[test]
 fn worker_limit_flags_need_workers_and_refuse_zero() {
+    let (code, _, err) = run_cmd(&["--workers", "2", "--worker-require", "memory"]);
+    assert_eq!(code, 2, "a mandatory limit with no value is refused: {err}");
+    let (code, _, err) = run_cmd(&[
+        "--workers",
+        "2",
+        "--worker-memory-mb",
+        "64",
+        "--worker-require",
+        "disk",
+    ]);
+    assert_eq!(code, 2, "{err}");
     let (code, _, err) = run_cmd(&["run", "--worker-memory-mb", "64"]);
     assert_ne!(code, 0, "{err}");
     let (code, _, err) = run_cmd(&["run", "--workers", "2", "--worker-cpu-seconds", "0"]);

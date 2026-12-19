@@ -50,6 +50,7 @@ pub(crate) fn options(
     attempts: u8,
     journal: Option<PathBuf>,
     (memory_mb, cpu_seconds, max_procs): (Option<u64>, Option<u64>, Option<u64>),
+    require: &[String],
 ) -> Result<Option<WorkerOptions>, CliError> {
     let Some(workers) = workers else {
         return Ok(None);
@@ -72,7 +73,29 @@ pub(crate) fn options(
         other => Ok(other),
     };
     let memory_mb = positive("--worker-memory-mb", memory_mb)?;
+    let mut required = tokenscope_core::isolated::RequiredLimits::default();
+    for name in require {
+        match name.as_str() {
+            "memory" => required.memory = true,
+            "cpu" => required.cpu = true,
+            "processes" => required.processes = true,
+            other => {
+                return Err(usage(format!(
+                    "--worker-require: `{other}` is not memory, cpu or processes"
+                )));
+            }
+        }
+    }
+    if (required.memory && memory_mb.is_none())
+        || (required.cpu && cpu_seconds.is_none())
+        || (required.processes && max_procs.is_none())
+    {
+        return Err(usage(
+            "--worker-require names a limit that has no value (set --worker-memory-mb, --worker-cpu-seconds or --worker-max-procs)",
+        ));
+    }
     let resources = tokenscope_core::isolated::ResourceLimits {
+        required,
         memory_bytes: memory_mb
             .map(|m| {
                 m.checked_mul(1024 * 1024)
@@ -188,19 +211,44 @@ mod tests {
 
     #[test]
     fn options_are_bounded() {
-        assert!(options(None, 60, 2, None, NONE).unwrap().is_none());
-        assert!(options(Some(0), 60, 2, None, NONE).is_err());
-        assert!(options(Some(17), 60, 2, None, NONE).is_err());
-        assert!(options(Some(4), 0, 2, None, NONE).is_err());
-        assert!(options(Some(4), 60, 4, None, NONE).is_err());
-        assert!(options(Some(16), 60, 3, None, NONE).unwrap().is_some());
-        assert!(options(Some(2), 60, 2, None, (Some(0), None, None)).is_err());
-        let o = options(Some(2), 60, 2, None, (Some(512), Some(30), None))
+        assert!(options(None, 60, 2, None, NONE, &[]).unwrap().is_none());
+        assert!(options(Some(0), 60, 2, None, NONE, &[]).is_err());
+        assert!(options(Some(17), 60, 2, None, NONE, &[]).is_err());
+        assert!(options(Some(4), 0, 2, None, NONE, &[]).is_err());
+        assert!(options(Some(4), 60, 4, None, NONE, &[]).is_err());
+        assert!(options(Some(16), 60, 3, None, NONE, &[]).unwrap().is_some());
+        assert!(options(Some(2), 60, 2, None, (Some(0), None, None), &[]).is_err());
+        let o = options(Some(2), 60, 2, None, (Some(512), Some(30), None), &[])
             .unwrap()
             .unwrap();
         assert_eq!(o.resources.memory_bytes, Some(512 * 1024 * 1024));
         assert_eq!(o.resources.cpu_seconds, Some(30));
         assert_eq!(o.resources.max_processes, None);
+        // A mandatory limit needs a value and a known name.
+        let req = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        assert!(options(Some(2), 60, 2, None, NONE, &req(&["memory"])).is_err());
+        assert!(
+            options(
+                Some(2),
+                60,
+                2,
+                None,
+                (Some(64), None, None),
+                &req(&["disk"])
+            )
+            .is_err()
+        );
+        let o = options(
+            Some(2),
+            60,
+            2,
+            None,
+            (Some(64), None, None),
+            &req(&["memory"]),
+        )
+        .unwrap()
+        .unwrap();
+        assert!(o.resources.required.memory && !o.resources.required.cpu);
         assert!(coverage_limit(Some(0)).is_err());
         assert!(coverage_limit(None).unwrap().is_none());
     }
@@ -208,7 +256,7 @@ mod tests {
     #[test]
     fn a_cancelled_run_writes_no_campaign_but_keeps_a_worker_record() {
         let dir = std::env::temp_dir().join(format!("ts-workers-{}", std::process::id()));
-        let opts = options(Some(2), 30, 1, Some(dir.join("journal")), NONE)
+        let opts = options(Some(2), 30, 1, Some(dir.join("journal")), NONE, &[])
             .unwrap()
             .unwrap();
         let scenarios = tokenscope_scenarios::builtin_suite("demo-escrow-vulnerable");

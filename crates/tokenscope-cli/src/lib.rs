@@ -184,6 +184,16 @@ pub enum Command {
         /// low value can block unrelated ones.
         #[arg(long, value_name = "N", requires = "workers")]
         worker_max_procs: Option<u64>,
+        /// With `--workers`: which of the worker limits are mandatory (`memory`, `cpu`, `processes`; comma separated).
+        /// A mandatory limit that the platform cannot enforce, or that has no value, refuses the run before any worker
+        /// starts. A limit that is not mandatory is only reported.
+        #[arg(
+            long,
+            value_name = "LIMITS",
+            value_delimiter = ',',
+            requires = "workers"
+        )]
+        worker_require: Vec<String>,
         /// With `--workers`: keep each finished scenario here, and reuse what is already here, so an interrupted run
         /// resumes. Use one directory per campaign configuration.
         #[arg(long, value_name = "DIR", requires = "workers")]

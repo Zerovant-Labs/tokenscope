@@ -229,6 +229,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
             worker_memory_mb,
             worker_cpu_seconds,
             worker_max_procs,
+            worker_require,
             out: out_path,
         } => {
             let (target, seed, count, jobs, suite, strategy, extended) = match config {
@@ -289,6 +290,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
                     attempts,
                     journal,
                     (worker_memory_mb, worker_cpu_seconds, worker_max_procs),
+                    &worker_require,
                 )?,
                 coverage_limit: crate::workers::coverage_limit(coverage_limit)?,
             };
