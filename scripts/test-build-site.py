@@ -64,5 +64,32 @@ class Site(unittest.TestCase):
         self.assertEqual(bs.inline("[T](../private/x.rs)", base=True), "T")  # private-repository paths are not linked
 
 
+    def test_headers_come_from_one_list_and_deploy_config_matches(self):
+        _, pages = self.built()
+        for k, v in bs.HEADERS:
+            self.assertIn(f"{k}: {v}", pages["_headers"])
+            self.assertIn(f'add_header {k} "{v}" always;', pages["deploy/nginx-site.conf"])
+        self.assertIn("frame-ancestors 'none'", bs.CSP)
+        self.assertIn("location = /_headers { return 404; }", pages["deploy/nginx-site.conf"])
+
+    def test_domain_adds_canonical_links_and_sitemap_and_is_validated(self):
+        data, _ = self.built()
+        pages = bs.render_pages(data, "docs.example.org")
+        self.assertIn('<link rel="canonical" href="https://docs.example.org/demo.html">', pages["demo.html"])
+        self.assertIn("https://docs.example.org/", pages["sitemap.xml"])
+        self.assertIn("server_name docs.example.org;", pages["deploy/nginx-site.conf"])
+        self.assertEqual(bs.check_pages(pages), [])
+        for bad in ("bad host", "https://x.org", "x.org/path", "localhost", "a_b.org", "x.org:443"):
+            self.assertFalse(bs.HOST_RE.match(bad), bad)
+        self.assertTrue(bs.HOST_RE.match("www.docs.example.org"))
+
+    def test_inline_script_style_and_handlers_are_refused(self):
+        _, pages = self.built()
+        for bad in ("<script>alert(1)</script>", "<style>a{}</style>", '<a href="index.html" onclick="x()">x</a>', '<p style="color:red">x</p>'):
+            broken = dict(pages)
+            broken["index.html"] = pages["index.html"].replace("</main>", bad + "</main>")
+            self.assertTrue(bs.check_pages(broken), bad)
+
+
 if __name__ == "__main__":
     unittest.main()
