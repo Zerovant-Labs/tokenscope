@@ -466,6 +466,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
         Command::Capabilities { command } => crate::capabilities::run(command, out),
         Command::ScenarioWorker => crate::workers::scenario_worker(),
         Command::Assess { command } => crate::assess::run(command, out),
+        Command::Monitor { command } => crate::monitor::run(command, out),
         Command::Completion { shell } => {
             use clap::CommandFactory;
             clap_complete::generate(shell, &mut crate::Cli::command(), "tokenscope", out);

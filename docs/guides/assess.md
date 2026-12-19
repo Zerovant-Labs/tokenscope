@@ -73,3 +73,18 @@ If any scenario does not complete, no campaign is written for that target; the w
 ## The TUI pages
 
 `tokenscope tui --assess DIR` adds a page for each of these files it finds in `DIR`: `stateful-chain.json` (Chain), `session-chain.json` (Session), `worker-run.json` (Workers), `campaign.json` (Coverage) and, with `campaign-other.json`, Differential.
+
+## Monitoring and signing: `tokenscope monitor`
+
+Scan's local monitoring operations and synthetic report signing. Nothing reaches a network unless it is told where, and keys are synthetic development keys only.
+
+| Command | What it does |
+| --- | --- |
+| `monitor send --state S --delivery-state D --consumer C --url URL --secret-file F` | Delivers the saved events to a receiver, resuming from the consumer's cursor. Plain `http` and loopback only; `--allow-non-loopback` permits another host (there is no TLS, so contents travel unencrypted). The secret is read from the file and never printed. |
+| `monitor subscribe --state S --report R --cluster C --rpc-url URL [--account ADDR]...` | Subscribes to a program from a saved synthetic scan report, reading its accounts from the endpoint given. No default endpoint exists. |
+| `monitor poll --state S SUBSCRIPTION --cluster C --rpc-url URL` | Polls one subscription once and records any change as an event. |
+| `monitor subscriptions`, `monitor unsubscribe`, `monitor prune`, `monitor status [--ledger L]` | Subscription management and delivery status. A missing state file is refused, never created. |
+| `monitor keygen --seed-file F --key-id synthetic-NAME` | Creates an owner-only synthetic seed file (never overwritten, never printed) and the entry for a signers file. |
+| `monitor sign REPORT --key-id synthetic-NAME --seed-file F` | Signs a saved report. Refuses a key id that does not start with `synthetic-` and a seed that is not marked `SYNTHETIC`. Check the result with `assess verify`. |
+
+`tui --assess DIR` adds Subscriptions and Delivery status pages for a `monitor-state.json`. The HTTP views stay read-only: nothing here is available over HTTP.

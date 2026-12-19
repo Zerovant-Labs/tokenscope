@@ -13,6 +13,7 @@ pub mod capabilities;
 mod commands;
 mod evidence_view;
 mod isolate;
+pub mod monitor;
 mod ops;
 mod serve;
 mod workers;
@@ -421,6 +422,13 @@ pub enum Command {
         /// The view to show.
         #[command(subcommand)]
         command: capabilities::CapabilitiesCommand,
+    },
+    /// Scan's local monitoring operations and synthetic report signing: send, subscribe, poll, subscriptions, status
+    /// and signing. Nothing reaches a network unless given a URL; keys are synthetic development keys only.
+    Monitor {
+        /// Operation.
+        #[command(subcommand)]
+        command: monitor::MonitorCommand,
     },
     /// Pilot, lifecycle, authenticity, compatibility and monitoring results from saved synthetic files.
     Assess {

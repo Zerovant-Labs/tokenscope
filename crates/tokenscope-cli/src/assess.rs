@@ -285,6 +285,14 @@ pub(crate) fn pages_from_dir(dir: &Path) -> Result<Vec<(String, String)>, CliErr
     if let Some(l) = file("delivery-state.json") {
         pages.push(page("Delivery", facade(product::delivery_state(&l))));
     }
+    if let Some(m) = file("monitor-state.json") {
+        pages.push(page("Subscriptions", facade(product::subscriptions(&m))));
+        let ledger = file("delivery-state.json");
+        pages.push(page(
+            "Delivery status",
+            facade(product::delivery_status(&m, ledger.as_deref())),
+        ));
+    }
     let text_page = |name: &str, r: Result<(String, String), CliError>| {
         let text = match r {
             Ok((_, text)) => text.trim_end().to_owned(),
