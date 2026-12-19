@@ -2,15 +2,15 @@ manifest_version = 1
 
 [product]
 artifact_schema_version = 1
-cargo_lock_sha256 = "da52521ed2a78c631fd390ab8d80ffa4f37122dfa22d0590e82afc9fc75cbe9e"
+cargo_lock_sha256 = "f80f8767d8e7092a6ec5e03b8aa272f5cc6376c78f746cebb9b1ca588953f70d"
 
 [framework]
 url = "https://github.com/Zerovant-Labs/tokenscope-framework.git"
-rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7"
+rev = "5804a996375b5ede850378764d79499537868176"
 
 [scan]
 url = "https://github.com/Zerovant-Labs/tokenscope-scan.git"
-rev = "4f390e8278cc74220326b0ded1abf38a07fb609d"
+rev = "29094339d5b3404a9bcb9013f3f51baa6b16ecf1"
 
 [web]
 url = "https://github.com/Zerovant-Labs/tokenscope-web.git"
@@ -19,7 +19,7 @@ http_contract_version = 1
 bundle_sha256 = "277a51ae97ca626ff9c0c93c2f980134880c9bea9128ac5b427c3301f604a6fe"
 
 [fixtures]
-rev = "2db6f7b5ffc328f24c0d08facef8453eeeaf57b7"
+rev = "5804a996375b5ede850378764d79499537868176"
 manifest_sha256 = "45313a329cba8b99da48dc2e3bd1b529e706143de8da434ff38d39607eb40678"
 anchor_darwin_manifest_sha256 = "ad3820e25a49bc7b3c5942b6741da51c5e248898e5eeed54f7e97a11c7bfd0b4"
 anchor_linux_manifest_sha256 = "1789cef5db843fad66248d015f83d677504494704ddc5743f040c48c210eadb8"

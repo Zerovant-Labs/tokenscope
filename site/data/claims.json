@@ -1,7 +1,7 @@
 {
   "generated_from": {
     "docs/supported-extensions.md": "1baf5867f614dfc713f57d81d3b2ead57320e80327192ea2d7b16df9132a5b59",
-    "docs/pilot-claims.md": "1585640d186a9fe23abf2fd1b7cfcf658f246afce6562cf896d11a6ce4968035"
+    "docs/pilot-claims.md": "f8f8c564ca7f4531dcaab7516653c54f137cc0293d7655559510d37ddaebd1fa"
   },
   "note": "Derived by scripts/export-claims.py from the two documents named above. Edit the documents, not this file.",
   "supported_extensions": {
@@ -1533,6 +1533,70 @@
           "guides/evaluation.md#strategy-comparison-and-coverage-informed-selection-q25-q16",
           "architecture.md#instruction-coverage-in-reports",
           "research/q15-coverage-premise-finding.md"
+        ]
+      },
+      {
+        "section": [
+          "What a pilot assessment may and may not claim",
+          "Call graph, economic checks and runtime identity"
+        ],
+        "statements": [
+          {
+            "text": "**Invocation graph.** It shows the calls one step's runtime log recorded: depth, caller-to-callee edges and the programs each program invoked. A call with no established caller is listed as unresolved, a graph that hit its bound says how much it dropped, and the privilege of a CPI is unobserved. It is not whole-program analysis and says nothing about calls that did not happen. invocation-graph.md",
+            "links": [
+              "specifications/invocation-graph.md"
+            ]
+          },
+          {
+            "text": "**Economic checks.** Share issuance, redemption accounting, rounding, deposits and withdrawals, transfer fees, multi-asset accounting, insolvency and unauthorized balance change are checked against controlled corrected and faulty synthetic implementations. The sets are tiny, so there is no accuracy claim, and no customer model has been assured. invariants.md",
+            "links": [
+              "invariants.md#s03-economic-assurance-on-synthetic-models"
+            ]
+          },
+          {
+            "text": "**Runtime identity.** Expected outcomes are recorded per runtime. A runtime with no record is reported as not recorded, never as agreeing. Only the pinned runtime graph has records. runtime-identity.md",
+            "links": [
+              "specifications/runtime-identity.md"
+            ]
+          }
+        ],
+        "links": [
+          "specifications/invocation-graph.md",
+          "invariants.md#s03-economic-assurance-on-synthetic-models",
+          "specifications/runtime-identity.md"
+        ]
+      },
+      {
+        "section": [
+          "What a pilot assessment may and may not claim",
+          "Runtime comparison, research building blocks and workers"
+        ],
+        "statements": [
+          {
+            "text": "**Runtime comparison.** Runtimes that differ in name, version or lock are incomparable, and no outcome comparison is reported for them. A difference limited to named features is reported as a controlled difference on that case. Only the pinned runtime is built, so no historical runtime has been compared. runtime-comparison.md",
+            "links": [
+              "specifications/runtime-comparison.md"
+            ]
+          },
+          {
+            "text": "**Research building blocks.** Multi-target campaigns, saved-environment digests, a cross-program conservation function, corpus bundles and a two-ledger exploration selection exist as tested library functions. No campaign produces observed coverage yet, and the selection is not shown to find defects faster. research-platform.md",
+            "links": [
+              "specifications/research-platform.md"
+            ]
+          },
+          {
+            "text": "**Workers.** Partitioning, panic recovery that keeps completed evidence, grouping of repeated findings, corpus synchronization and compute budgets exist. They do not survive a process abort, and no speedup is claimed. Process-level isolation (E19) is a research specification only. workers.md, e19-isolated-worker-recovery.md",
+            "links": [
+              "specifications/workers.md",
+              "research/e19-isolated-worker-recovery.md"
+            ]
+          }
+        ],
+        "links": [
+          "specifications/runtime-comparison.md",
+          "specifications/research-platform.md",
+          "specifications/workers.md",
+          "research/e19-isolated-worker-recovery.md"
         ]
       },
       {
