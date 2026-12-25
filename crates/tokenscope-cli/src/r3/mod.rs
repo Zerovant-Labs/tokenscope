@@ -1,3 +1,5 @@
-//! R3 local operations. Only the frozen OPS-1 contract exists here: no command or route serves it yet.
+//! R3 local operations: the frozen OPS-1 contract and the job coordinator behind it. No command or
+//! HTTP route serves them yet.
 
+pub mod jobs;
 pub mod operation;

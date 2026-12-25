@@ -491,6 +491,7 @@ pub(crate) fn dispatch(cmd: Command, out: &mut dyn Write) -> Result<i32> {
         } => crate::capabilities::run_chain_command(&steps, format, file.as_deref(), out),
         Command::Capabilities { command } => crate::capabilities::run(command, out),
         Command::ScenarioWorker => crate::workers::scenario_worker(),
+        Command::CampaignWorker => crate::workers::campaign_worker(),
         Command::Assess { command } => crate::assess::run(command, out),
         Command::Monitor { command } => crate::monitor::run(command, out),
         Command::Completion { shell } => {

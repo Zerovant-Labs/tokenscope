@@ -4,12 +4,18 @@
 //! does. Memory limits are not enforced, and the worker-run document says so.
 
 use std::{
-    io::{Read, Write},
+    io::{BufRead, Read, Write},
     num::NonZeroUsize,
     path::{Path, PathBuf},
-    sync::atomic::AtomicBool,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
+
+use serde::Deserialize;
+use tokenscope_adapter::{EscrowAdapter, EscrowFlavor, default_program_dir};
 
 use tokenscope_core::{
     Engine,
@@ -18,7 +24,16 @@ use tokenscope_core::{
 use tokenscope_invariants::PropertyRequirements;
 use tokenscope_model::{Campaign, Scenario};
 
-use crate::{EXIT_OK, commands::CliError};
+use tokenscope_scenarios::SuiteSelection;
+use tokenscope_tui::runner::{
+    RunEvent, WorkerPlan, WorkerSnapshot, build_scenarios, spawn_workers,
+};
+
+use crate::{
+    EXIT_OK, EXIT_SETUP,
+    commands::CliError,
+    r3::{jobs::WorkerSpec, operation::Decimal},
+};
 
 /// Largest worker count Framework accepts.
 const MAX_WORKERS: usize = 16;
@@ -285,11 +300,243 @@ pub(crate) fn scenario_worker() -> Result<i32, CliError> {
     Ok(EXIT_OK)
 }
 
+/// Memory limit of one case, and the most a job budget can ask for.
+const CASE_MEMORY_BYTES: u64 = 1024 * 1024 * 1024;
+/// Time and CPU limit of one case.
+const CASE_SECS: u64 = 10;
+/// Most concurrent case processes of one job.
+const MAX_CASE_WORKERS: usize = 4;
+/// Most generated cases of one job.
+const MAX_CASES: usize = 10_000;
+
+/// The stored input of a campaign job.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CampaignInput {
+    schema: String,
+    /// Built-in suite, as `run --suite` names it.
+    suite: String,
+    seed: Decimal,
+    /// Generated cases, besides the suite.
+    generated: usize,
+    workers: usize,
+}
+
+/// A diagnostic for the job: a stable code and safe text.
+type Problem = (&'static str, String);
+
+/// The hidden `campaign-worker` command: one [`WorkerSpec`] line on stdin, PROGRESS-1 lines on stdout, and the campaign
+/// in the file the spec names. The end of stdin cancels the campaign; finished cases stay in the evidence directory.
+pub(crate) fn campaign_worker() -> Result<i32, CliError> {
+    let mut line = String::new();
+    std::io::stdin()
+        .lock()
+        .take(64 * 1024)
+        .read_line(&mut line)
+        .map_err(|e| usage(format!("cannot read the job: {e}")))?;
+    let spec: WorkerSpec =
+        serde_json::from_str(&line).map_err(|e| usage(format!("malformed job: {e}")))?;
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&cancelled);
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+        flag.store(true, Ordering::Relaxed);
+    });
+    match campaign_job(&spec, &cancelled) {
+        Ok(done) => Ok(if done { EXIT_OK } else { EXIT_SETUP }),
+        Err((code, message)) => {
+            report("failed", "cleanup", &[], None, Some((code, &message)));
+            Ok(EXIT_SETUP)
+        }
+    }
+}
+
+/// Whether the campaign finished. A setup problem runs no case.
+fn campaign_job(spec: &WorkerSpec, cancelled: &Arc<AtomicBool>) -> Result<bool, Problem> {
+    report("preparing", "validate", &[], None, None);
+    let text = tokenscope_core::read_document(&spec.input)
+        .map_err(|_| ("input-unreadable", "The job input cannot be read.".into()))?;
+    let input = serde_json::from_str::<CampaignInput>(&text)
+        .ok()
+        .filter(|i| i.schema == "tokenscope.campaign-input.v1")
+        .filter(|i| i.generated <= MAX_CASES && (1..=MAX_CASE_WORKERS).contains(&i.workers))
+        .ok_or_else(|| ("invalid-input", "The campaign input is not valid.".into()))?;
+    let suite = SuiteSelection::parse(&input.suite)
+        .ok_or_else(|| ("invalid-input", "The campaign suite is not known.".into()))?;
+    let flavor = EscrowFlavor::from_target_id(&spec.target_id).ok_or_else(|| {
+        (
+            "unknown-target",
+            "The target is not a built-in escrow.".into(),
+        )
+    })?;
+    let scenarios = build_scenarios(&spec.target_id, input.seed.0, input.generated, suite);
+    if scenarios.is_empty() {
+        return Err(("no-cases", "The campaign has no cases.".into()));
+    }
+    if spec
+        .budget
+        .max_cases
+        .is_some_and(|max| scenarios.len() as u64 > max.0)
+    {
+        return Err((
+            "case-limit",
+            "The campaign has more cases than its budget allows.".into(),
+        ));
+    }
+    report("preparing", "prepare", &[], None, None);
+    let program_dir = default_program_dir();
+    EscrowAdapter::with_program_dir(flavor, &program_dir)
+        .prepare_campaign(&scenarios)
+        .map_err(|_| {
+            (
+                "setup-failed",
+                "The built programs are missing or do not fit the target.".into(),
+            )
+        })?;
+    let mut resources = tokenscope_core::isolated::ResourceLimits {
+        memory_bytes: Some(
+            spec.budget
+                .max_memory_bytes
+                .map_or(CASE_MEMORY_BYTES, |m| m.0.min(CASE_MEMORY_BYTES)),
+        ),
+        // Also ends a case whose job worker was killed.
+        cpu_seconds: Some(CASE_SECS),
+        ..Default::default()
+    };
+    resources.required.memory = true;
+    resources.required.allow_approximate.memory = true;
+    let events = spawn_workers(
+        spec.target_id.clone(),
+        input.seed.0,
+        input.generated,
+        suite,
+        false,
+        Some(program_dir),
+        Arc::clone(cancelled),
+        WorkerPlan {
+            workers: input.workers,
+            timeout: Duration::from_secs(CASE_SECS),
+            attempts: 2,
+            program: std::env::current_exe()
+                .map_err(|_| ("setup-failed", "The worker cannot find itself.".into()))?,
+            program_args: vec!["scenario-worker".to_owned()],
+            resources,
+            journal: Some(spec.evidence.clone()),
+        },
+    );
+    let (total, mut findings, mut last) = (scenarios.len(), 0, WorkerSnapshot::default());
+    for event in events {
+        match event {
+            RunEvent::Run(run) => findings += run.findings.len(),
+            RunEvent::Workers(now) => {
+                last = *now;
+                report(
+                    "running",
+                    "execute",
+                    &samples(&last, findings, total),
+                    None,
+                    None,
+                );
+            }
+            RunEvent::Finished(campaign) => {
+                report(
+                    "running",
+                    "persist",
+                    &samples(&last, findings, total),
+                    None,
+                    None,
+                );
+                if campaign.totals().setup_errors > 0 {
+                    return Err((
+                        "setup-failed",
+                        "At least one case could not be set up.".into(),
+                    ));
+                }
+                let text = campaign.to_json();
+                if text.len() as u64 > tokenscope_core::MAX_DOCUMENT_BYTES {
+                    return Err((
+                        "result-too-large",
+                        "The campaign is over the 32 MiB document limit.".into(),
+                    ));
+                }
+                std::fs::write(&spec.result, text)
+                    .map_err(|_| ("result-not-saved", "The result could not be saved.".into()))?;
+                report(
+                    "completed",
+                    "cleanup",
+                    &samples(&last, findings, total),
+                    None,
+                    None,
+                );
+                return Ok(true);
+            }
+            RunEvent::Incomplete { completed, total } => {
+                if last.refused.is_some() {
+                    return Err((
+                        "limit-unavailable",
+                        "This platform cannot enforce the memory limit.".into(),
+                    ));
+                }
+                let message = format!(
+                    "{} of {total} cases did not finish within their limits.",
+                    total - completed
+                );
+                report("interrupted", "cleanup", &[], Some(&message), None);
+                return Ok(false);
+            }
+            RunEvent::Cancelled { .. } => return Ok(false),
+            _ => {}
+        }
+    }
+    Ok(false)
+}
+
+type Sample = (
+    &'static str,
+    &'static str,
+    &'static str,
+    usize,
+    Option<usize>,
+);
+
+fn samples(now: &WorkerSnapshot, findings: usize, total: usize) -> [Sample; 4] {
+    [
+        ("cases", "counter", "cases", now.completed, Some(total)),
+        ("cases.resumed", "gauge", "cases", now.resumed, None),
+        ("findings", "counter", "findings", findings, None),
+        ("workers", "gauge", "workers", now.active.len(), None),
+    ]
+}
+
+/// Write one PROGRESS-1 update. The pinned Framework has no type for it yet. A closed pipe is not an error: the
+/// coordinator is gone, and the end of stdin stops the campaign.
+fn report(
+    state: &str,
+    stage: &str,
+    samples: &[Sample],
+    message: Option<&str>,
+    error: Option<(&str, &str)>,
+) {
+    let metrics: Vec<_> = samples
+        .iter()
+        .map(|(name, kind, unit, value, total)| {
+            serde_json::json!({
+                "name": name, "kind": kind, "unit": unit, "value": value.to_string(),
+                "total": total.map(|t| t.to_string()), "quality": "measured",
+            })
+        })
+        .collect();
+    let update = serde_json::json!({
+        "schema": "tokenscope.progress.v1", "schema_version": 1, "kind": "campaign",
+        "state": state, "stage": stage, "metrics": metrics, "message": message,
+        "error": error.map(|(code, message)| serde_json::json!({"code": code, "message": message})),
+    });
+    let _ = writeln!(std::io::stdout().lock(), "{update}");
+}
+
 #[cfg(test)]
 mod tests {
     const NONE: (Option<u64>, Option<u64>, Option<u64>) = (None, None, None);
-    use std::sync::atomic::{AtomicBool, Ordering};
-
     use super::*;
 
     #[test]

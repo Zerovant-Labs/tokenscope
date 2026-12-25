@@ -125,7 +125,7 @@ pub struct Rejection {
     pub reason: &'static str,
 }
 
-const fn reject(code: ErrorCode, reason: &'static str) -> Rejection {
+pub(super) const fn reject(code: ErrorCode, reason: &'static str) -> Rejection {
     Rejection { code, reason }
 }
 
@@ -395,7 +395,9 @@ pub struct EvidenceRef {
 }
 
 /// A nullable field that must still be present.
-fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
+pub(super) fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    d: D,
+) -> Result<Option<T>, D::Error> {
     Option::deserialize(d)
 }
 
@@ -699,7 +701,7 @@ impl ErrorBody {
 }
 
 /// An opaque identifier: ASCII, starts with a letter or digit, no path separator.
-fn is_id(text: &str) -> bool {
+pub(super) fn is_id(text: &str) -> bool {
     text.len() <= MAX_ID_BYTES
         && text.starts_with(|c: char| c.is_ascii_alphanumeric())
         && text
@@ -722,7 +724,7 @@ fn is_uuid(text: &str) -> bool {
 }
 
 /// Not empty, bounded, and free of control and direction characters.
-fn is_text(text: &str) -> bool {
+pub(super) fn is_text(text: &str) -> bool {
     !text.is_empty()
         && text.len() <= MAX_MESSAGE_BYTES
         && !text.chars().any(|c| {
@@ -825,7 +827,7 @@ impl Profile {
 }
 
 impl Metric {
-    fn check(&self) -> Result<(), Rejection> {
+    pub(super) fn check(&self) -> Result<(), Rejection> {
         ensure(
             is_id(&self.name) && is_id(&self.unit),
             "invalid metric name or unit",

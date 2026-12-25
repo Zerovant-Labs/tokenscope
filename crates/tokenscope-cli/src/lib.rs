@@ -458,6 +458,9 @@ pub enum Command {
     /// Internal: run one scenario read from standard input for `run --workers`.
     #[command(hide = true, name = "scenario-worker")]
     ScenarioWorker,
+    /// Internal: run one campaign job read from standard input for the local job coordinator.
+    #[command(hide = true, name = "campaign-worker")]
+    CampaignWorker,
     /// Run the HTTP API and live web scanner UI for Program ID checks.
     Serve {
         /// Address and port to listen on (`127.0.0.1:8080`, or `0.0.0.0:8080` on a server).
