@@ -429,7 +429,7 @@ fn a_stopped_coordinator_interrupts_its_jobs_and_keeps_the_queue() {
     drop(jobs);
 
     config.execution = false;
-    let jobs = Coordinator::open(config).unwrap();
+    let jobs = Coordinator::open(config.clone()).unwrap();
     let state = |id: &String| jobs.snapshot(PROJECT, id).unwrap().latest.state;
     let states: Vec<State> = ids.iter().map(state).collect();
     assert_eq!(
@@ -450,7 +450,19 @@ fn a_stopped_coordinator_interrupts_its_jobs_and_keeps_the_queue() {
     assert_eq!(code(resume), ErrorCode::Prohibited);
     let new = request(&jobs, JobKind::Campaign, "target", b"{}");
     assert_eq!(code(jobs.submit("four", new)), ErrorCode::Prohibited);
-    assert_eq!(cancel(&jobs, &ids[0]).1.latest.state, State::Cancelled);
+    assert_eq!(cancel(&jobs, &ids[1]).1.latest.state, State::Cancelled);
+    drop(jobs);
+
+    // The restart skipped the reserved sequences, so a cursor from before it is stale.
+    config.execution = true;
+    let jobs = Coordinator::open(config).unwrap();
+    let resume = ask(&interrupted, false, true);
+    jobs.control(PROJECT, &ids[0], Control::Resume, &resume)
+        .unwrap();
+    wait_state(&jobs, &ids[0], State::Running);
+    let old = interrupted.latest.sequence.0.to_string();
+    let old = jobs.subscribe(PROJECT, &ids[0], Some(&old));
+    assert_eq!(code(old), ErrorCode::StaleCursor);
 }
 
 #[test]

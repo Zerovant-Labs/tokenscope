@@ -1068,7 +1068,12 @@ impl Inner {
         }
         job.next += 1;
         let ended = state.is_terminal();
-        if ended {
+        // A restart skips sequences. Events from before the gap would make a stale cursor look valid.
+        let gap = job
+            .events
+            .back()
+            .is_some_and(|e| e.sequence.0 + 1 != event.sequence.0);
+        if ended || gap {
             job.events.clear();
         } else if job.events.len() >= REPLAY_EVENTS {
             job.events.pop_front();
