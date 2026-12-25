@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Execution record views (R3 B2).** `tokenscope runtime` shows saved EXEC-1 handshake, observation and
+  failure records and compares two observations field by field, in text, JSON or a terminal view. It
+  runs nothing, and a value that was not observed is never counted as equal. [Guide](docs/r3/b2.md)
 - **Live local jobs (R3 M03).** `tokenscope jobs` serves the OPS-1 `/api/v2` routes on `127.0.0.1` only,
   behind an access token, and starts, follows and controls escrow campaign jobs from the command line
   and a terminal view. `tokenscope serve` and HTTP v1 are unchanged. Results are references only: the

@@ -31,6 +31,7 @@ else.
 | `chain` | Run an ordered chain of built-in scenarios over one or more targets; each link starts from the previous link's final depositor balance. | Executes locally. `--out` writes one new file. Exit 1 if the chain stopped early. |
 | `capabilities` | Invocation graph, economic checks on a synthetic model, two-runtime comparison, campaign coverage, differential comparison and stateful chains, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
 | `jobs` | Run, follow and control local jobs. [Guide](../r3/m03.md). | `jobs serve` opens a loopback listener and writes its workspace; `jobs start` executes programs. |
+| `runtime` | Show and compare saved EXEC-1 execution records, in text, JSON or a terminal view. [Guide](../r3/b2.md) | Reads the named files only. Executes nothing. `compare` exits 5 if the records cannot be compared; an unsupported record exits 4. |
 | `completion` | Print a shell completion script. | Prints only. |
 
 `tokenscope --version` prints the version. `serve` takes one option, `--bind`,

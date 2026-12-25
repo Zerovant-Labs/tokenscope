@@ -505,6 +505,13 @@ pub enum Command {
         #[command(subcommand)]
         command: r3::dashboard::JobsCommand,
     },
+    /// Show and compare saved EXEC-1 execution records: runtime flags, validation stage, fee, nonce
+    /// and balance deltas. Read-only.
+    Runtime {
+        /// What to show.
+        #[command(subcommand)]
+        command: r3::runtime::RuntimeCommand,
+    },
     /// Generate shell autocompletion script.
     Completion {
         /// Shell to generate completions for (`bash`, `zsh`, `fish`, `powershell`, `elvish`).

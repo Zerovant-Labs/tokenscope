@@ -64,6 +64,12 @@ In development. `tokenscope jobs serve` runs escrow campaigns as local jobs on `
 `tokenscope jobs` starts, follows, cancels and resumes them from the command line or the terminal view.
 [Guide](docs/r3/m03.md) · [operation contract](docs/r3/m01.md) · [job coordinator](docs/r3/m02.md)
 
+## R3 / Transactions and reference
+
+In development. `tokenscope runtime` shows saved EXEC-1 execution records: what a backend can do, and
+the stage, fee, nonce and balance changes of one execution. It compares two observations field by
+field, on the command line or in the terminal. It runs no transaction. [Guide](docs/r3/b2.md)
+
 <a name="execution-boundaries-and-security-model"></a>
 
 ## Limitations

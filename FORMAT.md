@@ -283,6 +283,9 @@ VIEW-1 version is independent of the artifact `schema_version`.
 Reading or projecting a saved artifact is read-only. It starts no scenario, worker,
 RPC call or replay and writes no file.
 
+`tokenscope runtime` reads EXEC-1 (`tokenscope.execution.v2`, `schema_version` 2) envelopes of at
+most 1 MiB. Its JSON views are derived and are not inputs. [Guide](docs/r3/b2.md)
+
 [Scan](https://github.com/Zerovant-Labs/tokenscope-scan/blob/67fa1ef823a8632b72737a6acc486c8cb65b13ed/docs/scanner.md)
 responses keep the SCAN-V1 shape. Each AutoScan check has one `outcome`:
 
