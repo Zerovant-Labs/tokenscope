@@ -58,6 +58,11 @@ interfaces. The registry has six core invariants and 13 with `--extended`.
 `INV-PRIV-001` is available through separate registration.
 [Architecture and crate responsibilities](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md) · [Invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md)
 
+## R3 / Local operations
+
+In development. The [local operation contract](docs/r3/m01.md) defines jobs, progress events and
+controls. No command or HTTP route serves it yet.
+
 <a name="execution-boundaries-and-security-model"></a>
 
 ## Limitations

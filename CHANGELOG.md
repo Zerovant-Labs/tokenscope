@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **OPS-1 local operation contract (R3 M01).** Types, checks, a JSON Schema and shared fixtures for
+  starting, following and controlling local jobs. It defines the contract only: no command or
+  `/api/v2` route exists yet, and HTTP v1 is unchanged. [Guide](docs/r3/m01.md)
+
 ## [0.3.0-rc.2] - 2026-12-19, internal evaluation candidate (not published)
 
 A second internal evaluation candidate, replacing [`0.3.0-rc.1`](docs/release-notes-0.3.0-rc.1.md) for evaluation. It changes the build and the release evidence, not the product: the pinned components, commands and HTTP contract are those of `0.3.0-rc.1`. It is not published, not signed with a production key and not independently verified. Candidate-specific owner exceptions for R19, V11 and C04 apply to this candidate only and are recorded in [`docs/release-notes-0.3.0-rc.2.md`](docs/release-notes-0.3.0-rc.2.md).
