@@ -8,7 +8,7 @@
 | Repository composition | [Repository layout and bootstrap](repository-layout.md) and [migration evidence](migration-status.md). |
 | Post-migration maintenance | [Closure evidence](post-migration-closure.md), [component versions and updates](component-updates.md), and [evaluation distribution/private CI design](distribution-policy.md). |
 | Web and Scan | [HTTP v1 provider contract](http-contract.md), [Web fixtures](https://github.com/Zerovant-Labs/tokenscope-web/blob/main/docs/http-contract-v1.md), and [scanner API reference](https://github.com/Zerovant-Labs/tokenscope-scan/blob/main/docs/scanner.md). |
-| Local operations (R3) | [OPS-1 contract](r3/m01.md): jobs, progress events and controls. Defined, not served. |
+| Local operations (R3) | [OPS-1 contract](r3/m01.md): jobs, progress events and controls. Defined, not served. [Job coordinator](r3/m02.md): library only. |
 | Architecture | [Architecture](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/architecture.md) for execution flow, crate responsibilities, and extension points. |
 | Technical reference | [Formats and exit codes](../FORMAT.md), [invariant catalog](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/invariants.md), and [supported extensions](https://github.com/Zerovant-Labs/tokenscope-framework/blob/main/docs/supported-extensions.md). |
 | Security and assurance | [Security policy](../SECURITY.md) for disclosure, [threat model](threat-model.md) for execution assumptions, [service boundary](decisions/service-boundary.md) for local and hosted exposure, [assessment methodology](security/assessment-methodology.md) for engagement scope, evidence and review, and [dependency review](dependency-review.md) for advisory dispositions. |

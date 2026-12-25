@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Local job coordinator (R3 M02).** Durable campaign jobs in separate worker processes, with limits,
+  cancel, checkpoints, resume, crash recovery and bounded event queues. It is a library API only: no
+  command or `/api/v2` route uses it yet. [Guide](docs/r3/m02.md)
 - **OPS-1 local operation contract (R3 M01).** Types, checks, a JSON Schema and shared fixtures for
   starting, following and controlling local jobs. It defines the contract only: no command or
   `/api/v2` route exists yet, and HTTP v1 is unchanged. [Guide](docs/r3/m01.md)

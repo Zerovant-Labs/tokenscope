@@ -61,7 +61,8 @@ interfaces. The registry has six core invariants and 13 with `--extended`.
 ## R3 / Local operations
 
 In development. The [local operation contract](docs/r3/m01.md) defines jobs, progress events and
-controls. No command or HTTP route serves it yet.
+controls. The [job coordinator](docs/r3/m02.md) runs escrow campaigns behind it, with cancel, resume and
+crash recovery. No command or HTTP route serves it yet.
 
 <a name="execution-boundaries-and-security-model"></a>
 
