@@ -60,9 +60,9 @@ interfaces. The registry has six core invariants and 13 with `--extended`.
 
 ## R3 / Local operations
 
-In development. The [local operation contract](docs/r3/m01.md) defines jobs, progress events and
-controls. The [job coordinator](docs/r3/m02.md) runs escrow campaigns behind it, with cancel, resume and
-crash recovery. No command or HTTP route serves it yet.
+In development. `tokenscope jobs serve` runs escrow campaigns as local jobs on `127.0.0.1`, and
+`tokenscope jobs` starts, follows, cancels and resumes them from the command line or the terminal view.
+[Guide](docs/r3/m03.md) · [operation contract](docs/r3/m01.md) · [job coordinator](docs/r3/m02.md)
 
 <a name="execution-boundaries-and-security-model"></a>
 

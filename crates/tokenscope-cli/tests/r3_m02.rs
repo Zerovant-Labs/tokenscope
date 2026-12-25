@@ -304,7 +304,7 @@ fn a_setup_failure_runs_no_case_and_has_no_result() {
         let id = b.jobs.submit(key, request).unwrap().latest.job_id;
         let failed = wait_state(&b.jobs, &id, State::Failed);
         assert!(failed.result.is_none() && metric(&failed, "cases").is_none());
-        assert_eq!(code(b.jobs.result(PROJECT, &id)), ErrorCode::NotFound);
+        assert_eq!(code(b.jobs.result(PROJECT, &id)), ErrorCode::Conflict);
         failed.latest.error.unwrap().code
     };
     let target = "demo-escrow-corrected";

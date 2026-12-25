@@ -441,7 +441,7 @@ fn inject_fault(frames: u32) -> io::Result<()> {
 
 /// A flag set when the process receives SIGTERM or SIGHUP (unix only). Registering uses
 /// `signal-hook`'s safe API; the TUI polls the flag every 50 ms.
-fn termination_flag() -> Arc<AtomicBool> {
+pub(crate) fn termination_flag() -> Arc<AtomicBool> {
     let flag = Arc::new(AtomicBool::new(false));
     #[cfg(unix)]
     for signal in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGHUP] {

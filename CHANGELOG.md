@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- **Live local jobs (R3 M03).** `tokenscope jobs` serves the OPS-1 `/api/v2` routes on `127.0.0.1` only,
+  behind an access token, and starts, follows and controls escrow campaign jobs from the command line
+  and a terminal view. `tokenscope serve` and HTTP v1 are unchanged. Results are references only: the
+  contract has no route that returns the artifact. [Guide](docs/r3/m03.md)
 - **Local job coordinator (R3 M02).** Durable campaign jobs in separate worker processes, with limits,
   cancel, checkpoints, resume, crash recovery and bounded event queues. It is a library API only: no
   command or `/api/v2` route uses it yet. [Guide](docs/r3/m02.md)

@@ -1252,7 +1252,7 @@ fn framed_sha256(parts: &[&[u8]]) -> String {
     hash.finalize().iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// An OPS-1 route. No route is served by this release.
+/// An OPS-1 route.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route<'a> {
     /// `GET /api/v2/capabilities`

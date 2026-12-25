@@ -9,6 +9,7 @@
 pub mod analysis;
 pub mod app;
 pub mod driver;
+pub mod r3;
 pub mod runner;
 pub mod ui;
 

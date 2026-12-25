@@ -390,6 +390,8 @@ Use `--target` and `--spec` without `--config` to register generic targets.
 
 A corpus case that reproduces an expected violation counts as a match.
 
+Local jobs have their own exit codes: see [`tokenscope jobs`](docs/r3/m03.md#output-and-exit-codes).
+
 ## Limits
 
 Local CLI and corpus document readers reject JSON larger than 32 MiB before

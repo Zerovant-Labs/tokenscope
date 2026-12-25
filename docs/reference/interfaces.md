@@ -30,6 +30,7 @@ else.
 | `assess` | Pilot, program-history, report-comparison, signed-report authenticity, compatibility, monitor-freshness, delivery-state and retest-ledger results from saved synthetic files. [Guide](../guides/assess.md) | Reads the named files only (8 MiB each). Runs no scan and opens no connection. `verify` exits 1 unless the signature is authenticated. `--format json` prints the versioned document. |
 | `chain` | Run an ordered chain of built-in scenarios over one or more targets; each link starts from the previous link's final depositor balance. | Executes locally. `--out` writes one new file. Exit 1 if the chain stopped early. |
 | `capabilities` | Invocation graph, economic checks on a synthetic model, two-runtime comparison, campaign coverage, differential comparison and stateful chains, as the Framework's versioned views. [Guide](../guides/assess.md#framework-capabilities-tokenscope-capabilities) | Reads the named file only, or takes flags. Executes nothing. `economic` exits 1 if a check is violated. |
+| `jobs` | Run, follow and control local jobs. [Guide](../r3/m03.md). | `jobs serve` opens a loopback listener and writes its workspace; `jobs start` executes programs. |
 | `completion` | Print a shell completion script. | Prints only. |
 
 `tokenscope --version` prints the version. `serve` takes one option, `--bind`,
@@ -54,6 +55,8 @@ Per-command detail is in [FORMAT.md](../../FORMAT.md#campaign-and-corpus-exit-co
 | `TOKENSCOPE_OUT` | Commands that write artifacts | Default output directory when `--out` is absent. Falls back to `tokenscope-out`. | No |
 | `TOKENSCOPE_PROGRAM_DIR` | Execution commands and `doctor` | Directory of the demo program ELFs. Falls back to a `target/sbf-programs` directory found from the working directory upward. | No |
 | `TOKENSCOPE_RPC_MAINNET`, `TOKENSCOPE_RPC_DEVNET`, `TOKENSCOPE_RPC_TESTNET` | `scan`, `serve` | RPC endpoint per cluster. Default to the public Solana endpoints. | **Yes**, when the URL carries a key |
+| `TOKENSCOPE_JOBS_URL` | `jobs` | Address of the local job server. | No |
+| `TOKENSCOPE_JOBS_TOKEN` | `jobs` | Access token that `jobs serve` printed. | **Yes** |
 | `TOKENSCOPE_SERVE_TOKEN` | `serve` | Bearer token for `/api/*`. | **Yes** |
 | `TOKENSCOPE_SERVE_ALLOW_ORIGINS` | `serve` | Browser origin allowlist. | No |
 | `TOKENSCOPE_SERVE_RATE_LIMIT` | `serve` | Requests per minute per peer for `/api/*`. | No |

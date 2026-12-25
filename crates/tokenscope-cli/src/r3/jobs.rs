@@ -508,6 +508,33 @@ fn diagnostic(code: &str, message: &str) -> Diagnostic {
     }
 }
 
+fn input_path(root: &Path, project: &str, digest: &str) -> PathBuf {
+    root.join("inputs")
+        .join(sha256(project.as_bytes()))
+        .join(digest)
+}
+
+/// Stores an input in the workspace at `root`. It needs no lock, so a client on this machine can add
+/// an input while another process runs the workspace.
+pub fn store_input(root: &Path, project: &str, bytes: &[u8]) -> Result<InputRef, Rejection> {
+    if !is_id(project) {
+        return Err(reject(ErrorCode::Invalid, "invalid identifier"));
+    }
+    if bytes.len() > MAX_REQUEST_BYTES {
+        return Err(reject(ErrorCode::TooLarge, "input is over 1 MiB"));
+    }
+    let digest = sha256(bytes);
+    let path = input_path(root, project, &digest);
+    ensure_dir(path.parent().unwrap_or(&path)).map_err(unavailable)?;
+    if fs::read(&path).ok().as_deref() != Some(bytes) {
+        write_durable(&path, bytes).map_err(unavailable)?;
+    }
+    Ok(InputRef {
+        reference: format!("sha256:{digest}"),
+        digest,
+    })
+}
+
 /// Runs and keeps the jobs of one workspace. Dropping it stops them, as [`Coordinator::shutdown`].
 pub struct Coordinator {
     inner: Arc<Inner>,
@@ -626,22 +653,7 @@ impl Coordinator {
 
     /// Stores an input for `project` and returns the reference a request needs.
     pub fn put_input(&self, project: &str, bytes: &[u8]) -> Result<InputRef, Rejection> {
-        if !is_id(project) {
-            return Err(reject(ErrorCode::Invalid, "invalid identifier"));
-        }
-        if bytes.len() > MAX_REQUEST_BYTES {
-            return Err(reject(ErrorCode::TooLarge, "input is over 1 MiB"));
-        }
-        let digest = sha256(bytes);
-        let path = self.inner.input_path(project, &digest);
-        ensure_dir(path.parent().unwrap_or(&path)).map_err(unavailable)?;
-        if fs::read(&path).ok().as_deref() != Some(bytes) {
-            write_durable(&path, bytes).map_err(unavailable)?;
-        }
-        Ok(InputRef {
-            reference: format!("sha256:{digest}"),
-            digest,
-        })
+        store_input(&self.inner.config.root, project, bytes)
     }
 
     /// Accepts a job, or returns the one the key already created. The key belongs to the project.
@@ -672,9 +684,12 @@ impl Coordinator {
             ));
         }
         if request.input.reference != format!("sha256:{}", request.input.digest)
-            || !inner
-                .input_path(&request.project_id, &request.input.digest)
-                .is_file()
+            || !input_path(
+                &inner.config.root,
+                &request.project_id,
+                &request.input.digest,
+            )
+            .is_file()
         {
             return Err(reject(ErrorCode::NotFound, "no such input"));
         }
@@ -884,7 +899,7 @@ impl Coordinator {
             partial: snapshot.partial,
             result: snapshot
                 .result
-                .ok_or_else(|| reject(ErrorCode::NotFound, "the job has no result"))?,
+                .ok_or_else(|| reject(ErrorCode::Conflict, "the job has no committed result"))?,
         })
     }
 
@@ -962,11 +977,6 @@ impl Inner {
 
     fn job_dir(&self, id: &str) -> PathBuf {
         self.config.root.join("jobs").join(id)
-    }
-
-    fn input_path(&self, project: &str, digest: &str) -> PathBuf {
-        let project = sha256(project.as_bytes());
-        self.config.root.join("inputs").join(project).join(digest)
     }
 
     fn check_execution(&self, jobs: &Jobs) -> Result<(), Rejection> {
@@ -1344,7 +1354,11 @@ impl Inner {
                 "This provider cannot run the job kind.",
             )));
         };
-        let input = self.input_path(&request.project_id, &request.input.digest);
+        let input = input_path(
+            &self.config.root,
+            &request.project_id,
+            &request.input.digest,
+        );
         if !read_bounded(&input, MAX_REQUEST_BYTES as u64)
             .is_ok_and(|bytes| sha256(&bytes) == request.input.digest)
         {

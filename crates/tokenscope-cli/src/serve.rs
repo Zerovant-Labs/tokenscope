@@ -30,7 +30,7 @@ use crate::{isolate::Isolation, ops::Stats};
 
 use crate::api_views;
 
-const INDEX_HTML: &str = include_str!("../../../integration/web/web.html");
+pub(crate) const INDEX_HTML: &str = include_str!("../../../integration/web/web.html");
 const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_ACTIVE_WORKERS: usize = 8;
 const IO_READ_TIMEOUT: Duration = Duration::from_secs(10);
@@ -494,7 +494,7 @@ impl AccessPolicy {
 }
 
 /// Compare without stopping at the first differing byte.
-fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     let mut diff = u8::from(a.len() != b.len());
     for i in 0..a.len().max(b.len()) {
         diff |= a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0);
@@ -547,13 +547,17 @@ struct Shared {
 
 /// One parsed HTTP request: the fields routing and access control need.
 #[derive(Debug)]
-struct Request {
-    method: String,
-    target: String,
-    origin: Option<String>,
-    host: Option<String>,
-    authorization: Option<String>,
-    body: Vec<u8>,
+pub(crate) struct Request {
+    pub(crate) method: String,
+    pub(crate) target: String,
+    pub(crate) origin: Option<String>,
+    pub(crate) host: Option<String>,
+    pub(crate) authorization: Option<String>,
+    /// Read by the job provider only.
+    pub(crate) last_event_id: Option<String>,
+    /// Read by the job provider only.
+    pub(crate) idempotency_key: Option<String>,
+    pub(crate) body: Vec<u8>,
 }
 
 /// Answers connections the worker gate refused. Replying on the accept loop is not an option,
@@ -758,7 +762,7 @@ fn handle_connection_with(stream: &mut TcpStream, source: &dyn AccountSource, sh
 }
 
 #[derive(Debug)]
-enum ReadErr {
+pub(crate) enum ReadErr {
     TooLarge,
     Malformed,
 }
@@ -768,7 +772,7 @@ fn read_http_request(stream: &mut impl Read) -> Result<Option<(String, String, V
     Ok(read_request(stream)?.map(|r| (r.method, r.target, r.body)))
 }
 
-fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
+pub(crate) fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
     let mut buf = Vec::with_capacity(4096);
     let mut tmp = [0u8; 4096];
     let header_end;
@@ -802,6 +806,7 @@ fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
 
     let mut content_len: usize = 0;
     let (mut origin, mut host, mut authorization) = (None, None, None);
+    let (mut last_event_id, mut idempotency_key) = (None, None);
     for line in lines {
         let Some((k, v)) = line.split_once(':') else {
             continue;
@@ -816,6 +821,10 @@ fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
             &mut host
         } else if k.eq_ignore_ascii_case("authorization") {
             &mut authorization
+        } else if k.eq_ignore_ascii_case("last-event-id") {
+            &mut last_event_id
+        } else if k.eq_ignore_ascii_case("idempotency-key") {
+            &mut idempotency_key
         } else {
             continue;
         };
@@ -848,6 +857,8 @@ fn read_request(stream: &mut impl Read) -> Result<Option<Request>, ReadErr> {
         origin,
         host,
         authorization,
+        last_event_id,
+        idempotency_key,
         body,
     }))
 }
@@ -1490,6 +1501,8 @@ mod tests {
             origin: None,
             host: None,
             authorization: None,
+            last_event_id: None,
+            idempotency_key: None,
             body: Vec::new(),
         }
     }

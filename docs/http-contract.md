@@ -19,7 +19,8 @@ For every command, environment variable and trust boundary, see the
 [interface reference](reference/interfaces.md). No read-only route has been added
 since version 1.
 
-The [local operation contract](r3/m01.md) reserves `/api/v2/*`. No release serves it.
+`/api/v2/*` belongs to the [local operation contract](r3/m01.md). Only the loopback server of
+[`tokenscope jobs serve`](r3/m03.md) answers it; `tokenscope serve` does not.
 
 ## Status codes
 

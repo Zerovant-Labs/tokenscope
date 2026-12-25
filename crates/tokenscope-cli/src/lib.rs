@@ -499,6 +499,12 @@ pub enum Command {
         #[command(subcommand)]
         command: assess::AssessCommand,
     },
+    /// Run local jobs: the loopback job server, and starting, following and controlling jobs.
+    Jobs {
+        /// What to do.
+        #[command(subcommand)]
+        command: r3::dashboard::JobsCommand,
+    },
     /// Generate shell autocompletion script.
     Completion {
         /// Shell to generate completions for (`bash`, `zsh`, `fish`, `powershell`, `elvish`).
