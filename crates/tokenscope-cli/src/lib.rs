@@ -15,6 +15,7 @@ mod evidence_view;
 mod isolate;
 pub mod monitor;
 mod ops;
+pub mod r3;
 mod serve;
 mod workers;
 

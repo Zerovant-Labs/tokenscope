@@ -1,0 +1,1135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OPS-1 local operation contract",
+  "schema": "tokenscope.operation.v1",
+  "schema_version": 1,
+  "description": "Frozen by R3 task M01. The JSON Schema definitions cover field shape. The other members state the rules a schema cannot.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/envelope"
+    },
+    {
+      "$ref": "#/$defs/snapshot"
+    },
+    {
+      "$ref": "#/$defs/job_list"
+    },
+    {
+      "$ref": "#/$defs/job_result"
+    },
+    {
+      "$ref": "#/$defs/operation_request"
+    },
+    {
+      "$ref": "#/$defs/control_request"
+    },
+    {
+      "$ref": "#/$defs/capabilities"
+    },
+    {
+      "$ref": "#/$defs/error_body"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "description": "Opaque ASCII identifier. Never a path or URL.",
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "digest": {
+      "description": "Lower-case SHA-256.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "decimal": {
+      "description": "Unsigned 64-bit integer as a canonical decimal string.",
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "time": {
+      "description": "UTC, display only.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "text": {
+      "description": "Safe text of at most 512 UTF-8 bytes, without control or direction characters.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "setup",
+        "discovery",
+        "assessment",
+        "campaign",
+        "differential",
+        "replay",
+        "minimize",
+        "compatibility",
+        "pack",
+        "analysis",
+        "upgrade",
+        "monitor",
+        "export"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "preparing",
+        "running",
+        "paused",
+        "resuming",
+        "cancel-requested",
+        "stopping",
+        "interrupted",
+        "completed",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "discovery",
+        "setup",
+        "execution",
+        "evaluation",
+        "reduction",
+        "collect",
+        "validate",
+        "format",
+        "persist"
+      ]
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "state",
+        "metrics",
+        "evidence",
+        "heartbeat",
+        "resync"
+      ]
+    },
+    "metric_kind": {
+      "type": "string",
+      "enum": [
+        "counter",
+        "gauge"
+      ]
+    },
+    "metric_status": {
+      "type": "string",
+      "enum": [
+        "measured",
+        "sampled",
+        "unavailable",
+        "truncated"
+      ]
+    },
+    "control": {
+      "type": "string",
+      "enum": [
+        "cancel",
+        "checkpoint",
+        "resume"
+      ]
+    },
+    "error_code": {
+      "type": "string",
+      "enum": [
+        "invalid",
+        "expired",
+        "prohibited",
+        "not-found",
+        "conflict",
+        "stale-cursor",
+        "incompatible-checkpoint",
+        "too-large",
+        "unsupported",
+        "quota",
+        "unavailable"
+      ]
+    },
+    "source": {
+      "description": "The emitting component.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component",
+        "version",
+        "revision"
+      ],
+      "properties": {
+        "component": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "diagnostic": {
+      "description": "A classified job error.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/id"
+        },
+        "message": {
+          "$ref": "#/$defs/text"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "metric": {
+      "description": "One sample. value is null exactly when status is unavailable.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "unit",
+        "value",
+        "total",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/metric_kind"
+        },
+        "unit": {
+          "$ref": "#/$defs/id"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/metric_status"
+        }
+      }
+    },
+    "evidence_ref": {
+      "description": "Stored evidence inside the job's project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "digest"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/id"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "result_ref": {
+      "description": "A committed artifact.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "digest",
+        "size_bytes"
+      ],
+      "properties": {
+        "format": {
+          "$ref": "#/$defs/id"
+        },
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "size_bytes": {
+          "$ref": "#/$defs/decimal"
+        }
+      }
+    },
+    "input_ref": {
+      "description": "A stored input.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "digest",
+        "reference"
+      ],
+      "properties": {
+        "digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "reference": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "profile": {
+      "description": "A versioned profile.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/id"
+        },
+        "version": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "budget": {
+      "description": "Caller limits, each above zero.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_elapsed_ms",
+        "max_cases",
+        "max_memory_bytes"
+      ],
+      "properties": {
+        "max_elapsed_ms": {
+          "$ref": "#/$defs/decimal"
+        },
+        "max_cases": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_memory_bytes": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "kind_capability": {
+      "description": "profiles is empty exactly when unavailable_reason is set.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "controls",
+        "profiles",
+        "unavailable_reason"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/control"
+          }
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/profile"
+          }
+        },
+        "unavailable_reason": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "limits": {
+      "description": "Effective limits, each at most the contract limit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_bytes",
+        "event_bytes",
+        "replay_events",
+        "subscriber_queue",
+        "page_jobs",
+        "active_jobs",
+        "queued_jobs"
+      ],
+      "properties": {
+        "request_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "event_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "replay_events": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "subscriber_queue": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "page_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "active_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "queued_jobs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        }
+      }
+    },
+    "envelope": {
+      "description": "One event. At most 16 KiB.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "job_id",
+        "parent_id",
+        "project_id",
+        "target_id",
+        "kind",
+        "attempt",
+        "source",
+        "runtime",
+        "sequence",
+        "elapsed_ms",
+        "emitted_at",
+        "event_type",
+        "state",
+        "stage",
+        "message",
+        "error",
+        "metrics",
+        "evidence"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "job_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "runtime": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sequence": {
+          "$ref": "#/$defs/decimal"
+        },
+        "elapsed_ms": {
+          "$ref": "#/$defs/decimal"
+        },
+        "emitted_at": {
+          "$ref": "#/$defs/time"
+        },
+        "event_type": {
+          "$ref": "#/$defs/event_type"
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        },
+        "stage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/stage"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/diagnostic"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/metric"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence_ref"
+          },
+          "maxItems": 16
+        }
+      }
+    },
+    "snapshot": {
+      "description": "The authoritative view of one job.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "latest",
+        "high_water",
+        "controls",
+        "checkpoint",
+        "last_heartbeat_at",
+        "result",
+        "partial"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "latest": {
+          "$ref": "#/$defs/envelope"
+        },
+        "high_water": {
+          "$ref": "#/$defs/decimal"
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/control"
+          },
+          "maxItems": 3
+        },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/evidence_ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_heartbeat_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/result_ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      }
+    },
+    "job_list": {
+      "description": "One page of jobs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "jobs",
+        "next_cursor"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/snapshot"
+          },
+          "maxItems": 50
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "job_result": {
+      "description": "A durable result reference.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "job_id",
+        "attempt",
+        "state",
+        "partial",
+        "result"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "job_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "result": {
+          "$ref": "#/$defs/result_ref"
+        }
+      }
+    },
+    "operation_request": {
+      "description": "A new job. The Idempotency-Key header is required.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "project_id",
+        "target_id",
+        "kind",
+        "input",
+        "profile",
+        "backend",
+        "budget"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "project_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "input": {
+          "$ref": "#/$defs/input_ref"
+        },
+        "profile": {
+          "$ref": "#/$defs/profile"
+        },
+        "backend": {
+          "$ref": "#/$defs/id"
+        },
+        "budget": {
+          "$ref": "#/$defs/budget"
+        }
+      }
+    },
+    "control_request": {
+      "description": "The body of cancel, checkpoint and resume.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "attempt",
+        "pause",
+        "checkpoint"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "pause": {
+          "type": "boolean"
+        },
+        "checkpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "capabilities": {
+      "description": "What a provider supports.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "supported_versions",
+        "execution_enabled",
+        "kinds",
+        "limits"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "supported_versions": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "execution_enabled": {
+          "type": "boolean"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/kind_capability"
+          },
+          "maxItems": 13
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
+        }
+      }
+    },
+    "error_body": {
+      "description": "Every refusal.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "schema_version",
+        "code",
+        "message",
+        "retryable",
+        "request_id"
+      ],
+      "properties": {
+        "schema": {
+          "const": "tokenscope.operation.v1"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "code": {
+          "$ref": "#/$defs/error_code"
+        },
+        "message": {
+          "$ref": "#/$defs/text"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    }
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v2/capabilities",
+      "request": null,
+      "success": [
+        200
+      ],
+      "response": "capabilities"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/jobs",
+      "request": "operation_request",
+      "success": [
+        202
+      ],
+      "response": "snapshot"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/jobs",
+      "request": null,
+      "success": [
+        200
+      ],
+      "response": "job_list"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/jobs/{id}",
+      "request": null,
+      "success": [
+        200
+      ],
+      "response": "snapshot"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/jobs/{id}/events",
+      "request": null,
+      "success": [
+        200
+      ],
+      "response": "text/event-stream of envelope"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/jobs/{id}/cancel",
+      "request": "control_request",
+      "success": [
+        202,
+        200
+      ],
+      "response": "snapshot"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/jobs/{id}/checkpoint",
+      "request": "control_request",
+      "success": [
+        202
+      ],
+      "response": "snapshot"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/jobs/{id}/resume",
+      "request": "control_request",
+      "success": [
+        202
+      ],
+      "response": "snapshot"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/jobs/{id}/result",
+      "request": null,
+      "success": [
+        200
+      ],
+      "response": "job_result"
+    }
+  ],
+  "errors": {
+    "invalid": 400,
+    "expired": 401,
+    "prohibited": 403,
+    "not-found": 404,
+    "conflict": 409,
+    "stale-cursor": 409,
+    "incompatible-checkpoint": 409,
+    "too-large": 413,
+    "unsupported": 422,
+    "quota": 429,
+    "unavailable": 503
+  },
+  "retryable_errors": [
+    "quota",
+    "unavailable"
+  ],
+  "transitions": {
+    "campaign": {
+      "queued": [
+        "preparing",
+        "cancel-requested"
+      ],
+      "preparing": [
+        "running",
+        "cancel-requested",
+        "interrupted",
+        "failed"
+      ],
+      "running": [
+        "paused",
+        "cancel-requested",
+        "interrupted",
+        "completed",
+        "failed"
+      ],
+      "paused": [
+        "resuming",
+        "cancel-requested",
+        "interrupted",
+        "failed"
+      ],
+      "resuming": [
+        "running",
+        "cancel-requested",
+        "interrupted",
+        "failed"
+      ],
+      "cancel-requested": [
+        "stopping",
+        "interrupted",
+        "failed"
+      ],
+      "stopping": [
+        "interrupted",
+        "failed",
+        "cancelled"
+      ],
+      "interrupted": [
+        "resuming",
+        "cancel-requested"
+      ],
+      "completed": [],
+      "failed": [],
+      "cancelled": []
+    },
+    "other": {
+      "queued": [
+        "preparing",
+        "cancel-requested"
+      ],
+      "preparing": [
+        "running",
+        "cancel-requested",
+        "interrupted",
+        "failed"
+      ],
+      "running": [
+        "cancel-requested",
+        "interrupted",
+        "completed",
+        "failed"
+      ],
+      "paused": [],
+      "resuming": [],
+      "cancel-requested": [
+        "stopping",
+        "interrupted",
+        "failed"
+      ],
+      "stopping": [
+        "interrupted",
+        "failed",
+        "cancelled"
+      ],
+      "interrupted": [
+        "cancel-requested"
+      ],
+      "completed": [],
+      "failed": [],
+      "cancelled": []
+    }
+  },
+  "timing": {
+    "updates_per_second": 4,
+    "heartbeat_seconds": 5,
+    "stale_after_seconds": 15,
+    "session_idle_seconds": 900,
+    "retry_seconds": [
+      1,
+      2,
+      4,
+      8,
+      15
+    ]
+  },
+  "access": {
+    "order": [
+      "host",
+      "origin",
+      "session",
+      "execution"
+    ],
+    "host": "Must equal an allowed value, port included. Otherwise prohibited.",
+    "origin": "Must equal the one allowed origin. A missing origin is allowed, because the token is still required.",
+    "session": "Authorization: Bearer. Never a query, cookie, storage, log or page credential. Missing, unknown, revoked and idle-expired tokens are expired.",
+    "execution": "Creating and resuming need explicit local enablement. Cancel and checkpoint do not.",
+    "ownership": "A session is bound to one project. A foreign job is not-found, exactly like an absent one. A request that names another project is not-found too."
+  },
+  "list": {
+    "cursor": "Query parameter cursor, the next_cursor of the previous page.",
+    "page": "At most 50 jobs, newest first."
+  },
+  "stream": {
+    "frame": "id is the sequence, event is the event_type, data is one envelope.",
+    "subscribe": "Read the snapshot, then send Last-Event-ID with latest.sequence. The header is required.",
+    "cursor": "Accepted from one before the oldest kept event up to the newest event. Otherwise stale-cursor.",
+    "consumer": "At or below the cursor: ignore. Next sequence: apply. Gap or resync event: replace state from the snapshot, then subscribe again.",
+    "stop": "Do not reconnect after expired or a terminal state."
+  },
+  "result": {
+    "before_commit": "A job without a committed result answers conflict."
+  },
+  "controls": {
+    "cancel": "Any state that has not ended. Repeating it is accepted. An ended job answers 200 with its snapshot.",
+    "checkpoint": "A running campaign. pause true moves it to paused once the checkpoint is durable.",
+    "resume": "A paused or interrupted campaign. checkpoint must name the current one. The attempt increases by one on entering resuming.",
+    "attempt": "A request naming another attempt is a conflict and changes nothing."
+  },
+  "idempotency": {
+    "key": "Idempotency-Key header, an id, scoped to the project.",
+    "digest": "SHA-256 over two parts, the schema string and the request as canonical JSON (sorted keys, no spaces, UTF-8). Each part is preceded by its byte length as a big-endian u64.",
+    "replay": "Same key and digest: the original job. Same key and another digest: conflict."
+  },
+  "compatibility": {
+    "versions": "A record with another schema or schema_version is unsupported. Any field, value or rule change needs a new version and a migration fixture.",
+    "fields": "Every field is required. Nullable fields are written as null. Unknown and duplicate fields are refused.",
+    "http_v1": "Routes and responses without the /api/v2 prefix are unchanged.",
+    "manifest": "SHA-256 of one line per file, path NUL length NUL sha256 LF, in path order, for this file and the files in fixtures/r3/OPS-1."
+  }
+}

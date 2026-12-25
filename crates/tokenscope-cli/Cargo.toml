@@ -18,6 +18,7 @@ clap_complete = "4"
 log = "0.4"
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 tokenscope-adapter = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6bebbbe66237f4e060e849f9aefde1b90339fa49" }
 tokenscope-core = { git = "https://github.com/Zerovant-Labs/tokenscope-framework.git", rev = "6bebbbe66237f4e060e849f9aefde1b90339fa49", features = ["sbf-coverage"] }
